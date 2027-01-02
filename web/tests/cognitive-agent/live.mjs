@@ -86,7 +86,7 @@ const { ResidentAISessionAudit } = await source('cognition/resident-ai-session-a
   assert.equal(native.timeoutMs,LIVE_AI_BUDGET.timeoutMs);
 }
 
-function fixture(provider, browserReasoningFactory, mobilePerformance = false) {
+function fixture(provider, browserReasoningFactory, mobilePerformance = false, hasCoreWriterAuthority) {
   let wall = 100;
   const world = {
     worldSeed: '781', populationSeed: '120', generationVersion: 4,
@@ -127,7 +127,7 @@ function fixture(provider, browserReasoningFactory, mobilePerformance = false) {
     },
   };
   const controller = new ResidentAIController(() => wall, browserReasoningFactory, mobilePerformance);
-  controller.attach(runtime);
+  controller.attach(runtime, hasCoreWriterAuthority);
   if (provider) controller.setProvider(provider);
   return {
     controller, contexts, submitted, residents, world, runtime,
@@ -1421,3 +1421,36 @@ const provider = {
 console.log('Live Resident AI: independent actor context, Core handoff, cancellation, mobile pacing PASS');
 
 
+
+
+// The world-writer lease may become inactive before its asynchronous loss
+// listener runs. Even an already validated inference must not submit then.
+{
+  let writerActive = true, finish;
+  const f = fixture({
+    name: 'controlled-writer-authority',
+    reason(request) {
+      return new Promise(resolve => { finish = () => resolve({
+        actor: request.actor, intent: 'CooperateWithResident', priority: .9,
+        targetResident: '2', rationale: '관계 개선 시도',
+      }); });
+    },
+  }, undefined, false, () => writerActive);
+  assert(f.controller.setEnabled(true));
+  const pending = f.controller.sample('1');
+  await tick();
+  assert.equal(typeof finish, 'function');
+  writerActive = false;
+  // No call to suspend() here: exercise the gap BEFORE its loss listener.
+  finish();
+  await pending;
+  assert.equal(f.submitted.length, 0, 'no local proposal after writer authority loss');
+  f.controller.suspend(true, 'stopped');
+  f.advance();
+  f.controller.suspend(false); // even stale resume cannot issue a new Core request
+  const observed = f.contexts.length;
+  await f.controller.sample('1');
+  assert.equal(f.contexts.length, observed, 'no Core observation receipt without writer authority');
+  f.controller.dispose();
+  console.log('PASS resident proposal and observation receipt cannot cross a revoked writer lease');
+}

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,54 @@ using namespace lifelens;
         return 1; \
     } \
 } while(false)
+
+static int verifyEachCommittedPlotIsCounted()
+{
+    // Two real projects can serve the same neighbourhood. Finishing one
+    // must not first make its already committed capacity visible.
+    World w{26092841,0,3};
+    const auto center=w.initialStartRegionCenterGrid();
+    w.characters.resize(8);
+    for(std::size_t i=0;i<w.characters.size();++i){
+        w.characters[i].id=i+1;
+        w.characters[i].alive=true;
+    }
+    auto& farmer=w.characters.front();
+    farmer.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,32,0.8,1.0});
+    CHECK(observeCultivationDemand(w,center).committedPlots==0);
+    for(int i=0;i<2;++i){
+        const auto site=chooseCultivatedPlotSite(w,farmer.id,center);
+        CHECK(site.available && manhattan(site.pos,center)<=CultivationServiceRadiusGrid);
+        CHECK(establishCultivatedPlotProject(w,farmer.id,site.pos)!=nullptr);
+    }
+    auto& second=w.facilities.back();
+    const auto mat=second.requirements.front().material;
+    farmer.civilization.inventory.add({ItemKind::RawMaterial,mat,1,0.8,1.0});
+    CHECK(deliverFacilityMaterial(second,farmer.civilization.inventory,mat,1)==1);
+    CHECK(w.facilities.front().state==FacilityState::Planned && second.state==FacilityState::UnderConstruction);
+    const auto demand=observeCultivationDemand(w,center);
+    CHECK(demand.desiredPlots==2 && demand.localFoodUnits==32 && demand.foodPressure==0.0);
+    CHECK(demand.committedPlots==2 && demand.capacityPressure==0.0 && !demand.unmet());
+    // Genuine payment and work convert one project to an active plot, not a third commitment.
+    for(const auto& req:second.requirements){
+        const int left=facilityMissingMaterial(second,req.material);
+        if(left<=0) continue;
+        farmer.civilization.inventory.add({ItemKind::RawMaterial,req.material,left,0.8,1.0});
+        CHECK(deliverFacilityMaterial(second,farmer.civilization.inventory,req.material,left)==left);
+    }
+    CHECK(workOnCultivatedPlot(w,farmer,second.id,second.requiredWork).completed);
+    CHECK(observeCultivationDemand(w,center).committedPlots==2);
+    CHECK(farmer.civilization.inventory.remove(ItemKind::RawMaterial,MaterialKind::PlantFood,32));
+    CHECK(observeCultivationDemand(w,center).foodPressure==1.0);
+    second.active=false;
+    CHECK(observeCultivationDemand(w,center).committedPlots==1);
+    w.facilities.front().pos={center.x+CultivationServiceRadiusGrid+1,center.y};
+    CHECK(observeCultivationDemand(w,center).committedPlots==0);
+    w.facilities.front().pos=center;
+    w.facilities.front().state=FacilityState::Ruined;
+    CHECK(observeCultivationDemand(w,center).committedPlots==0);
+    return 0;
+}
 
 static int verifyTypedCropRecharge()
 {
@@ -178,8 +227,126 @@ static int verifyLegacyCultivationResourceFootprint()
     return 0;
 }
 
+// A controlled planner position in the actual seed-77 world. The previous
+// highest-scoring site was fertile but at the center of a freshwater tile.
+static int verifyTerrestrialPlotAdmission()
+{
+    World world{77,0,4};
+    const auto start=world.initialStartRegion().region.coord;
+    for(int cy=-4;cy<=4;++cy) for(int cx=-4;cx<=4;++cx)
+        world.materializeNaturalChunk({start.x+cx,start.y+cy});
+    constexpr GridPos anchor{829,912}, river{838,912};
+    const auto hydrology=deriveHydrologyFacts(world.genesisIdentity(),chunkCoordForGrid(river));
+    CHECK(isFreshSurfaceWater(hydrology));
+    CHECK(surfaceWaterGroundContainsGrid(hydrology,river));
+    CHECK(!coreGroundTraversable(world,river) && coreGroundTraversable(world,anchor));
+    CHECK(observeCultivationEnvironment(world,river,world.minute).fertility01>=0.24);
+    CHECK(!cultivationTerrainSuitable(world,river));
+    CHECK(establishCultivatedPlotProject(world,1,river)==nullptr);
+    CHECK(world.facilities.empty());
+
+    const auto choice=chooseCultivatedPlotSite(world,1,anchor);
+    CHECK(choice.available && coreGroundTraversable(world,choice.pos));
+    auto* plot=establishCultivatedPlotProject(world,1,choice.pos);
+    CHECK(plot && plot->state==FacilityState::Planned && !plot->active && !plot->cropPlanted);
+    Character worker{}; worker.id=1;
+    CHECK(!workOnCultivatedPlot(world,worker,plot->id,plot->requiredWork).completed);
+    CHECK(plot->constructionWork==0 && !plot->cropPlanted);
+    for(const auto& bill:plot->requirements){
+        const int n=facilityMissingMaterial(*plot,bill.material);
+        worker.civilization.inventory.add({ItemKind::RawMaterial,bill.material,n,0.75,1.0});
+        CHECK(deliverFacilityMaterial(*plot,worker.civilization.inventory,bill.material,n)==n);
+        CHECK(worker.civilization.inventory.count(ItemKind::RawMaterial,bill.material)==0);
+    }
+    CHECK(!workOnCultivatedPlot(world,worker,plot->id,plot->requiredWork*0.5).completed);
+    CHECK(workOnCultivatedPlot(world,worker,plot->id,plot->requiredWork).completed);
+    CHECK(plot->active && !plot->cropPlanted && plot->cropHarvestUnits==0);
+    std::cout<<"actual seed77 river=("<<river.x<<','<<river.y<<") rejected, dry alternative=("
+             <<choice.pos.x<<','<<choice.pos.y<<") complete only after materials and work"<<std::endl;
+    return 0;
+}
+
+// Queued care jobs must not pay a success receipt after other residents have
+// already filled the plot's care. A final partial improvement still counts.
+static int verifyQueuedTendingSettlement()
+{
+    World world{42,0,4};
+    constexpr GridPos pos{0,0};
+    auto plot=makeFacilityConstructionSite(1,FacilityKind::CultivatedPlot,pos,1,world.minute);
+    plot.state=FacilityState::Operational;
+    plot.active=true;
+    plot.cropPlanted=true;
+    plot.cropCare01=0.24;
+    plot.cropMoisture01=1.0;
+    world.facilities.push_back(plot);
+    std::array<CivilizationUtilityDecision,4> queued;
+    for(std::size_t i=0;i<queued.size();++i){
+        Character worker{};
+        worker.id=i+1;
+        worker.alive=true;
+        worker.civilization.character=worker.id;
+        worker.civilization.knowledge.learn(
+            TechniqueId::Cultivation,KnowledgeLevel::Reproducible,0.80);
+        worker.civilization.inventory.add({
+            ItemKind::DiggingStick,MaterialKind::Wood,1,0.8,1.0});
+        world.characters.push_back(worker);
+    }
+    for(std::size_t i=0;i<queued.size();++i){
+        queued[i]=bestCultivationDecision(world,world.characters[i],pos);
+        CHECK(queued[i].facilityAction==FacilityBuildAction::Tend && queued[i].facility==1);
+    }
+    auto& target=world.facilities.front();
+    for(std::size_t i=0;i+1<queued.size();++i){
+        ++world.minute;
+        const double before=target.cropCare01;
+        const auto worked=executeCivilizationDecisionAtPosition(
+            world,world.characters[i],queued[i],pos);
+        CHECK(worked.executed && worked.success && target.cropCare01>before);
+    }
+    CHECK(target.cropCare01==1.0);
+    const auto lastWorker=target.lastWorkedBy;
+    const auto lastMinute=target.lastCultivationMinute;
+    auto& late=world.characters.back();
+    const double confidence=late.civilization.knowledge.confidence(TechniqueId::Cultivation);
+    ++world.minute;
+    const auto stale=executeCivilizationDecisionAtPosition(world,late,queued.back(),pos);
+    std::cout<<"saturated_tend executed="<<stale.executed<<" success="<<stale.success
+        <<" care="<<target.cropCare01<<" worker="<<target.lastWorkedBy
+        <<" lastMinute="<<target.lastCultivationMinute
+        <<" confidence="<<late.civilization.knowledge.confidence(TechniqueId::Cultivation)<<'\n';
+    CHECK(!stale.executed && !stale.success && !stale.craft.success);
+    CHECK(target.cropCare01==1.0 && target.lastWorkedBy==lastWorker
+        && target.lastCultivationMinute==lastMinute);
+    CHECK(late.civilization.knowledge.confidence(TechniqueId::Cultivation)==confidence);
+    for(const auto& record:late.civilization.knowledge.all())
+        if(record.technique==TechniqueId::Cultivation) CHECK(record.successfulUses==0);
+    return 0;
+}
+
+static int verifyReachablePlotCandidate()
+{
+    constexpr GridPos origin{-864,-224};
+    constexpr GridPos island{-873,-227};
+    constexpr GridPos alternate{-846,-218};
+    World world(874213955,0,4);
+    const auto local=chunkCoordForGrid(origin);
+    for(int y=-2;y<=2;++y) for(int x=-2;x<=2;++x)
+        world.materializeNaturalChunk({local.x+x,local.y+y});
+    std::vector<GridPos> path;
+    CHECK(coreGroundTraversable(world,origin) && coreGroundTraversable(world,island));
+    CHECK(!cultivatedPlotSiteBlocked(world,island));
+    CHECK(!buildCoreGroundRoute(world,origin,island,1,path));
+    const auto site=chooseCultivatedPlotSite(world,1,origin);
+    CHECK(site.available && sameGridPos(site.pos,alternate));
+    CHECK(buildCoreGroundRoute(world,origin,site.pos,1,path) && path.size()==23);
+    CHECK(world.facilities.empty()); // Planning cannot pay, build or move the farmer.
+    return 0;
+}
+
 int main()
 {
+    CHECK(verifyTerrestrialPlotAdmission()==0);
+    CHECK(verifyQueuedTendingSettlement()==0);
     CHECK(verifyLegacyCultivationResourceFootprint()==0);
     if(verifyTypedCropRecharge()!=0) return 1;
     Simulation simulation(26092841,0,3);
@@ -381,6 +548,103 @@ int main()
     CHECK(plot->cropGrowth01>=1.0);
     CHECK(plot->cropHarvestUnits>=2);
 
+
+    // The real ready plot above is an existing control. Keep the already
+    // issued physical harvest and change only supported food stock before
+    // settlement. Destination credit must obey the same signed selection
+    // contract as natural Gather, without deleting/capping the standing crop.
+    {
+        const auto ready=simulation.captureSnapshot();
+        const int standing=plot->cropHarvestUnits;
+        const auto pos=plot->pos;
+        const auto farmerId=actor.id;
+        const auto issued=bestCultivationDecision(world,actor,pos);
+        CHECK(issued.intent==CivilizationIntent::Craft
+            &&issued.facilityAction==FacilityBuildAction::Harvest
+            &&issued.facility==plot->id &&issued.quantity==standing);
+        const auto wideFood=[](const Inventory& inv){
+            std::int64_t total=0;
+            for(const auto& stack:inv.stacks()){
+                if(stack.kind==ItemKind::RawMaterial&&stack.material==MaterialKind::PlantFood)
+                    total+=stack.quantity;
+            }
+            return total;
+        };
+        const int max=std::numeric_limits<int>::max();
+        double measuredHarvestQuality=-1.0;
+        for(int arm=0;arm<5;++arm){
+            auto controlled=ready;
+            controlled.runtime.at(farmerId).pos=pos; // controlled actual contact
+            auto& inv=controlled.world.characters.front().civilization.inventory;
+            const int held=inv.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+            CHECK(inv.remove(ItemKind::RawMaterial,MaterialKind::PlantFood,held));
+            const int stock=arm==0?3:arm==1?max-standing:arm==3?max:max-standing+1;
+            const int first=arm==3?stock/2:stock;
+            CHECK(arm!=4||measuredHarvestQuality>0.1);
+            inv.add({ItemKind::RawMaterial,MaterialKind::PlantFood,first,
+                arm==4?measuredHarvestQuality:0.1,1.0});
+            if(arm==3)inv.add({ItemKind::RawMaterial,MaterialKind::PlantFood,stock-first,0.2,1.0});
+            CHECK(validateInventoryState(inv));
+            CHECK(wideFood(inv)==stock);
+            CHECK(canRepresentCivilizationStockSelection(inv,ItemKind::RawMaterial,
+                MaterialKind::PlantFood,standing,false)==(arm<2));
+            std::vector<std::uint8_t> before,after,replayed;
+            std::string snapshotError;
+            CHECK(encodeSimulationSnapshot(controlled,before,&snapshotError));
+            SimulationStateSnapshot reopened;
+            CHECK(decodeSimulationSnapshot(before,reopened,&snapshotError));
+            CHECK(encodeSimulationSnapshot(reopened,replayed,&snapshotError));
+            CHECK(replayed==before);
+            // Same existing executor/contact, not a synthetic result or a
+            // changed material model. Clone the pre-settlement save to compare
+            // the deterministic result and all related ledger fields.
+            auto run=[&](SimulationStateSnapshot& state){
+                return executeCivilizationDecisionAtPosition(
+                    state.world,state.world.characters.front(),issued,pos);
+            };
+            const auto outcome=run(controlled);
+            const auto reopenedOutcome=run(reopened);
+            const auto& output=controlled.world.characters.front().civilization.inventory;
+            const auto& field=controlled.world.facilities.front();
+            CHECK(encodeSimulationSnapshot(controlled,after,&snapshotError));
+            CHECK(encodeSimulationSnapshot(reopened,replayed,&snapshotError));
+            CHECK(after==replayed);
+            CHECK(reopenedOutcome.executed==outcome.executed
+                &&reopenedOutcome.success==outcome.success
+                &&reopenedOutcome.event.quantity==outcome.event.quantity);
+            if(arm<2){
+                CHECK(outcome.executed&&outcome.success&&outcome.event.quantity==standing);
+                CHECK(wideFood(output)==static_cast<std::int64_t>(stock)+standing);
+                CHECK(canRepresentCivilizationStockSelection(output,ItemKind::RawMaterial,
+                    MaterialKind::PlantFood,0,false));
+                CHECK(!field.cropPlanted&&field.cropHarvestUnits==0);
+                if(arm==0){
+                    for(const auto& stack:output.stacks()){
+                        if(stack.kind==ItemKind::RawMaterial
+                           &&stack.material==MaterialKind::PlantFood
+                           &&stack.quantity==standing &&stack.quality>0.1){
+                            measuredHarvestQuality=stack.quality;
+                            break;
+                        }
+                    }
+                    CHECK(measuredHarvestQuality>0.1);
+                }
+                const auto repeat=run(controlled);
+                CHECK(!repeat.executed&&!repeat.success&&repeat.event.quantity==0);
+                CHECK(encodeSimulationSnapshot(controlled,replayed,&snapshotError));
+                CHECK(replayed==after);
+            }else{
+                // Different-quality overflow arms run before the matching-stack
+                // arm: old product fails the first guard without ever needing
+                // to execute an overflowing in-stack signed addition.
+                CHECK(!outcome.executed&&!outcome.success&&outcome.event.quantity==0);
+                CHECK(field.cropPlanted&&field.cropHarvestUnits==standing);
+                CHECK(wideFood(output)==stock);
+                CHECK(after==before);
+            }
+        }
+    }
+
     const int foodBeforeHarvest=actor.civilization.inventory.count(
         ItemKind::RawMaterial,MaterialKind::PlantFood);
     const int harvested=harvestCultivatedPlot(world,actor,*plot);
@@ -418,6 +682,7 @@ int main()
     CHECK(demand.localResidents==9);
     CHECK(demand.desiredPlots==3);
     CHECK(demand.unmet());
+    CHECK(verifyEachCommittedPlotIsCounted()==0);
 
     // Production civilization decisions must follow the resident's lived
     // position, not the NEW GAME entry coordinate. Put a thirsty crop and a
@@ -697,6 +962,7 @@ int main()
     CHECK(civilizationTechniqueExperience01(
         grower,TechniqueId::Cultivation)>experienceBefore);
 
+    CHECK(verifyReachablePlotCandidate()==0);
     std::cout << "cultivation progression + lived-position economy + autonomous role diversity passed\n";
     return 0;
 }

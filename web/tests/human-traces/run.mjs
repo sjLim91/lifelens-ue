@@ -191,6 +191,35 @@ test('paid storage deliveries do not identify the planner as a worker before lab
   assert.doesNotMatch(detail, /실제 구조물|최근 작업한 주민|Jaeho|재호/);
 });
 
+test('fully delivered Shelter waits for actual construction in the Korean list and detail', () => {
+  // Real public e06 seed42 shelter #15 immediately after its last material debit.
+  const fullyDelivered = facility({ id: 'facility:15', gridX: -560, gridY: -1057,
+    sourceResidentId: '4', facilityKind: 'Shelter', state: 'UnderConstruction',
+    progress01: 0, deliveredMaterialUnits: 13, requiredMaterialUnits: 13, active: false });
+  const status = '자재 납품 완료 · 시공 전';
+  const description = describeHumanTrace(fullyDelivered);
+  assert.equal(description.title, '쉼터');
+  assert.equal(description.status, status);
+  assert.equal(description.detail, '모인 자재 13 / 필요 13');
+  assert.equal(description.note, '자재는 도착했지만 건설 작업은 아직 시작되지 않았습니다.');
+  const panel = renderToStaticMarkup(createElement(HumanTracePanel, {
+    terrain: windowOf([fullyDelivered], -18, -34), selectedId: fullyDelivered.id, onFocus() {},
+  }));
+  const detail = renderToStaticMarkup(createElement(HumanTraceDetail, {
+    trace: fullyDelivered, residents: [], onClose() {},
+  }));
+  assert.match(panel, /aria-label="쉼터, 자재 납품 완료 · 시공 전, 이 장소 보기"/);
+  assert.match(detail, /trace-Facility">자재 납품 완료 · 시공 전</);
+  assert.doesNotMatch(detail, /자재 모으는 중/);
+  for (const changes of [{ deliveredMaterialUnits: 2 }, { deliveredMaterialUnits: 14 },
+    { requiredMaterialUnits: 0, deliveredMaterialUnits: 0 }, { progress01: undefined },
+    { progress01: NaN }, { state: 'Planned' }, { active: true }]) {
+    assert.equal(describeHumanTrace({ ...fullyDelivered, ...changes }).status, '자재 모으는 중');
+  }
+  assert.equal(describeHumanTrace({ ...fullyDelivered, progress01: .158554 }).status, '건설 16%');
+  assert.equal(describeHumanTrace({ ...fullyDelivered, state: 'Operational', active: true, progress01: 1 }).status, '사용 가능');
+});
+
 test('Korean descriptions report actual quantities, sources and facility states', () => {
   assert.equal(describeHumanTrace(resource({ quantity: 0 })).status, '소진');
   assert.match(describeHumanTrace(resource()).detail, /4 \/ 처음 10/);

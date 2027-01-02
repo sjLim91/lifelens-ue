@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 #include "CivilizationDecision.h"
@@ -640,6 +641,19 @@ inline constexpr double CriticalSurvivalPreemptThreshold = 0.90;
 inline constexpr int UrgentSurvivalKnownResourceRadiusGrid =
     WorldChunkSpanGridCells * 6;
 
+// Chebyshev distance over the full valid GridPos range. The int subtraction
+// and std::abs form overflows when a gap exceeds INT_MAX (e.g. actor 0 and
+// node INT_MIN), turning a distant resource into a negative or wrapped
+// "nearby" distance. Widen first so the real 2^31-cell gap stays finite.
+inline std::int64_t urgentSurvivalChebyshevDistance(GridPos a,GridPos b)
+{
+    const std::int64_t dx=
+        static_cast<std::int64_t>(a.x)-static_cast<std::int64_t>(b.x);
+    const std::int64_t dy=
+        static_cast<std::int64_t>(a.y)-static_cast<std::int64_t>(b.y);
+    return std::max(dx<0?-dx:dx,dy<0?-dy:dy);
+}
+
 
 // Ordinary civilization yields to urgent survival pressure. The one exception
 // is acquiring a missing provision required to satisfy that survival pressure:
@@ -678,7 +692,8 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                     continue;
                 }
                 const int stored=material==MaterialKind::Water
-                    ? portableWaterCount(storage.inventory)
+                    ? retrievableProvisionWaterUnits(
+                        storage.inventory,self.civilization.inventory,2)
                     : storage.inventory.count(
                         ItemKind::RawMaterial,material);
                 if(stored<=0) continue;
@@ -723,8 +738,8 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
             // otherwise starves every other action after each route failure.
             if(material!=MaterialKind::Water){
                 const ResourceNode* nearestNode=nullptr;
-                int nearestNodeDistance=
-                    UrgentSurvivalKnownResourceRadiusGrid+1;
+                std::int64_t nearestNodeDistance=
+                    static_cast<std::int64_t>(UrgentSurvivalKnownResourceRadiusGrid)+1;
                 std::size_t nearestNodeRouteSteps=0;
                 for (const ResourceNode& node:world.resourceNodes) {
                     if(node.id==0 || node.quantity<=0
@@ -733,9 +748,8 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                     }
                     const GridPos nodePos=
                         civilizationDecisionResourcePosition(world,node);
-                    const int distance=std::max(
-                        std::abs(nodePos.x-authoritativePosition.x),
-                        std::abs(nodePos.y-authoritativePosition.y));
+                    const std::int64_t distance=
+                        urgentSurvivalChebyshevDistance(nodePos,authoritativePosition);
                     if(distance>UrgentSurvivalKnownResourceRadiusGrid) continue;
                     if(nearestNode==nullptr
                        || distance<nearestNodeDistance
@@ -787,9 +801,8 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                                ||node.id==nearestNode->id) continue;
                             const GridPos nodePos=
                                 civilizationDecisionResourcePosition(world,node);
-                            const int distance=std::max(
-                                std::abs(nodePos.x-authoritativePosition.x),
-                                std::abs(nodePos.y-authoritativePosition.y));
+                            const std::int64_t distance=
+                                urgentSurvivalChebyshevDistance(nodePos,authoritativePosition);
                             if(distance>nearestNodeDistance+2
                                ||distance>UrgentSurvivalKnownResourceRadiusGrid)
                                 continue;

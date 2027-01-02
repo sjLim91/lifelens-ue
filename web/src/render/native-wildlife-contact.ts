@@ -114,9 +114,9 @@ export class NativeWildlifeContact {
       if (!Number.isFinite(error)) continue;
       goal.y += THREE.MathUtils.clamp(lift - error, -.20 * scale, .20 * scale);
       for (let step = 0; step < 16; step++) {
-        if (foot.paw.getWorldPosition(this.p).distanceToSquared(goal) < (.001 * scale) ** 2) break;
+        if (this.p.setFromMatrixPosition(foot.paw.matrixWorld).distanceToSquared(goal) < (.001 * scale) ** 2) break;
         for (const joint of foot.chain) {
-          joint.getWorldPosition(this.pivot); foot.paw.getWorldPosition(this.a); this.a.sub(this.pivot);
+          this.pivot.setFromMatrixPosition(joint.matrixWorld); this.a.setFromMatrixPosition(foot.paw.matrixWorld).sub(this.pivot);
           this.b.copy(goal).sub(this.pivot);
           if (this.a.lengthSq() < 1e-12 || this.b.lengthSq() < 1e-12) continue;
           this.a.normalize(); this.b.normalize(); this.axis.crossVectors(this.a, this.b);

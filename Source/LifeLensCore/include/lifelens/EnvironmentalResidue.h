@@ -85,16 +85,21 @@ public:
     void advanceToMinute(int minute)
     {
         if(minute<0) return;
-        for(auto& record:records_){
-            if(minute<=record.lastUpdatedMinute) continue;
-            const int elapsed=minute-record.lastUpdatedMinute;
-            record.amount=std::max(0.0,record.amount-static_cast<double>(elapsed)*0.00035);
-            record.intensity=std::max(0.0,record.intensity-static_cast<double>(elapsed)*0.00020);
-            record.lastUpdatedMinute=minute;
+        auto keep=records_.begin();
+        for(auto it=records_.begin();it!=records_.end();++it){
+            if(minute>it->lastUpdatedMinute){
+                const int elapsed=minute-it->lastUpdatedMinute;
+                it->amount=std::max(0.0,it->amount-static_cast<double>(elapsed)*0.00035);
+                it->intensity=std::max(0.0,it->intensity-static_cast<double>(elapsed)*0.00020);
+                it->lastUpdatedMinute=minute;
+                if(it->amount<=0.01 || it->intensity<=0.01) continue;
+            }
+            // Containment may just have lowered intensity to its floor. A
+            // second operation in that minute must not consume the residue.
+            if(keep!=it) *keep=std::move(*it);
+            ++keep;
         }
-        records_.erase(std::remove_if(records_.begin(),records_.end(),[](const auto& record){
-            return record.amount<=0.01 || record.intensity<=0.01;
-        }),records_.end());
+        records_.erase(keep,records_.end());
     }
 
     EnvironmentalResidueRecord& deposit(
@@ -106,7 +111,12 @@ public:
         double intensity=0.42,
         int radiusTiles=3)
     {
-        advanceToMinute(minute);
+        // advanceToMinute ignores time before zero. A deposit must never
+        // persist createdMinute<0 or rewind lastUpdatedMinute below created/
+        // lastUpdated, which would make restoreState reject the record and
+        // make a later forward step subtract across signed int limits.
+        const int safeMinute=std::max(0,minute);
+        advanceToMinute(safeMinute);
         amount=std::max(0.01,std::min(10.0,amount));
         intensity=std::max(0.01,std::min(1.0,intensity));
         radiusTiles=std::max(1,std::min(16,radiusTiles));
@@ -117,7 +127,7 @@ public:
                 record.intensity=std::min(1.0,record.intensity+intensity*0.35);
                 record.radiusTiles=std::max(record.radiusTiles,radiusTiles);
                 record.sourceCharacter=sourceCharacter;
-                record.lastUpdatedMinute=minute;
+                record.lastUpdatedMinute=std::max(record.lastUpdatedMinute,safeMinute);
                 return record;
             }
         }
@@ -125,7 +135,7 @@ public:
         EnvironmentalResidueId nextId=1;
         for(const auto& record:records_) nextId=std::max(nextId,record.id+1);
         records_.push_back({
-            nextId,kind,pos,sourceCharacter,minute,minute,amount,intensity,radiusTiles
+            nextId,kind,pos,sourceCharacter,safeMinute,safeMinute,amount,intensity,radiusTiles
         });
         return records_.back();
     }
@@ -136,7 +146,8 @@ public:
         double intensityFactor,
         int maxRadiusTiles)
     {
-        advanceToMinute(minute);
+        const int safeMinute=std::max(0,minute);
+        advanceToMinute(safeMinute);
         intensityFactor=std::max(0.01,std::min(1.0,intensityFactor));
         maxRadiusTiles=std::max(1,std::min(16,maxRadiusTiles));
 
@@ -147,7 +158,7 @@ public:
             // Containment changes exposure, not the amount of waste present.
             record.intensity=std::max(0.01,record.intensity*intensityFactor);
             record.radiusTiles=std::min(record.radiusTiles,maxRadiusTiles);
-            record.lastUpdatedMinute=minute;
+            record.lastUpdatedMinute=std::max(record.lastUpdatedMinute,safeMinute);
             changed=true;
         }
         return changed;

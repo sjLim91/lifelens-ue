@@ -159,6 +159,17 @@ int main()
     CHECK(!rememberAutonomousGoalActionOutcome(
         learner,link,5001,114,Verdict::Unverifiable));
 
+    // The single firsthand recollection now carries a LATER token (5004)
+    // because each real outcome replaces it. A late duplicate ACK of the
+    // OLDER already-resolved token 5001 must still not retrain this resident.
+    const auto replaySupport=learnerBelief->supportCount;
+    const auto replayContradiction=learnerBelief->contradictionCount;
+    CHECK(!rememberAutonomousGoalActionOutcome(
+        learner,link,5001,114,Verdict::NotAchievedNoProgress));
+    CHECK(learner.memory.entries.size()==1);
+    CHECK(learnerBelief->supportCount==replaySupport);
+    CHECK(learnerBelief->contradictionCount==replayContradiction);
+
     // Legacy v8 snapshots have NO invented token-to-goal provenance.
     Simulation sim(777);
     sim.setupSocialDemo();

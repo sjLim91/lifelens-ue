@@ -364,6 +364,27 @@ assert.ok(summary.lifeEvents.some(event => event.type === 'Married' && event.res
 assert.ok(summary.lifeEvents.some(event => event.type === 'Death' && event.residentName === '민재'));
 assert.ok(summary.lifeEvents.some(event => event.type === 'Birth' && event.residentName === '하린'));
 
+// Same global world, different bounded resource rows after the view recenters.
+const node = (id, material, quantity) => ({ id, material, quantity });
+const view = (resources, count, total) => ({
+  ...before, civilization: { ...before.civilization, resources, resourceNodeCount: count, totalResourceUnits: total },
+});
+const windowA = view([node('w1', 'Wood', 30), node('s1', 'Stone', 20)], 3, 55);
+const windowB = view([node('s1', 'Stone', 20), node('f1', 'Fiber', 5)], 3, 55);
+const panOnly = buildFastForwardSummary(1, windowA, windowB);
+assert.deepEqual(panOnly.resourceChanges, []);
+assert.equal(panOnly.resourceCoverageChanged, true);
+assert.deepEqual(panOnly.naturalResourceTotal, { before: 55, after: 55 });
+const panAndUse = buildFastForwardSummary(1, windowA,
+  view([node('s1', 'Stone', 19), node('f1', 'Fiber', 5)], 3, 54));
+assert.deepEqual(panAndUse.resourceChanges, [{ material: 'Stone', before: 20, after: 19, delta: -1 }]);
+assert.deepEqual(panAndUse.naturalResourceTotal, { before: 55, after: 54 });
+const fullCensus = buildFastForwardSummary(1,
+  view([node('w1', 'Wood', 10)], 1, 10), view([node('s1', 'Stone', 4)], 1, 4));
+assert.equal(fullCensus.resourceCoverageChanged, false);
+assert.deepEqual(fullCensus.resourceChanges.map(row => [row.material, row.delta]), [['Wood', -10], ['Stone', 4]]);
+assert.equal(buildFastForwardSummary(1, windowA, view([], undefined, undefined)).naturalResourceTotal, undefined);
+
 const wood = summary.resourceChanges.find(change => change.material === 'Wood');
 const stone = summary.resourceChanges.find(change => change.material === 'Stone');
 assert.equal(wood?.delta, -30);
@@ -494,14 +515,26 @@ console.log('PASS fast-forward yields through one ordinary browser task per batc
     assert.equal(rebases, 1, 'the new hook never rebases the general world or wildlife');
     const pauseEngine = readFileSync(resolve(import.meta.dirname, '../../src/observer-engine.ts'), 'utf8');
     assert.match(pauseEngine, /try\s*{\s*threeWorldRenderer\?\.setFramesSuspended\(true\)/);
-    const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n        }/);
-    assert.ok(recovery,'presentation recovery leaves save and clock in their own finally');
-    const lifecycle=[];
-    new Function('resumeThreeAfterFastForward','saveCheckpoint','simulationClock','document','console',recovery[0])(
-      ()=>{throw Error('synthetic graphics failure');},()=>lifecycle.push('save'),
-      {start:()=>lifecycle.push('clock')},{visibilityState:'visible'},{warn:()=>lifecycle.push('warn')},
-    );
-    assert.deepEqual(lifecycle,['warn','save','clock']);
+    const recovery = pauseEngine.match(/    try {\n          resumeThreeAfterFastForward\(\);[\s\S]*?          if \(authoritativeWorldReady && worldWriterLease\?\.active\) {\n            void saveCheckpoint\(Date.now\(\)\);\n            if \(document.visibilityState === 'visible'\) simulationClock\?\.start\(\);\n          }\n        }/);
+    assert.ok(recovery,'presentation recovery leaves save and clock in their own authority-guarded finally');
+    const exerciseRecovery = new Function('resumeThreeAfterFastForward','saveCheckpoint',
+      'simulationClock','document','console','authoritativeWorldReady','worldWriterLease',recovery[0]);
+    for (const [ready, active, visibility, graphicsError, expected] of [
+      [true, true, 'visible', true, ['warn','save','clock']],
+      [true, true, 'visible', false, ['save','clock']],
+      [true, true, 'hidden', true, ['warn','save']],
+      [true, false, 'visible', true, ['warn']],
+      [false, true, 'visible', true, ['warn']],
+      [false, false, 'visible', false, []],
+    ]) {
+      const lifecycle=[];
+      exerciseRecovery(
+        ()=>{if(graphicsError)throw Error('synthetic graphics failure');},()=>lifecycle.push('save'),
+        {start:()=>lifecycle.push('clock')},{visibilityState:visibility},{warn:()=>lifecycle.push('warn')},
+        ready,{active},
+      );
+      assert.deepEqual(lifecycle,expected,'graphics recovery never authorizes storage or ticking');
+    }
     const resume = pauseEngine.match(/  function resumeThreeAfterFastForward\(\): void {([\s\S]*?)\n  }/);
     assert.ok(resume,'deferred resize is isolated to surviving Three renderer');
     const body=ts.transpileModule(resume[0],{ compilerOptions:{module:ts.ModuleKind.CommonJS} }).outputText;

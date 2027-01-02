@@ -1,7 +1,9 @@
 #pragma once
 
+#include <limits>
 #include <optional>
 #include "World.h"
+#include "PracticedArtifactRefinement.h"
 
 namespace lifelens {
 inline bool artifactSafeToWork(const Character& c) {
@@ -17,6 +19,17 @@ inline bool artifactSafeToLearn(const Character& c) {
 }
 inline int artifactRawCost(const ArtifactDesign& d) {
     int n=0;for(const auto& p:d.parts)n+=p.size;return n;
+}
+// Separate real inventory stacks of one material can add up past int max.
+// The proposal accounting only compares these totals against design costs
+// (single-digit unit counts), so saturating at the int bounds keeps every
+// representable total unchanged and never wraps an abundant stock negative.
+inline int artifactRawMaterialCountAdd(int current,int added) {
+    if(added>0 &&current>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    if(added<0 &&current<std::numeric_limits<int>::min()-added)
+        return std::numeric_limits<int>::min();
+    return current+added;
 }
 inline bool artifactInputsAvailable(const Inventory& inv,const ArtifactDesign& d) {
     if(!validArtifactDesign(d))return false;
@@ -60,14 +73,14 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
     for(const auto& stack:inv.stacks()){
         const int material=static_cast<int>(stack.material);
         if(stack.kind!=ItemKind::RawMaterial ||stack.quantity<=0 ||material<1 ||material>static_cast<int>(MaterialKind::Bronze))continue;
-        rawCounts[material]+=stack.quantity;
+        rawCounts[material]=artifactRawMaterialCountAdd(rawCounts[material],stack.quantity);
         carriedMaterials.push_back(stack.material);
     }
     std::array<double,4> ownedFunctions{};
     for(int i=0;i<4;++i)ownedFunctions[i]=artifactOwnedFunction(inv,static_cast<ArtifactFunction>(i));
     const bool knowsFire=c.civilization.knowledge.knowsAtLeast(TechniqueId::FireMaking,KnowledgeLevel::Reproducible);
     std::optional<ArtifactHypothesis> best;
-    const auto consider=[&](ArtifactDesign d){
+    const auto consider=[&](ArtifactDesign d,bool practicedBase=false){
         if(!validArtifactDesign(d))return;
         std::array<int,static_cast<int>(MaterialKind::Bronze)+1> required{};
         for(const auto& part:d.parts)required[static_cast<int>(part.material)]+=part.size;
@@ -86,18 +99,22 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
         if(utility<=0)return; // Familiarity cannot make an identical fresh tool an improvement.
         utility-=0.025*artifactRawCost(d);
         const auto id=artifactDesignId(d);
-        if(learning.techniques.size()>=64 &&std::none_of(learning.techniques.begin(),learning.techniques.end(),
-            [&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;}))return;
-        for(const auto& t:learning.techniques)if(artifactDesignId(t.design)==id){
-            utility+=t.reproducible()?0.12:0;
-            utility-=0.09*(t.trials-t.successes);
-        }
+        const auto known=std::find_if(learning.techniques.begin(),learning.techniques.end(),
+            [&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;});
+        if(learning.techniques.size()>=64 && known==learning.techniques.end())return;
+        // Familiarity changes selection once. Risk and past failures
+        // still belong to the exact design, not its parent.
+        if(practicedBase || (known!=learning.techniques.end() && known->reproducible()))utility+=0.12;
+        if(known!=learning.techniques.end())utility-=0.09*(known->trials-known->successes);
         if(utility>0 &&(!best ||utility>best->score+1e-12
             ||(std::abs(utility-best->score)<1e-12 &&id<artifactDesignId(best->design))))
             best=ArtifactHypothesis{std::move(d),utility};
     };
     // Known designs are compressed records of actual previous experiments/demos.
-    for(const auto& t:learning.techniques)if(t.reproducible())consider(t.design);
+    for(const auto& t:learning.techniques)if(t.reproducible()){
+        consider(t.design);
+        offerPracticedRefinements(t,[&](const ArtifactDesign& d){consider(d,true);});
+    }
     if(c.personality.curiosity<0.55)return best;
     for(int m=1;m<=static_cast<int>(MaterialKind::Bronze);++m){
         const auto material=static_cast<MaterialKind>(m);
@@ -125,6 +142,14 @@ inline std::optional<ArtifactHypothesis> proposeArtifact(const Character& c) {
                 }
             }
         }
+    }
+    // The score ranks the opportunity. An inexperienced maker may first
+    // test it at smaller scale. Work, materials, rolls and receipts always
+    // use the identity of the actual prototype below.
+    if(best && !simpleContainerCount(inv)){
+        const auto material=best->design.parts.front().material;
+        budgetFirstVessel(best->design,learning,rawCounts[static_cast<int>(material)],
+            c.civilization.craftingSkill,c.personality.riskTolerance);
     }
     return best;
 }
@@ -192,7 +217,9 @@ inline ExperimentResult executeArtifactTrial(World& world,Character& c,std::uint
     c.civilization.craftingSkill=std::min(1.0,c.civilization.craftingSkill+(r.success?0.003:0.001));
     return r;
 }
-inline bool repairArtifact(Character& c,std::uint64_t id,int minute) {
+inline bool repairArtifact(
+    Character& c,std::uint64_t id,int minute,MaterialKind* consumedMaterial=nullptr)
+{
     if(!artifactSafeToWork(c))return false;
     auto& inv=c.civilization.inventory;
     for(auto& a:inv.artifacts){
@@ -202,6 +229,7 @@ inline bool repairArtifact(Character& c,std::uint64_t id,int minute) {
         if(!inv.remove(ItemKind::RawMaterial,input,1))return false;
         a.durability=std::min(p.durability,a.durability+0.25);++a.repairs;
         c.civilization.invention.record({ArtifactEventKind::Repaired,a.id,artifactDesignId(a.design),0,minute,1,8,a.durability});
+        if(consumedMaterial) *consumedMaterial=input;
         c.needs.sleep=std::min(1.0,c.needs.sleep+0.002);return true;
     }return false;
 }
@@ -226,6 +254,35 @@ inline void rememberArtifactUse(Character& c,std::uint64_t id,int minute,double 
             id,artifactDesignId(a.design),0,minute,rawUnits,work,effect});return;
     }
 }
+// The first verified external acquisition owns the source of a learned
+// recipe. A failed self-authored hypothesis is not such an acquisition.
+inline void completeArtifactExternalLearning(
+    Character& learner,ArtifactTechnique& t,std::uint64_t design,int minute)
+{
+    const ArtifactEvent* first=nullptr;
+    if(t.provenance==ArtifactKnowledgeSource::Experiment && t.source==learner.id
+        && t.trials>0 && t.successes==0 && t.demonstrations==1){
+        for(const auto& e:learner.civilization.invention.ledger){
+            if(e.kind!=ArtifactEventKind::Taught || e.design!=design) continue;
+            // With exactly one previous learning exposure, a retained
+            // unique receipt must match the last learning time. Never guess
+            // a source when the receipt is missing or ambiguous.
+            if(first || !e.other || e.other==learner.id || e.minute!=t.learnedMinute){
+                first=nullptr;
+                break;
+            }
+            first=&e;
+        }
+    }
+    ++t.demonstrations;t.learnedMinute=minute;t.confidence=std::min(1.0,t.confidence+0.2);
+    if(first && t.reproducible()){
+        t.source=first->other;
+        // A read credits the record's author, not its physical carrier.
+        // Preserve the original hypothesis origin and all action receipts.
+        t.provenance=first->artifact
+            ? ArtifactKnowledgeSource::Demonstration : ArtifactKnowledgeSource::Record;
+    }
+}
 // A demonstration transfers only an actually held, used design. Two successful
 // paid meetings are needed to reproduce it; personal rejection remains possible.
 inline bool demonstrateArtifact(Character& teacher,Character& learner,int minute,double trust,std::uint64_t expected=0) {
@@ -242,7 +299,7 @@ inline bool demonstrateArtifact(Character& teacher,Character& learner,int minute
         }
         auto* t=rememberArtifactDesign(learner,a.design,minute,a.creator,teacher.id,ArtifactKnowledgeSource::Demonstration);
         if(!t)return false;
-        ++t->demonstrations;t->learnedMinute=minute;t->confidence=std::min(1.0,t->confidence+0.2);
+        completeArtifactExternalLearning(learner,*t,id,minute);
         learner.civilization.invention.record({ArtifactEventKind::Taught,a.id,id,teacher.id,minute,0,4,t->confidence});
         teacher.needs.sleep=std::min(1.0,teacher.needs.sleep+0.002);
         learner.needs.sleep=std::min(1.0,learner.needs.sleep+0.002);return true;
@@ -257,7 +314,7 @@ inline bool readArtifactRecord(Character& c,int minute,std::uint64_t expected=0)
         if(t &&(t->reproducible() ||minute<t->learnedMinute+60))continue;
         t=rememberArtifactDesign(c,record.design,minute,record.author,record.author,ArtifactKnowledgeSource::Record);
         if(!t)return false;
-        ++t->demonstrations;t->learnedMinute=minute;t->confidence=std::min(1.0,t->confidence+0.2);
+        completeArtifactExternalLearning(c,*t,id,minute);
         c.civilization.invention.record({ArtifactEventKind::Taught,0,id,record.author,minute,0,4,t->confidence});
         c.needs.sleep=std::min(1.0,c.needs.sleep+0.002);return true;
     }return false;

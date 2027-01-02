@@ -291,7 +291,7 @@ public:
         statement.transmissionPath = receipt->transmissionPath;
 
         const double daysHeld = std::max(0, spokenMinute - receipt->learnedMinute) / 1440.0;
-        const double ageRetention = std::exp(-0.015 * daysHeld);
+        const double ageRetention = deterministicExp(-0.015 * daysHeld);
         const double fidelityRoll = deterministicKnowledgeUnit(
             worldSeed,
             factId,

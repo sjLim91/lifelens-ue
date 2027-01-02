@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '../..');
 const temporary = mkdtempSync(join(tmpdir(), 'lifelens-session-'));
 try {
   writeFileSync(join(temporary, 'package.json'), '{"type":"module"}');
-  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
+  for (const name of ['world-session', 'terrain-window-edge', 'resident-continuity', 'primitive-storage-delivery-evidence', 'portable-repair-evidence', 'lifelens-contract', 'generated-core-contract', 'fast-forward']) {
     const folder = name === 'fast-forward' ? 'state' : 'runtime';
     const source = readFileSync(join(root, `src/${folder}/${name}.ts`), 'utf8');
     const output = stripTypeScriptTypes(source, { mode: 'transform' })
@@ -18,7 +18,7 @@ try {
     writeFileSync(join(temporary, `${name}.js`), output);
   }
   const { WorldSession } = await import(pathToFileURL(join(temporary, 'world-session.js')));
-  const { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
+  const { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow, readRecenteredTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
   const { ResidentContinuity } = await import(pathToFileURL(join(temporary, 'resident-continuity.js')));
   const { OBSERVER_RUNTIME_CONTRACT } = await import(pathToFileURL(join(temporary, 'lifelens-contract.js')));
   const { captureFastForwardState, buildFastForwardSummary } = await import(pathToFileURL(join(temporary, 'fast-forward.js')));
@@ -29,13 +29,15 @@ try {
     let history = [];
     let unavailable = false;
     let dead = false;
+    let deathMinute;
+    let compactAvailable = true;
     let detailsEmpty = false;
     let activityUnavailable = false;
     const calls = { detail: 0, terrain: 0, traces: 0, civilization: 0, objects: 0 };
-    const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, hasPosition: !dead, gridX: 0, gridY: 0 });
+    const resident = () => ({ id: '18446744073709551615', name: '주민', alive: !dead, deathMinute, hasPosition: !dead, gridX: 0, gridY: 0 });
     const core = {
-      worldOverview: () => ({ minute, totalResidents: 1, livingResidents: dead ? 0 : 1 }),
-      residentRuntime: () => ({ available: true, residents: [resident()] }),
+      worldOverview: () => ({ minute, worldSeed: String(seed), totalResidents: 1, livingResidents: dead ? 0 : 1 }),
+      residentRuntime: () => ({ available: compactAvailable, residents: compactAvailable ? [resident()] : [] }),
       residents: () => {
         calls.detail++;
         return unavailable ? { available: false, residents: [] } : {
@@ -79,7 +81,9 @@ try {
       setUnavailable: value => { unavailable = value; },
       setDetailsEmpty: value => { detailsEmpty = value; },
       setActivityUnavailable: value => { activityUnavailable = value; },
-      die: () => { dead = true; history = [{ type: 'Death', minute }]; },
+      die: () => { dead = true; deathMinute = minute; history = [{ type: 'Death', minute }]; },
+      setCompactAvailable: value => { compactAvailable = value; },
+
     };
   }
   function capture(snapshot) {
@@ -94,6 +98,174 @@ try {
     session.refresh();
     assert.equal(calls.detail, 2);
     assert.equal(calls.terrain, 1, 'ordinary refresh reuses static terrain');
+  }
+  // The exact public 8924 repair m487->488 with its clock shifted
+  // to the harness. The full, cached and compact views are distinct.
+  const portableInstance = '16209946516319129142';
+  const portableDesign = '6205408369013382118';
+  const repairSettled = {
+    active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+    civilizationTechnique: 'None', civilizationItem: 'RawMaterial', civilizationMaterial: 'Flint',
+    civilizationResourceNode: portableInstance, civilizationStorage: '0',
+    civilizationQuantity: 0, contextActionToken: '0', durationTicks: 0, issuedMinute: 480,
+    facilityId: '0', facilityAction: 'None', hasTargetGrid: false, hasObjectTarget: false,
+  };
+  const repairPayment = { kind: 4, artifactId: portableInstance, designId: portableDesign,
+    otherId: '0', minute: 480, rawUnits: 1, work: 8, effect: .45 };
+  function repairFixture() {
+    const f = fixture();
+    const originalRuntime = f.core.residentRuntime, originalDetails = f.core.residents;
+    let presentation, paid = [];
+    f.core.residentRuntime = () => ({ available: true,
+      residents: originalRuntime().residents.map(resident => ({ ...resident, presentation })) });
+    f.core.residents = () => {
+      const detailed = originalDetails();
+      if (detailed.available === false) return detailed;
+      return { ...detailed, residents: detailed.residents.map(resident => ({ ...resident,
+        civilization: { inventory: [{ quantity: paid.length ? 0 : 1 }],
+          invention: { artifacts: [{ id: portableInstance, designId: portableDesign,
+            createdMinute: 475, repairs: paid.length ? 1 : 0 }],
+            techniques: [], events: structuredClone(paid), recordCount: 0 } },
+      })) };
+    };
+    function expose(p, events) { presentation = p; paid = events; }
+    return { ...f, expose };
+  }
+  const visibleRepairPayments = state => state.residents[0]?.civilization?.invention?.events;
+  for (const withPriorObservation of [true, false]) {
+    const { session, calls, expose } = repairFixture();
+    // It is safe even when the first post-repair compact observation
+    // follows a dropped frame and no pending RepairArtifact was displayed.
+    if (withPriorObservation) expose({ ...repairSettled, issuedMinute: 474,
+      civilizationIntent: 'Experiment', civilizationExperiment: 'RepairArtifact', contextActionToken: '1' }, []);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    session.runMinutes(1);
+    expose(repairSettled, [repairPayment]);
+    const atSettlement = session.refresh();
+    assert.equal(calls.detail, 2, 'initial cache plus one real settlement detail lookup');
+    assert.deepEqual(visibleRepairPayments(atSettlement), [repairPayment]);
+    assert.equal(atSettlement.residents[0].civilization.inventory[0].quantity, 1,
+      'only the verified invention section received early refresh');
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 2, 'repeated compact view, no repeated full lookup');
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 3, 'ordinary detail cadence was not reset');
+  }
+  {
+    const { session, calls, expose } = repairFixture();
+    session.refresh(); session.refresh(); session.refresh(); session.refresh();
+    session.runMinutes(1);
+    expose(repairSettled, [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 2, 'already-due detail refresh subsumes the repair hint');
+    assert(session.restoreWorld('fresh snapshot'));
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 3, 'restore uses its single ordinary fresh detail read');
+  }
+  for (const [defect, candidate, events] of [
+    ['undebited', repairSettled, [{ ...repairPayment, rawUnits: 0 }]],
+    ['mismatched instance', repairSettled, [{ ...repairPayment, artifactId: '87' }]],
+    ['duplicate receipts', repairSettled, [repairPayment, repairPayment]],
+    ['wrong outcome minute', repairSettled, [{ ...repairPayment, minute: 481 }]],
+  ]) {
+    const { session, calls, expose } = repairFixture();
+    session.refresh();session.runMinutes(1);
+    expose(candidate, events);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [], defect);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [], defect);
+    assert.equal(calls.detail, 2, 'one fail-closed lookup, no retry on an unchanged hint');
+  }
+  for (const tooBroad of [
+    { ...repairSettled, civilizationTechnique: 'PrimitiveStorage' },
+    { ...repairSettled, contextActionToken: '19', durationTicks: 1 },
+    { ...repairSettled, hasTargetGrid: true },
+    { ...repairSettled, civilizationResourceNode: '18446744073709551616' },
+    { ...repairSettled, issuedMinute: 481 },
+  ]) {
+    const { session, calls, expose } = repairFixture();
+    session.refresh();session.runMinutes(1);
+    expose(tooBroad, [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    assert.equal(calls.detail, 1, 'ordinary/incomplete lookalike does not spend a targeted lookup');
+  }
+  {
+    const { session, calls, expose } = repairFixture();
+    session.runMinutes(5);
+    // A corroborated but historical ledger row must not replay a
+    // targeted read when a new session first sees only an inactive cue.
+    expose({ ...repairSettled, active: false }, [repairPayment]);
+    assert(session.restoreWorld('history-only fixture'));
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), [repairPayment]);
+    assert.equal(calls.detail, 1, 'history uses ordinary detail only, not a new visible settlement');
+  }
+  {
+    const { session, calls, expose, die } = repairFixture();
+    session.refresh();session.runMinutes(1);die();
+    expose(repairSettled, [repairPayment]);
+    assert.deepEqual(session.refresh().residents, []);
+    assert.equal(calls.detail, 1, 'dead compact row never issues a targeted repair lookup');
+  }
+  {
+    const { session, core, calls, expose } = repairFixture();
+    const initialRuntime = core.residentRuntime, initialDetails = core.residents, initialOverview = core.worldOverview;
+    const garment = { item: 'PrimitiveWrap', material: 'Fiber', quantity: 1, quality: .68587, durability: 1 };
+    let wrap;
+    core.worldOverview = () => ({ ...initialOverview(), totalResidents: 2, livingResidents: 2 });
+    core.residentRuntime = () => {
+      const payload = initialRuntime(), first = payload.residents[0];
+      return { ...payload, residents: [first, { ...first, id: '2', presentation: wrap }] };
+    };
+    core.residents = () => {
+      const payload = initialDetails(), first = payload.residents[0];
+      return { ...payload, residents: [first, { ...first, id: '2', civilization: { wornGarment: wrap ? garment : null } }] };
+    };
+    session.refresh();session.runMinutes(1);
+    expose(repairSettled, [repairPayment]);
+    wrap = { active: true, phase: 'Interacting', kind: 'Civilization', civilizationIntent: 'Experiment',
+      civilizationTechnique: 'PrimitiveWrap', civilizationItem: 'PrimitiveWrap', civilizationMaterial: 'Fiber',
+      civilizationQuantity: 1, issuedMinute: 480, contextActionToken: '0', durationTicks: 0 };
+    const sameRefresh = session.refresh();
+    assert.deepEqual(visibleRepairPayments(sameRefresh), [repairPayment]);
+    assert.deepEqual(sameRefresh.residents.find(r => r.id === '2').civilization.wornGarment, garment);
+    assert.equal(calls.detail, 2, 'same snapshot repair and wrap share one detail read');
+    session.refresh();
+    assert.equal(calls.detail, 2, 'no duplicate early read for either observed actor');
+  }
+  {
+    const { session, calls, expose, setUnavailable } = repairFixture();
+    session.refresh();session.runMinutes(1);setUnavailable(true);
+    expose(repairSettled, [repairPayment]);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    setUnavailable(false);
+    assert.deepEqual(visibleRepairPayments(session.refresh()), []);
+    assert.equal(calls.detail, 2, 'unavailable targeted detail cannot cause polling or invent payment');
+  }
+  {
+    const { session, calls, die, setCompactAvailable, setUnavailable } = fixture();
+    const prepared = session.refresh();
+    assert.deepEqual(prepared.confirmedResidentDeaths, []);
+    session.runMinutes(1);
+    die();
+    setCompactAvailable(false);
+    setUnavailable(true);
+    const missing = session.refresh();
+    assert.deepEqual(missing.confirmedResidentDeaths, [], 'a missing observation must not invent death');
+    // A delayed first authoritative compact observation must still report the
+    // actual prior minute, without spending another resident detail read.
+    session.runMinutes(1);
+    setCompactAvailable(true);
+    setUnavailable(false);
+    const detailReads = calls.detail;
+    const confirmed = session.refresh();
+    assert.deepEqual(confirmed.confirmedResidentDeaths.map(r => [r.id, r.deathMinute]),
+      [['18446744073709551615', 481]]);
+    assert.equal(calls.detail, detailReads);
+    assert.deepEqual(confirmed.residents, []);
+    assert.deepEqual(session.refresh().confirmedResidentDeaths, [], 'no duplicate at the same minute');
+    assert.equal(session.restoreWorld('fixture'), true);
+    assert.deepEqual(session.refresh().confirmedResidentDeaths, [], 'no historical replay after restore');
   }
   {
     // Exact shape of the actual natural seed818188 production receipt,
@@ -150,6 +322,55 @@ try {
     session.refresh(); session.refresh();
     assert.equal(calls.detail, 6, 'read recovers on ordinary cadence without retrying the same production every frame');
   }
+  {
+    // Core's exact seed874213954 settle shape, using the fixture clock. The
+    // runtime does not carry memory; fresh authoritative detail is read once.
+    const { session, core, calls } = fixture();
+    const originalRuntime = core.residentRuntime, originalDetails = core.residents;
+    const id = originalRuntime().residents[0].id;
+    const outcome = { active: true, kind: 'Civilization', phase: 'Interacting', civilizationIntent: 'Craft',
+      civilizationTechnique: 'PrimitiveStorage', civilizationItem: 'RawMaterial', civilizationMaterial: 'Wood',
+      facilityKind: 'PrimitiveStorage', facilityAction: 'None', facilityId: '0', civilizationQuantity: 1,
+      civilizationResourceNode: '0', civilizationStorage: '0', sanitationSiteId: '0',
+      contextActionToken: '0', durationTicks: 0, issuedMinute: 480,
+      hasTargetGrid: true, targetGridX: 1, targetGridY: 0 };
+    const witness = { who: id, sourceCharacter: id, source: 'DirectWitness', witnessed: true, minute: 480,
+      tags: ['action_experience', 'Civilization:Craft:PrimitiveStorage:DeliverMaterial', 'success'] };
+    let action, proof = [], ordinaryValue = 0;
+    core.residentRuntime = () => {
+      const a = originalRuntime().residents[0];
+      return { available: true, residents: [{ ...a, presentation: action }, { ...a, id: '3' }] };
+    };
+    core.residents = () => {
+      const a = originalDetails().residents[0];
+      return { available: true, residents: [
+        { ...a, civilization: { totalInventoryUnits: ordinaryValue }, memories: proof },
+        { ...a, id: '3', civilization: { totalInventoryUnits: ordinaryValue }, memories: [] },
+      ] };
+    };
+    const before = session.refresh();
+    assert.deepEqual(before.residents[0].memories, []);
+    assert.equal(calls.detail, 1);
+    session.runMinutes(1);
+    action = { ...outcome, contextActionToken: '41' };
+    assert.deepEqual(session.refresh().residents[0].memories, []);
+    assert.equal(calls.detail, 1, 'pending does not bypass ordinary detail cadence');
+    action = outcome; proof = [witness]; ordinaryValue = 9;
+    const paid = session.refresh();
+    assert.deepEqual(paid.residents[0].memories, [witness], 'actual same-minute witness survives detail cadence');
+    assert.deepEqual(paid.residentDetails[0].memories, [], 'observer did not mutate the ordinary cached detail');
+    assert.equal(paid.residents[1].civilization.totalInventoryUnits, 0);
+    assert.equal(calls.detail, 2, 'one current Core detail read');
+    const repeat = session.refresh();
+    assert.deepEqual(repeat.residents[0].memories, [witness]);
+    assert.equal(calls.detail, 2, 'same active receipt never costs extra reads');
+    action = undefined;
+    const idle = session.refresh();
+    assert.equal(idle.residents[0].presentation, undefined);
+    assert.deepEqual(idle.residents[0].memories, [witness], 'historical memory remains in the ordinary details');
+    assert.equal(calls.detail, 3, 'only the ordinary scheduled refresh runs after the receipt');
+  }
+
   {
     const { session, calls } = fixture();
     session.refresh();
@@ -296,16 +517,18 @@ try {
         chunks:Array.from({length:(2*r+1)**2},(_,i)=>({x:x-r+i%(2*r+1),y:y-r+Math.floor(i/(2*r+1))})) };
     }
     function tail(x,y,r){return {available:true,centerChunkX:x,centerChunkY:y,radiusChunks:r,humanTraces:{total:0,entries:[]},wildlife:{available:true}};}
-    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
       const old=grid(-3,2,r),cx=-3+dx,cy=2+dy;
-      let dynamicReads=0;const calls=[];
-      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);return grid(x,y,size);},
+      let dynamicReads=0;const calls=[],keys=[];
+      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);keys.push(x+":"+y);return grid(x,y,size);},
         (x,y,size)=>{dynamicReads++;return tail(x,y,size);});
       assert.deepEqual(result,{...grid(cx,cy,r),...tail(cx,cy,r)});
       assert.equal(result.chunks.find(c=>c.x===-3&&c.y===2),old.chunks[r*(2*r+1)+r]);
       assert.equal(dynamicReads,1);
       assert(calls.every(n=>n===0||n===1));
-      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1),0),2*r+1);
+      assert.equal(new Set(keys).size,keys.length,'shared diagonal corner must be read once');
+      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1)**2,0),dx&&dy?4*r+1:2*r+1,
+        'Core must serialize only truly entering chunks');
     }
     for (const mode of ['split', 'corrupt', 'legacy']) {
       const { session, core }=fixture(mode!=='legacy');
@@ -323,7 +546,8 @@ try {
       assert.equal(result.radiusChunks,11);
       assert.deepEqual(result.chunks,grid(9,0,11).chunks);
       if(mode==='split') assert.ok(staticRadii.length>1&&staticRadii.every(r=>r<=1));
-      else if(mode==='corrupt') assert.deepEqual(staticRadii,[1,11]);
+      else if(mode==='corrupt') assert.deepEqual(staticRadii,[0,11],
+        'invalid first singleton must immediately fall back to the exact full window');
       else assert.deepEqual(staticRadii,[11]);
     }
     const old=grid(0,0,10);
@@ -354,6 +578,10 @@ try {
         },tail);
         assert.deepEqual(result,{...grid(x,y,radius),...tail(x,y,radius)});
         assert.ok(reads.length > 0 && reads.every(r=>r<=1));
+        if (dx===0 && dy===0) {
+          assert.equal(reads.reduce((sum,r)=>sum+(2*r+1)**2,0),(2*radius+1)**2-(2*radius-1)**2,
+            'one-cell growth strips must not serialize any unused neighboring chunks');
+        }
         for (const c of inner.chunks) {
           const index=(c.y-y+radius)*(2*radius+1)+c.x-x+radius;
           assert.equal(result.chunks[index],c,'overlapping cells reuse the same immutable records');
@@ -368,7 +596,11 @@ try {
     assert.equal(readExpandedTerrainWindow(old,0,0,11,()=>null,tail),null);
     assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,()=>null),null);
     assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,(x,y,r)=>tail(x+1,y,r)),null);
-    assert.equal(readAdjacentTerrainWindow(old,1,1,10,nope,nope),null);
+    assert.equal(readAdjacentTerrainWindow(old,2,2,10,nope,nope),null);
+    let seen=0;
+    assert.equal(readAdjacentTerrainWindow(old,1,1,10,(cx,cy,r)=>{
+      seen++;return grid(cx,cy,r,seen===20?'wrong-seed':'7');},nope),null);
+    assert.equal(seen,20,'stop before combining invalid in-progress diagonal or reading dynamic state');
     assert.equal(readAdjacentTerrainWindow(old,2,0,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,11,nope,nope),null);
     const bad={...old,chunks:[...old.chunks].reverse()};
@@ -379,6 +611,102 @@ try {
     assert.equal(readAdjacentTerrainWindow(old,1,0,10,()=>null,tail),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,10,grid,()=>null),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,10,grid,(x,y,r)=>tail(x+1,y,r)),null);
+  }
+  {
+    // Normal product path: a fast-forward captures the prior viewport, runs
+    // actual Core time, then recenters on residents. The fixture isolates the
+    // observation contract; the separately measured public seed moved from
+    // (31,-31) to (30,-36), i.e. the same (-1,-5) recenter at radius 10.
+    const grid=(x,y,r,seed)=>({available:true,worldSeed:seed,centerChunkX:x,centerChunkY:y,radiusChunks:r,
+      chunks:Array.from({length:(2*r+1)**2},(_,i)=>({x:x-r+i%(2*r+1),y:y-r+Math.floor(i/(2*r+1)),seed}))});
+    const tail=(x,y,r,minute)=>({available:true,centerChunkX:x,centerChunkY:y,radiusChunks:r,
+      humanTraces:{total:0,entries:[],minute},wildlife:{available:true,minute}});
+    for(const mode of ['recenter','ordinary','legacy','corruptStatic','corruptDynamic','large','budget']){
+      const {session,core}=fixture(mode!=='legacy');
+      const staticReads=[],dynamicReads=[];
+      let fault=false;
+      const observation=(x,y,r,seed=core.worldOverview().worldSeed)=>({
+        ...grid(x,y,r,seed),...tail(x,y,r,core.worldOverview().minute),
+      });
+      core.terrainWindow=(x,y,r)=>{
+        staticReads.push({x,y,r});
+        return observation(x,y,r,fault&&mode==='corruptStatic'&&r===0?'other':core.worldOverview().worldSeed);
+      };
+      core.humanTracesWindow=(x,y,r)=>{
+        dynamicReads.push({x,y,r});
+        return tail(fault&&mode==='corruptDynamic'?x+1:x,y,r,core.worldOverview().minute);
+      };
+      session.refresh(true);
+      // Three new windows evict the starting (0,0) window from the existing
+      // three-window cache, so this is an actual recenter miss, not a revisit.
+      const steps=mode==='large'?[[0,3],[1,1],[0,2]]:
+        mode==='budget'?[[0,3],[2,1],[3,1]]:[[0,2],[1,1],[0,2]];
+      for(const [dx,dy] of steps){session.moveObserver(dx,dy);session.refresh(true);}
+      const old=session.refresh(true).terrain;
+      assert.equal(old.radiusChunks,10);
+      const ox=mode==='budget'?5:1,oy=mode==='large'?6:5;
+      assert.deepEqual([old.centerChunkX,old.centerChunkY],[ox,oy]);
+      session.runMinutes(1440);
+      fault=true;staticReads.length=0;dynamicReads.length=0;
+      if(mode==='ordinary')session.moveObserver(-ox,-oy);
+      else session.recenterToResidents();
+      const current=session.refresh(true).terrain;
+      assert.deepEqual(current,observation(0,0,10));
+      assert.equal(current.humanTraces.minute,1920);
+      assert.equal(current.wildlife.minute,1920);
+      const radii=staticReads.map(c=>c.r);
+      if(mode==='recenter'){
+        assert.deepEqual(radii,Array(121).fill(0),'actual recenter reuses exactly the immutable overlap, not the full 441');
+        assert.equal(new Set(staticReads.map(c=>c.x+':'+c.y)).size,121);
+        assert.deepEqual(dynamicReads,[{x:0,y:0,r:10}]);
+        for(const chunk of current.chunks){
+          const sx=chunk.x-ox+10,sy=chunk.y-oy+10;
+          if(sx>=0&&sy>=0&&sx<21&&sy<21)assert.equal(chunk,old.chunks[sy*21+sx]);
+        }
+        fault=false;staticReads.length=0;dynamicReads.length=0;
+        session.createWorld('8');
+        const replacement=session.refresh(true).terrain;
+        assert.deepEqual(staticReads,[{x:0,y:0,r:10}]);
+        assert.equal(dynamicReads.length,0,'new world must not reuse old static records');
+        assert.notEqual(replacement.worldSeed,current.worldSeed);
+        assert.notEqual(replacement.chunks,current.chunks);
+      }else if(mode==='corruptStatic'){
+        assert.deepEqual(radii,[0,10],'wrong first entering seed must fall back to full read');
+        assert.equal(dynamicReads.length,0);
+      }else if(mode==='corruptDynamic'){
+        assert.deepEqual(radii,[...Array(121).fill(0),10],'failed final dynamic read must reject partial window');
+        assert.deepEqual(dynamicReads,[{x:0,y:0,r:10}]);
+      }else{
+        assert.deepEqual(radii,[10],mode+' keeps full fallback');
+        assert.equal(dynamicReads.length,0);
+      }
+    }
+    for(const [r,dx,dy] of [[8,2,0],[10,-1,-5],[12,-2,2],[16,0,2]]){
+      const old=grid(-3,2,r,'7'),cx=-3+dx,cy=2+dy,n=2*r+1,seen=[];
+      let dynamic=0;
+      const result=readRecenteredTerrainWindow(old,cx,cy,r,(x,y,rr)=>{
+        assert.equal(rr,0);seen.push(x+':'+y);return grid(x,y,rr,'7');
+      },(x,y,rr)=>{dynamic++;return tail(x,y,rr,1920);});
+      assert.deepEqual(result,{...grid(cx,cy,r,'7'),...tail(cx,cy,r,1920)});
+      assert.equal(seen.length,n*n-(n-Math.abs(dx))*(n-Math.abs(dy)));
+      assert.equal(new Set(seen).size,seen.length);
+      assert.equal(dynamic,1);
+    }
+    const old=grid(0,0,10,'7'),nope=()=>{throw Error('ineligible recenter should not query');};
+    for(const [x,y,r] of [[0,0,10],[1,0,10],[6,0,10],[5,5,10],[2,0,11],[3.5,0,10],[2**31-1,0,10]]){
+      assert.equal(readRecenteredTerrainWindow(old,x,y,r,nope,nope),null);
+    }
+    const unsafe=grid(2**31-2,0,10,'7');
+    assert.equal(readRecenteredTerrainWindow(unsafe,2**31-4,0,10,nope,nope),null);
+    const small=grid(0,0,8,'7');
+    assert.equal(readRecenteredTerrainWindow(small,4,4,8,nope,nope),null,'bounded proportion');
+    assert.equal(readRecenteredTerrainWindow({...old,chunks:[...old.chunks].reverse()},2,0,10,nope,nope),null);
+    assert.equal(readRecenteredTerrainWindow({...old,worldSeed:''},2,0,10,nope,nope),null);
+    for(const broken of [
+      (x,y,r)=>null,(x,y,r)=>grid(x+1,y,r,'7'),(x,y,r)=>grid(x,y,r,'other'),
+      (x,y,r)=>({...grid(x,y,r,'7'),chunks:[]}), (x,y,r)=>grid(x,y,r+1,'7'),
+    ])assert.equal(readRecenteredTerrainWindow(old,2,0,10,broken,nope),null);
+    assert.equal(readRecenteredTerrainWindow(old,2,0,10,(x,y,r)=>grid(x,y,r,'7'),()=>null),null);
   }
   console.log('PASS world session: bounded cadence, fresh history, death summary, terrain reuse, unavailable rejection/retry');
 } finally {

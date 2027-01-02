@@ -2,7 +2,7 @@
 // have an unobstructed crown above the shoulders. Never infer a head from
 // hands, carried objects, sleeping or lowered action poses.
 export type RigTones={
-  skin:string;hair:string;hairLight?:string;hairStyle?:number;
+  skin:string;hair:string;hairLight?:string;hairStyle?:number;faceShape?:number;iris?:string;
   skinShadow?:string;outfit?:string;trim?:string;
 };
 

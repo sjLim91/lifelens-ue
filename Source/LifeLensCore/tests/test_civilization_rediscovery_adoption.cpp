@@ -1,7 +1,9 @@
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include "lifelens/CivilizationDecision.h"
+#include "lifelens/CivilizationSnapshotCodec.h"
 #include "lifelens/CivilizationKnowledgeTransmission.h"
 #include "lifelens/CivilizationObserverReadModel.h"
 
@@ -38,6 +40,31 @@ static void makeSharpFlakeOperational(Character& c,int successfulUses)
     }
     c.civilization.inventory.add(
         {ItemKind::SharpFlake,MaterialKind::Flint,1,0.8,1.0});
+}
+
+struct StubSuccessfulUsesReader {
+    TechniqueKnowledge record{};
+    bool count(std::uint32_t& out){ out=1; return true; }
+    bool enumeration(TechniqueId& value){ value=record.technique; return true; }
+    bool enumeration(KnowledgeLevel& value){ value=record.level; return true; }
+    bool real(double& value){ value=record.confidence; return true; }
+    bool i32(int& value){ value=record.successfulUses; return true; }
+};
+
+// Restores one technique record with an exact persisted successful-use count,
+// including valid i32 values above 1,000,000,000 that recordSuccessfulUse()
+// cannot reach by iterating.
+static Character residentWithSuccessfulUses(CharacterId id,int uses)
+{
+    Character c=resident(id,0.8);
+    c.lifeStage=LifeStage::Adult;
+    StubSuccessfulUsesReader reader;
+    reader.record=TechniqueKnowledge{
+        TechniqueId::SharpFlake,KnowledgeLevel::Reproducible,0.92,uses};
+    if(!readCivilizationKnowledge(reader,c.civilization.knowledge)){
+        std::cerr << "stub knowledge restore failed\n";
+    }
+    return c;
 }
 
 static const CivilizationDiscoveryObservation* findDiscovery(
@@ -202,6 +229,46 @@ int main()
         blockedWorld,blockedWorld.characters[0],
         TechnologyId::SharpFlake)
         ==TechnologyAdoptionDisposition::Blocked);
+
+    {
+        // S14: technology population successful-use evidence is summed over
+        // living residents. Valid persisted technique records allow each
+        // successfulUses near INT_MAX; the sum must saturate instead of
+        // wrapping signed int (which exposed a negative use count and UB).
+        World useWorld(seed+4);
+        useWorld.characters.clear();
+        useWorld.facilities.clear();
+        useWorld.storageSites.clear();
+        useWorld.resourceNodes.clear();
+        useWorld.characters.push_back(
+            residentWithSuccessfulUses(40,1200000000));
+        useWorld.characters.push_back(
+            residentWithSuccessfulUses(41,1200000000));
+        const CivilizationTechnologyPopulationStatus saturated =
+            observeTechnologyPopulationStatus(
+                useWorld,TechnologyId::SharpFlake,true);
+        CHECK(saturated.successfulUseCount
+            ==std::numeric_limits<int>::max());
+        CHECK(saturated.livingKnowerCount==2);
+        CHECK(saturated.reproducibleKnowerCount==2);
+        CHECK(saturated.state==TechnologyPopulationState::Declining);
+
+        // Control: ordinary in-range use evidence keeps its exact total.
+        World controlWorld(seed+5);
+        controlWorld.characters.clear();
+        controlWorld.facilities.clear();
+        controlWorld.storageSites.clear();
+        controlWorld.resourceNodes.clear();
+        controlWorld.characters.push_back(
+            residentWithSuccessfulUses(50,1));
+        controlWorld.characters.push_back(
+            residentWithSuccessfulUses(51,1));
+        const CivilizationTechnologyPopulationStatus control =
+            observeTechnologyPopulationStatus(
+                controlWorld,TechnologyId::SharpFlake,true);
+        CHECK(control.successfulUseCount==2);
+        CHECK(control.state==TechnologyPopulationState::Declining);
+    }
 
     std::cout << "civilization rediscovery + adoption closeout passed\n";
     return 0;

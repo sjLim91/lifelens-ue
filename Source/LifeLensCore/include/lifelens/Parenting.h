@@ -36,6 +36,7 @@ struct ParentingContext {
 };
 
 inline constexpr double ParentingFeedNeedThreshold=0.05;
+inline constexpr double ParentingWaterRelief=0.42;
 inline bool hasEffectiveParentingProvision(const Character& child,const ParentingContext& context)
 {
     // Feed represents real nourishment, not a general bonding interaction.
@@ -327,7 +328,7 @@ inline ParentingResult applyParentingAction(
             // never create a Need effect without consuming the matching item.
             child.needs.apply({
                 context.foodAvailable && child.needs.hunger>ParentingFeedNeedThreshold ? -0.58 : 0.0,
-                context.waterAvailable && child.needs.thirst>ParentingFeedNeedThreshold ? -0.42 : 0.0,
+                context.waterAvailable && child.needs.thirst>ParentingFeedNeedThreshold ? -ParentingWaterRelief : 0.0,
                 0.0,0.0,0.0});
             child.development.attachment+=0.018*careQuality;
             child.development.emotionalSecurity+=0.012*careQuality;

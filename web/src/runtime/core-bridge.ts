@@ -72,11 +72,18 @@ function runtimeCompatibilityBase(base: string, commit: unknown): string | null 
 }
 
 async function loadRuntimeFromDirectory(directory: string, policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {
-  const [js, wasmBuffer] = await Promise.all([
-    readRuntimeResponse(`${directory}lifelens_core.js`, response => response.text(), policy.requestTimeoutMs),
-    readRuntimeResponse(`${directory}lifelens_core.wasm`, response => response.arrayBuffer(), policy.requestTimeoutMs),
-  ]);
-  return { js, wasmBuffer, moduleUrl: `${directory}lifelens_core.js` };
+  // The fallback needs a complete pair. Don't keep downloading the surviving half.
+  const pair = new AbortController();
+  try {
+    const [js, wasmBuffer] = await Promise.all([
+      readRuntimeResponse(`${directory}lifelens_core.js`, response => response.text(), policy.requestTimeoutMs, fetch, pair),
+      readRuntimeResponse(`${directory}lifelens_core.wasm`, response => response.arrayBuffer(), policy.requestTimeoutMs, fetch, pair),
+    ]);
+    return { js, wasmBuffer, moduleUrl: `${directory}lifelens_core.js` };
+  } catch (failure) {
+    pair.abort();
+    throw failure;
+  }
 }
 
 async function loadBackendRuntime(policy: RuntimeLoadPolicy): Promise<RuntimeBytes> {
@@ -112,6 +119,7 @@ export class LifeLensCoreBridge {
   private constructor(
     private readonly client: RuntimeClient,
     private readonly allocateClient: () => RuntimeClient,
+    readonly usesCompatibilityFloor: boolean,
   ) {}
 
   static async connect(
@@ -121,17 +129,25 @@ export class LifeLensCoreBridge {
     const base = import.meta.env.BASE_URL || './';
     const floor = runtimeCompatibilityBase(base, typeof __LIFELENS_RUNTIME_READER_FLOOR__ === 'string'
       ? __LIFELENS_RUNTIME_READER_FLOOR__ : undefined);
+    // Identify the selected source itself, not a URL or metadata in its payload.
+    const compatibility = floor
+      ? { name: 'compatible-reader', load: () => loadRuntimeFromDirectory(floor, policy) }
+      : null;
     return connectRuntimeSources([
       { name: 'same-origin', load: () => loadRuntimeFromDirectory(`${base}runtime/`, policy) },
       // A release-built, immutable reader on the canonical Pages origin.
       // Keep it lazy: a healthy primary makes no extra network requests.
-      ...(floor ? [{ name: 'compatible-reader', load: () => loadRuntimeFromDirectory(floor, policy) }] : []),
+      ...(compatibility ? [compatibility] : []),
       { name: 'github-raw', load: () => loadRuntimeFromDirectory(`${RAW_GITHUB_RUNTIME_BASE}runtime/`, policy) },
       { name: 'backend', load: () => loadBackendRuntime(policy) },
-    ], async payload => verifyRuntimeCandidate(await this.initialize(payload, policy), accept));
+    ], async (payload, source) => verifyRuntimeCandidate(
+      await this.initialize(payload, policy, source === compatibility), accept,
+    ));
   }
 
-  private static async initialize(payload: RuntimeBytes, policy: RuntimeLoadPolicy): Promise<LifeLensCoreBridge> {
+  private static async initialize(
+    payload: RuntimeBytes, policy: RuntimeLoadPolicy, usesCompatibilityFloor: boolean,
+  ): Promise<LifeLensCoreBridge> {
     // Emscripten accepts an existing Uint8Array as wasmBinary. Supplying the
     // exact validated download avoids a SECOND fetch(blob:...) which can fail
     // in Android in-app browsers / restricted WebViews. It also prevents
@@ -200,7 +216,7 @@ export class LifeLensCoreBridge {
         for (const method of ['newGame', 'runMinutes', 'worldOverviewJson', 'residentsJson', 'terrainWindowJson'] as const) {
           if (typeof client[method] !== 'function') throw new Error(`Core binding missing: ${method}`);
         }
-        return new LifeLensCoreBridge(client, allocateClient);
+        return new LifeLensCoreBridge(client, allocateClient, usesCompatibilityFloor);
       } catch (error) {
         client.delete?.();
         throw error;
@@ -230,7 +246,7 @@ export class LifeLensCoreBridge {
     if (this.earthScenario(current).available)
       throw Error('지구 시작 위치가 연결된 월드는 이 방식으로 재현할 수 없습니다.');
 
-    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient);
+    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient, this.usesCompatibilityFloor);
     try {
       if (!candidate.createWorld(worldSeed)) throw Error('새 Core 월드 재현에 실패했습니다.');
       const overview = candidate.worldOverview();
@@ -251,7 +267,7 @@ export class LifeLensCoreBridge {
     worldSeed: string,
     earthOrigin: PreparedExplicitNewWorld['earthOrigin'],
   ): PreparedExplicitNewWorld {
-    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient);
+    const candidate = new LifeLensCoreBridge(this.allocateClient(), this.allocateClient, this.usesCompatibilityFloor);
     try {
       const created = earthOrigin
         ? candidate.createEarthWorld(worldSeed, earthOrigin.latitudeDeg, earthOrigin.longitudeDeg)
@@ -287,16 +303,21 @@ export class LifeLensCoreBridge {
     );
   }
 
-  earthScenario(overview: WorldOverview): CoreEarthScenarioObservation {
+  earthScenario(overview: WorldOverview, restoring = false): CoreEarthScenarioObservation {
+    // Legacy readers without this API can still open ordinary saves.
     if (typeof this.client.earthScenarioJson !== 'function')
       return UNBOUND_EARTH_SCENARIO;
     try {
-      return readCoreEarthScenario(
-        JSON.parse(this.client.earthScenarioJson()) as unknown, overview,
-      );
+      const raw: unknown = JSON.parse(this.client.earthScenarioJson());
+      const scenario = readCoreEarthScenario(raw, overview);
+      if (!restoring || scenario.available ||
+          (raw !== null && typeof raw === 'object' && 'available' in raw && raw.available === false))
+        return scenario;
     } catch {
-      return UNBOUND_EARTH_SCENARIO;
+      if (!restoring) return UNBOUND_EARTH_SCENARIO;
     }
+    // A failed observation cannot certify that the restored world is unbound.
+    throw Error('복원된 월드의 지구 시작 위치를 확인할 수 없습니다.');
   }
 
   earthSolar(
@@ -411,9 +432,9 @@ export class LifeLensCoreBridge {
     }
   }
 
-  residentRuntime(): ResidentsPayload {
+  residentRuntime(readFullFallback?: () => ResidentsPayload): ResidentsPayload {
     if (typeof this.client.residentRuntimeJson !== 'function') {
-      return this.residents();
+      return readFullFallback ? readFullFallback() : this.residents();
     }
     return readResidents(this.client.residentRuntimeJson());
   }

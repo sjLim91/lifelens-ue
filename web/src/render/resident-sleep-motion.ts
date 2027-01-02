@@ -138,10 +138,13 @@ export class ResidentSleepMotion {
 
   /** Explicit bounded presentation sequence. It never delays or changes Core movement. */
   update(sleeping: boolean, dt: number, supportWorld: number, heightWorld: number,
-    mixer: THREE.AnimationMixer, actions: Iterable<THREE.AnimationAction>): boolean {
+    mixer: THREE.AnimationMixer, actions: Iterable<THREE.AnimationAction>, playbackPaused: boolean): boolean {
     if (sleeping && !this.engaged) {
       for (const action of actions) action.stop();
-      this.engaged = true; this.releasing = false; this.time = this.calibration.duration;
+      this.engaged = true; this.releasing = false;
+      // A paused snapshot already shows confirmed sleep. Do not strand a
+      // newly observed sleeper at the standing end of the entry transition.
+      this.time = playbackPaused ? 0 : this.calibration.duration;
       this.support = supportWorld;
       this.action.reset().setEffectiveWeight(1).play(); this.action.paused = true;
     }

@@ -50,7 +50,10 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
   const skin=t.skin,shadeSkin=t.skinShadow??skin;
   const light=glow(-3*flip,-3,13,shade(skin,1.32),skin,shadeSkin,shade(skin,.52));
   const locks=glow(-3*flip,-6,15,shine,hair,shade(hair,.56),'#281c1a');
-  c.save();c.scale(flip,1);
+  // The inherited axis is the same wider/shorter ↔ narrower/longer
+  // interpretation as the 3D observer. Do not infer shape when not recorded.
+  const delta=(t.faceShape??.5)-.5,jaw=1+delta*.22;
+  c.save();c.scale(flip*(1+delta*.12),1-delta*.17);
   const outline=shade(hair,.5);
   const knotX=angle===0||angle===4?0:3.7;
   if(topknot){
@@ -68,15 +71,16 @@ export function portrait(b:Brushes,t:RigTones,row:number,elder:boolean,young:boo
     if(!turn&&!profile)oval(-7,1,1.32,2.26,shadeSkin);
     oval(ear,1,1.65,2.38,light);
     oval(ear+.2,1,.81,1.26,'#64291b66');
-    path(profile?'M-7 -4 Q-8 -1 -7.5 1 L-9 3 -7.6 3.6 -7 6 Q-6 8.6 -1 5 L.5 -3Z':
-      turn?'M-7 -4 Q-8 4 -5 6 L-3.6 7.8 Q-.2 9 4.6 3.6 L5 -4Z':
-      'M-6.9 -4 Q-6.8 4 -4.5 5.6 Q0 10.2 4.5 5.6 Q6.8 4 6.9 -4Z',light,'#4c25194d');
+    path(profile?`M-7 -4 Q-8 -1 -7.5 1 L-9 3 -7.6 3.6 ${-7*jaw} 6 Q${-6*jaw} 8.6 -1 5 L.5 -3Z`:
+      turn?`M-7 -4 Q-8 4 ${-5*jaw} 6 L${-3.6*jaw} 7.8 Q-.2 9 ${4.6*jaw} 3.6 L5 -4Z`:
+      `M-6.9 -4 Q-6.8 4 ${-4.5*jaw} 5.6 Q0 10.2 ${4.5*jaw} 5.6 Q6.8 4 6.9 -4Z`,light,'#4c25194d');
     const eye=(x:number,w:number)=>{
       oval(x,1.1,w*1.3,1.42,'#75351d2b');
       path(`M${x-w*1.32} -.6 q${w} -1.25 ${w*2.35} -.4`,undefined,shade(hair,.64),.72);
       if(!blink){
         oval(x,1.38,w,.84,'#f4ddbf');
-        oval(x-.17,1.29,w*.64,1.16,dark);
+        oval(x-.17,1.29,w*.64,1.16,t.iris??dark);
+        if(t.iris)oval(x-.17,1.29,w*.27,.68,dark);
         oval(x-.39,.89,.32,.29,'#fff5d8');
       }
       path(`M${x-w} 1.4 q${w} ${blink?1:-1.6} ${2*w} 0`,undefined,dark,.58);

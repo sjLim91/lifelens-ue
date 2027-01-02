@@ -1,5 +1,10 @@
 #include <iostream>
+#include <string>
+#include <vector>
 
+#include "lifelens/ArtifactSnapshotCodec.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/ToolEffectiveness.h"
 
 using namespace lifelens;
@@ -196,6 +201,42 @@ int main()
     CraftResult craftedHammer=reproduceTechnique(1,TechniqueId::StoneHammer,craftInventory,knowledge,0.7);
     CHECK(craftedHammer.success);
     CHECK(craftInventory.count(ItemKind::StoneHammer,MaterialKind::Stone)==1);
+
+    // S08: a physical artifact at the valid saved uses bound (100000000) is
+    // still encodable, and one more real gather tool use must not push it past
+    // the bound and make the whole next snapshot fail as "invalid artifact state".
+    {
+        Simulation sim(77,0,4);
+        World& world=sim.world();
+        if(world.characters.empty()){
+            Character c;c.id=1;c.alive=true;c.lifeStage=LifeStage::Adult;
+            c.civilization.character=1;c.needs={0.2,0.2,0.2,0.2,0.2};
+            world.characters.push_back(c);
+        }
+        Character& actor=world.characters.front();
+        const ArtifactDesign flint{{{MaterialKind::Flint,ArtifactShape::Edge,
+            ArtifactJoint::Integral,1}}};
+        CHECK(validArtifactDesign(flint));
+        PhysicalArtifact a;
+        a.id=900001;a.creator=actor.id;a.createdMinute=world.minute;a.design=flint;
+        a.durability=measureArtifact(flint).durability;
+        a.uses=100000000;a.repairs=0;
+        actor.civilization.inventory.artifacts.push_back(a);
+        std::vector<std::uint8_t> before;std::string error;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),before,&error));
+        GatherToolUseProfile used;
+        CHECK(consumeGatherToolUse(
+            actor.civilization.inventory,MaterialKind::Wood,&used));
+        CHECK(used.artifactId==900001);
+        std::vector<std::uint8_t> after;std::string afterError;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),after,&afterError));
+        CHECK(actor.civilization.inventory.artifacts.front().uses==100000000);
+        // Repeated real use at the bound stays valid and the counter saturates.
+        CHECK(consumeGatherToolUse(
+            actor.civilization.inventory,MaterialKind::Wood,&used));
+        CHECK(actor.civilization.inventory.artifacts.front().uses==100000000);
+        CHECK(validArtifactWorld(world));
+    }
 
     std::cout << "tool effectiveness passed\n";
     return 0;

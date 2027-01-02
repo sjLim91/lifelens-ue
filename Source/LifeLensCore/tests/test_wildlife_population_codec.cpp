@@ -2,6 +2,7 @@
 #include "lifelens/WildlifePopulationCodec.h"
 
 #include <cassert>
+#include <cstring>
 #include <cstdlib>
 #include <iostream>
 #include <cmath>
@@ -99,6 +100,57 @@ static void checkNewFishFounderPlacement(WorldSeed seed,ChunkCoord coord)
     assert(encodeWildlifePopulation(reopened,reencoded)&&bytes==reencoded);
     auto newborn=wildlifeCreateAnimal(a,WildlifeSpecies::FreshwaterFish,false);
     assert(newborn.position.x==center.x&&newborn.position.y==center.y&&newborn.ageDays==0);
+}
+
+// These controlled v3 habitat inputs all reach the same day-one birth decision.
+// Preserve existing adults and reject only offspring lacking freshwater.
+static void checkFreshwaterBirthSite(WorldSeed seed,bool localWet,bool ocean,bool admitted)
+{
+    WildlifeHabitat habitat;
+    habitat.available=habitat.freshwaterAvailable=true;
+    habitat.forage01=0.93; habitat.shelter01=0.83; habitat.moisture01=0.81;
+    habitat.carryingCapacity={{0,0,0,22,0}};
+    auto state=startWildlifePopulation(makeWorldGenesisIdentity(seed,0,3),habitat);
+    const auto hydrology=wildlifeHydrology(state);
+    const auto center=surfaceWaterCenterGrid(hydrology);
+    assert(surfaceWaterGroundContainsGrid(hydrology,center)==localWet);
+    const auto land=wildlifeLandAdmission(state);
+    assert(land.ocean==ocean);
+    assert(surfaceWaterGroundContainsGrid(land.hydrology,center)==admitted);
+    assert(state.animals.size()==7);
+    const auto founders=state.animals;
+    const auto next=state.nextSerial;
+    std::vector<std::uint8_t> bytes,again;
+    WildlifePopulation restored;
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(encodeWildlifePopulation(restored,again) && bytes==again);
+
+    const auto report=stepWildlifeDay(state,1);
+    assert(report.advanced && report.naturalDeaths==0);
+    assert(report.births==(admitted?1:0));
+    assert(state.nextSerial==next+(admitted?1U:0U));
+    assert(state.animals.size()==founders.size()+(admitted?1U:0U));
+    for(std::size_t i=0;i<founders.size();++i){
+        const auto& adult=state.animals[i];
+        assert(adult.alive && adult.id==founders[i].id);
+        assert(adult.ageDays==founders[i].ageDays+1);
+        assert(adult.position.x==founders[i].position.x &&
+               adult.position.y==founders[i].position.y);
+    }
+    if(admitted){
+        const auto& child=state.animals.back();
+        assert(child.alive && child.species==WildlifeSpecies::FreshwaterFish);
+        assert(child.ageDays==0 && static_cast<std::uint32_t>(child.id)==next);
+        assert(child.position.x==center.x && child.position.y==center.y);
+    }
+    assert(stepWildlifeDay(restored,1).births==report.births);
+    equalState(state,restored);
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(stepWildlifeDay(state,2).advanced && stepWildlifeDay(restored,2).advanced);
+    assert(encodeWildlifePopulation(state,bytes));
+    assert(encodeWildlifePopulation(restored,again) && bytes==again);
 }
 
 static void checkCompatibleWaterReader(WorldSeed seed,ChunkCoord coord)
@@ -259,12 +311,132 @@ static void checkFreshwaterVacancyRelay()
     std::cout << "seed2 lake relay moved " << moved << " fish one cell each without overlap\n";
 }
 
+// Historical centered fish in externally assembled habitats are valid saved
+// entities even when the generated chunk has no surface freshwater. Opening
+// the save must preserve them, but that exception is not a feeding receipt.
+static void checkRestoredFishForaging(const WildlifePopulation& initial,
+    bool wet,int expectedFish,int expectedFed)
+{
+    std::vector<std::uint8_t> bytes,reencoded;
+    WildlifePopulation restored;
+    assert(encodeWildlifePopulation(initial,bytes));
+    assert(decodeWildlifePopulation(bytes,restored));
+    assert(encodeWildlifePopulation(restored,reencoded) && bytes==reencoded);
+    equalState(initial,restored);
+    const auto water=wildlifeHydrology(restored);
+    assert(isFreshSurfaceWater(water)==wet);
+
+    std::vector<ResourceNode> landStock;
+    assert(stepWildlifeDay(restored,1,{},&landStock).advanced);
+    int fish=0,fed=0;
+    for(const auto& prior:initial.animals){
+        if(prior.species!=WildlifeSpecies::FreshwaterFish)continue;
+        ++fish;
+        assert(surfaceWaterGroundContainsGrid(water,prior.position)==wet);
+        const auto now=std::find_if(restored.animals.begin(),restored.animals.end(),
+            [&](const WildlifeAnimal& a){return a.id==prior.id;});
+        assert(now!=restored.animals.end() && now->alive);
+        assert(now->position.x==prior.position.x && now->position.y==prior.position.y);
+        const bool earned=wet && wildlifeRoll(initial,prior.id,1,0x464f52414745ULL)<0.68;
+        assert(std::abs(now->hunger01-(earned?0.005:0.285))<1e-12);
+        if(now->hunger01<prior.hunger01)++fed;
+    }
+    assert(fish==expectedFish && fed==expectedFed && landStock.empty());
+}
+
+// The owned-chunk bound is measured against origins that can sit near
+// INT_MIN. Subtracting them in int overflowed, so an animal at INT_MAX
+// bypassed the chunk check on save, load and restore.
+static void checkOwnedChunkBoundaryOverflow()
+{
+    constexpr int MinChunk=std::numeric_limits<int>::min()/WildlifeCellsPerChunk+1;
+    constexpr int MaxChunk=std::numeric_limits<int>::max()/WildlifeCellsPerChunk-1;
+    const ChunkCoord coord{MinChunk,MinChunk};
+    const GridPos origin=chunkOriginGrid(coord);
+    WildlifePopulation state;
+    state.worldSeed=777331;
+    state.generationVersion=2;
+    state.dayIndex=3;
+    state.nextSerial=2;
+    state.habitat.available=true;
+    state.habitat.coord=coord;
+    state.habitat.freshwaterAvailable=false;
+    state.habitat.forage01=0.5;
+    state.habitat.shelter01=0.5;
+    state.habitat.moisture01=0.5;
+    state.habitat.carryingCapacity={{1,0,0,0,0}};
+    WildlifeAnimal animal;
+    animal.id=(wildlifeHash(state.worldSeed,coord,0,0,0x4944454e54495459ULL)
+               &0xffffffff00000000ULL)|1ULL;
+    animal.species=WildlifeSpecies::Hare;
+    animal.sex=WildlifeSex::Female;
+    animal.position=origin;
+    animal.ageDays=1;
+    animal.hunger01=0.25;
+    animal.alive=true;
+    state.animals.push_back(animal);
+    assert(validWildlifePopulation(state));
+    std::vector<std::uint8_t> bytes;
+    assert(encodeWildlifePopulation(state,bytes));
+
+    // In-memory animals far above the chunk origin must be rejected, not wrap.
+    for(int axis=0;axis<2;++axis){
+        auto far=state;
+        far.animals.front().position.x=axis==0?std::numeric_limits<int>::max():origin.x;
+        far.animals.front().position.y=axis==1?std::numeric_limits<int>::max():origin.y;
+        assert(!validWildlifePopulation(far));
+        invalidEncode(far);
+    }
+
+    // A well-formed binary image from a valid save, patched to that position
+    // and re-checksummed, must be rejected atomically by the decoder.
+    constexpr std::size_t AnimalStart=4+4+8+4+8+4+4+4+4+8*3+4*5+4;
+    auto crafted=bytes;
+    const int maxX=std::numeric_limits<int>::max();
+    std::memcpy(crafted.data()+AnimalStart+10,&maxX,sizeof(maxX));
+    const std::uint64_t checksum=wildlife_binary_detail::checksum(crafted,crafted.size()-8);
+    for(int i=0;i<8;++i)
+        crafted[crafted.size()-8+i]=static_cast<std::uint8_t>(checksum>>(i*8));
+    WildlifePopulation decoded;
+    decoded.worldSeed=123;
+    std::string error;
+    assert(!decodeWildlifePopulation(crafted,decoded,&error));
+    assert(!error.empty());
+    assert(decoded.worldSeed==123);
+
+    // In-chunk animals at the extreme valid chunk edges remain acceptable.
+    auto edge=state;
+    edge.habitat.coord={MaxChunk,MinChunk};
+    edge.animals.front().id=(wildlifeHash(edge.worldSeed,edge.habitat.coord,0,0,0x4944454e54495459ULL)
+                             &0xffffffff00000000ULL)|1ULL;
+    const GridPos edgeOrigin=chunkOriginGrid(edge.habitat.coord);
+    edge.animals.front().position={edgeOrigin.x+WildlifeCellsPerChunk-1,
+                                   edgeOrigin.y+WildlifeCellsPerChunk-1};
+    assert(validWildlifePopulation(edge));
+    assert(encodeWildlifePopulation(edge,bytes));
+    assert(decodeWildlifePopulation(bytes,decoded));
+    equalState(edge,decoded);
+}
+
 int main()
 {
+    {
+        WildlifeHabitat legacy;
+        legacy.available=true;
+        legacy.freshwaterAvailable=true;
+        legacy.forage01=0.93; legacy.shelter01=0.83; legacy.moisture01=0.81;
+        legacy.carryingCapacity={{22,10,3,22,2}};
+        checkRestoredFishForaging(startWildlifePopulation(
+            makeWorldGenesisIdentity(1,0,3),legacy),false,7,0);
+        checkRestoredFishForaging(create(),true,9,6);
+    }
     checkNewFishFounderPlacement(42,{-18,-33});
     checkNewFishFounderPlacement(874213955,{-23,-5});
     checkNewFishFounderPlacement(77,{25,32});
     checkFreshwaterVacancyRelay();
+    checkFreshwaterBirthSite(24,false,false,false); // Dry legacy chunk.
+    checkFreshwaterBirthSite(125,true,true,false); // Local wet mask beneath macro-ocean.
+    checkFreshwaterBirthSite(377,true,false,true); // Real freshwater birth remains eligible.
     checkCompatibleWaterReader(42,{-18,-33});
     checkCompatibleWaterReader(874213955,{-23,-5});
     checkWaterWriter(874213955,4,{-23,-5},SurfaceWaterKind::River);
@@ -402,6 +574,8 @@ int main()
         wrong.animals.front().position.x=4000000;
         invalidEncode(wrong);
     }
+
+    checkOwnedChunkBoundaryOverflow();
 
     // Empty but valid, with explicit unavailable status, is round-trippable.
     auto empty=create();

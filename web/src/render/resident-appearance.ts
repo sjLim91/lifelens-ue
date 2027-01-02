@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { residentEyePigments } from './resident-eye-palette';
 import type { Resident } from '../runtime/core-types';
 import { deriveResidentLifeVisualState } from './resident-life-presentation';
 
@@ -152,7 +153,7 @@ export function createResidentAppearanceProfile(
       ? pigmentColor(phenotype(resident.genetics.hairPigment, .5), [0xc6a064, 0x805631, 0x3b281c, 0x1c1a19])
       : HAIR_PALETTE[hairIndex], ageWeathering01),
     gaitRateBias: (0.94 + hash01(seed, 59) * 0.12) * life.gaitBias,
-    eyeColor: pigmentColor(phenotype(resident.genetics?.eyePigment, 1), [0x547d8c, 0x627255, 0x705336, 0x302720]),
+    eyeColor: pigmentColor(phenotype(resident.genetics?.eyePigment, 1), residentEyePigments),
     shoulderScale: 1 + male * .10 - female * .10 + (build - .5) * .035,
     hipScale: 1 + female * .14 - male * .02 + (build - .5) * .035,
     headWidthScale: (.94 + phenotype(resident.genetics?.faceShape, .5) * .12) * life.headScale,

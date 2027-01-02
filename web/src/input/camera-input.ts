@@ -299,7 +299,9 @@ export class CameraInput {
     event.preventDefault();
     if (this.gestureFrame !== null) {
       cancelAnimationFrame(this.gestureFrame);
-      this.flushGesture();
+      // Cancellation must not publish a partially coalesced gesture.
+      if (event.type === 'pointerup') this.flushGesture();
+      else this.gestureFrame = null;
     }
     const shouldTap = event.type === 'pointerup'
       && this.tapCandidate?.pointerId === event.pointerId

@@ -1,5 +1,7 @@
 #include <cassert>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <vector>
 #include "lifelens/Memory.h"
 
@@ -139,6 +141,39 @@ int main()
     assert(near(clamped.emotionValence,1.0));
     assert(near(clamped.emotionIntensity,1.0));
     assert(near(clamped.decayPerDay,0.0));
+
+    // K06: memory decay and belief confidence use a fixed binary64 exponential
+    // so Native (glibc) and WASM (Emscripten musl) compute identical memory
+    // and belief weights. These bits pin the deterministic fdlibm evaluation.
+    {
+        struct ExpVector{ double input; std::uint64_t bits; };
+        const ExpVector vectors[]={
+            {0.0, 0x3ff0000000000000ULL},
+            {-1e-10, 0x3feffffffff24190ULL},
+            {0.5, 0x3ffa61298e1e069cULL},
+            {1.0, 0x4005bf0a8b14576aULL},
+            {-0.05, 0x3fee7078b0a726a6ULL},
+            {-0.1, 0x3fecf46d99d52b3aULL},
+            {-0.5, 0x3fe368b2fc6f960aULL},
+            {-1.0, 0x3fd78b56362cef38ULL},
+            {-1.5, 0x3fcc8f87724b5c1dULL},
+            {-2.5, 0x3fb50385c094f425ULL},
+            {-5.0, 0x3f7b993fe00d5376ULL},
+            {-8.908057, 0x3f21bbba86dd3bf8ULL},
+            {-9.6, 0x3f11c132d5399efcULL},
+            {-10.288036587571643, 0x3f01d87c974774adULL},
+            {-24.0, 0x3dc4c1078fe9228aULL},
+            {-700.0, 0x00d14f2b0fb9307fULL},
+            {-745.5, 0x0000000000000000ULL},
+            {700.0, 0x7f0d945df4f8ec8eULL},
+        };
+        for(const ExpVector& vector:vectors){
+            const double value=deterministicExp(vector.input);
+            std::uint64_t bits=0;
+            std::memcpy(&bits,&value,sizeof(bits));
+            assert(bits==vector.bits);
+        }
+    }
 
     return 0;
 }

@@ -201,6 +201,80 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
     }
   });
 
+  test('D17 selected ground ring respects the body without hiding the foreground selection arc',()=>{
+    const render=(selected)=>{
+      const {ctx}=fakeCtx(),events=[];
+      let path;
+      ctx.ellipse=(...v)=>{path=v;};
+      ctx.stroke=()=>{if(ctx.strokeStyle==='#fff2af')events.push(path.slice(5,7));};
+      const art={draw:(_ctx,name)=>{if(name==='citizen_f')events.push('body');return true;}};
+      paintFieldWorld(ctx,view,options(env(),{selectedResidentId:selected}),new ResidentContinuity(),art);
+      return events;
+    };
+    assert.deepEqual(render(resident.id),[[Math.PI,Math.PI*2],'body',[0,Math.PI]]);
+    assert.deepEqual(render('absent'),['body']);
+  });
+
+  test('D17 selected ground ring and resident touch geometry stay fixed in CSS space',()=>{
+    for(const zoom of [.6,1,3.6]){
+      let reference;
+      for(const ratio of [1,1.5,2]){
+        const camera={...view,width:390*ratio,height:844*ratio,zoom};
+        const {ctx}=fakeCtx();
+        let ellipse,ring;
+        ctx.ellipse=(...values)=>{ellipse=values;};
+        ctx.stroke=()=>{if(ctx.strokeStyle==='#fff2af')ring=[...ellipse.slice(0,4),ctx.lineWidth];};
+        const {markers}=paintFieldWorld(ctx,camera,options(env(),{pixelRatio:ratio,zoom}),
+          new ResidentContinuity(),{draw:()=>true});
+        const marker=markers.find(m=>m.kind==='resident'&&m.id===resident.id);
+        assert.ok(ring&&marker);
+        const picker=Object.assign(Object.create(FieldObserverRenderer.prototype),{
+          canvas:{...camera,getBoundingClientRect:()=>({width:390,height:844,left:13,top:17})},
+          last:{markers},
+        });
+        const css=[...ring,marker.x,marker.y,marker.radius,marker.bodyHeight].map(x=>x/ratio);
+        reference??=css;
+        for(let i=0;i<css.length;i++)assert.ok(Math.abs(css[i]-reference[i])<1e-7,
+          'selection geometry in CSS pixels must stay equal at '+ratio+'x (component '+i+')');
+        const [, , , , ,mx,my,r,h]=reference;
+        for(const [dx,dy,expected] of [[r-.1,0,resident.id],[r+.1,0,null],
+          [0,-h-r+.1,resident.id],[0,-h-r-.1,null],[0,r-.1,resident.id],[0,r+.1,null]])
+          assert.equal(picker.pickResident(13+mx+dx,17+my+dy),expected);
+      }
+    }
+  });
+
+  test('D17 visible facility and settlement retain ordinary CSS hit regions at high density',()=>{
+    const trace={id:'facility:real',kind:'Facility',facilityKind:'FirePit',state:'Operational',
+      gridX:12,gridY:12,active:true,lit:true,progress01:1,deliveredMaterialUnits:2,requiredMaterialUnits:2};
+    const terrain={...env(),humanTraces:{total:1,entries:[trace]}};
+    const site={id:'settlement:real',active:true,gridX:23,gridY:23};
+    for(const zoom of [.6,1,3.6]){
+      let reference;
+      for(const ratio of [1,1.5,2]){
+        const camera={...view,width:390*ratio,height:844*ratio,zoom};
+        const {result:{markers}}=paint(terrain,{zoom,pixelRatio:ratio,
+          civilization:{available:true,settlements:[site]}},camera);
+        const picker=Object.assign(Object.create(FieldObserverRenderer.prototype),{
+          canvas:{...camera,getBoundingClientRect:()=>({width:390,height:844,left:0,top:0})},
+          last:{markers},
+        });
+        const select=[['trace',trace.id,'pickHumanTrace'],['settlement',site.id,'pickSettlement']];
+        const current=select.map(([kind,id])=>{
+          const m=markers.find(m=>m.kind===kind&&m.id===id);
+          assert.ok(m);return [m.x/ratio,m.y/ratio,m.radius/ratio];
+        });
+        reference??=current;
+        select.forEach(([,id,method],i)=>{
+          const [x,y,r]=reference[i];
+          current[i].forEach((v,k)=>assert.ok(Math.abs(v-reference[i][k])<1e-7,'CSS target '+id+' / '+ratio));
+          assert.equal(picker[method](x+r-.1,y),id);
+          assert.equal(picker[method](x+r+.1,y),null);
+        });
+      }
+    }
+  });
+
   test('G04 visible selected resident name stays inside panned canvas without moving selection',()=>{
     const {createFieldProjection}=source('render/field-projection.ts');
     const selected={...resident,name:'Seoyun'};
@@ -217,7 +291,7 @@ export function fieldObserverF0F1Checks({test,source,chunk,windowOf}) {
         const marker=result.markers.find(o=>o.id===selected.id);
         assert.ok(body&&marker);
         assert.ok(Math.abs(marker.x-x)<1e-8);
-        assert.ok(Math.abs(marker.y-(y-6))<1e-8);
+        assert.ok(Math.abs(marker.y-(y-6*ratio))<1e-8);
         return {label:ops.find(o=>o[0]==='strokeText'&&o[1]==='서윤'),body};
       };
       for(const x of [8*ratio,camera.width-8*ratio]){

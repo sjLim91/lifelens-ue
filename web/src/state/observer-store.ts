@@ -140,7 +140,10 @@ class ObserverStore {
     for (const listener of this.listeners) listener();
   }
 
-  update(patch: Partial<Omit<ObserverSnapshot, 'revision'>>): void {
+  update(
+    patch: Partial<Omit<ObserverSnapshot, 'revision'>>,
+    confirmedResidentDeaths: readonly Resident[] = [],
+  ): void {
     const nextWorld = patch.world ?? this.snapshot.world;
     const nextResidents = patch.residents ?? this.snapshot.residents;
     const nextSocialEvents = patch.socialEvents ?? this.snapshot.socialEvents;
@@ -172,6 +175,7 @@ class ObserverStore {
             nextCivilization,
             this.snapshot.worldObjects,
             nextWorldObjects,
+            confirmedResidentDeaths,
           ),
           patch.observations ?? this.snapshot.observations,
         );

@@ -216,5 +216,24 @@ int main()
             resident,target,"CoreContext:Trade",sim.world().minute))<1e-12);
     assert(std::abs(learnedActionDisposition(*loaded,"CoreContext:Parenting")
         -learnedActionDisposition(resident,"CoreContext:Parenting"))<1e-12);
+
+    // Only the latest four firsthand outcomes per action stay in personal
+    // memory. Evicting an older token's memory must NOT let a late duplicate
+    // acknowledgement of that token teach the same completion a second time.
+    Character boundedHistory;
+    boundedHistory.id=actor;
+    boundedHistory.alive=true;
+    for(std::uint64_t token=301;token<=305;++token){
+        rememberCoreContextExperience(boundedHistory,{actor,target,token,
+            40+static_cast<int>(token-301),ContextActionKind::Trade,
+            CoreContextOutcomeCode::TradeExchangeRejected});
+    }
+    const auto* boundedBelief=boundedHistory.beliefs.find(
+        0,actionExperienceProposition("CoreContext:Trade"));
+    assert(boundedBelief &&boundedBelief->contradictionCount==5);
+    rememberCoreContextExperience(boundedHistory,{actor,target,301,70,
+        ContextActionKind::Trade,CoreContextOutcomeCode::TradeExchangeRejected});
+    assert(boundedBelief->contradictionCount==5);
+    assert(boundedBelief->supportCount==0);
     return 0;
 }

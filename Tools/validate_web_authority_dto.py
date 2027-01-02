@@ -87,7 +87,7 @@ for token in (
     assert token in types, f"core-types missing {token}"
 
 for token in (
-    "residentRuntime()",
+    "residentRuntime(readFullFallback?: () => ResidentsPayload): ResidentsPayload",
     "humanTracesWindow(",
     "recentSocialEvents(maxEvents = 32)",
     "civilizationWorld(",
@@ -109,6 +109,28 @@ gate = session.index("this.worldActivityRefreshCountdown <= 0")
 assert gate < session.index(".civilizationWorldWindow(")
 assert gate < session.index(".worldObjects()")
 
+# A compatibility fallback may share its one real full read with a scheduled
+# detail refresh. Keep the authoritative compact method as the usual path and
+# preserve ordinary no-argument callers, rather than requiring its old spelling.
+assert """if (typeof this.client.residentRuntimeJson !== 'function') {
+      return readFullFallback ? readFullFallback() : this.residents();
+    }
+    return readResidents(this.client.residentRuntimeJson());""" in web_bridge
+assert """const readFullFallback = () => {
+      const result = this.core.residents();
+      if (result.available !== false && Array.isArray(result.residents)) fallbackDetail = result;
+      return result;
+    };""" in session
+assert """if (residentRuntimePayload.available === false) {
+      residentRuntimePayload = readFullFallback();
+    }""" in session
+assert "this.residentDetailRefreshCountdown <= 0" in session
+assert "if (scheduledDetailRead)" in session
+assert "if (newlyObservedWraps.size > 0 || newStorageReceipts.size > 0 || newRepairHints.size > 0)" in session
+assert session.count("const detailPayload = fallbackDetail ?? this.core.residents();") == 2
+assert "repairHint.minute > (this.observedPortableRepairSettlements.get(resident.id) ?? -1)" in session
+assert "hasSettledPortableRepair(resident, hint)" in session
+
 print("LifeLens Web authority DTO expansion: PASS")
 
 # High-frequency observer state uses compact runtime DTOs. Full resident detail
@@ -116,7 +138,7 @@ print("LifeLens Web authority DTO expansion: PASS")
 for token in (
     "residentDetailRefreshCountdown",
     "residentDetailSnapshot",
-    "this.core.residentRuntime()",
+    "this.core.residentRuntime(readFullFallback)",
     "this.core.humanTracesWindow(",
     "terrainStaticChanged",
     "residentDetailRefreshEverySnapshots",

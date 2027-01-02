@@ -14,6 +14,13 @@ const persistent = new Map();
 let failNextPut = false;
 let abortRequestBeforeTransaction = false;
 let abortNextReadonly = false;
+let holdAbortTerminal = false;
+let deliverAbortTerminal = null;
+let failNextGet = false;
+let failSyncGet = false;
+let failSyncPut = false;
+let failCreateTransaction = false;
+let invalidStateAtAbort = false;
 const oldDB = globalThis.indexedDB;
 globalThis.indexedDB = {
   open(name, version) {
@@ -24,17 +31,34 @@ globalThis.indexedDB = {
       createObjectStore() {},
       close() {},
       transaction(_store, mode) {
+        if (failCreateTransaction && mode === 'readwrite') {
+          failCreateTransaction = false;
+          throw Error('controlled transaction creation failure');
+        }
         const tx = {
           aborted: false,
           abort() {
             this.aborted = true;
-            queueMicrotask(() => this.onabort?.());
+            if (holdAbortTerminal) {
+              holdAbortTerminal = false;
+              deliverAbortTerminal = () => this.onabort?.();
+            } else queueMicrotask(() => this.onabort?.());
+            if (invalidStateAtAbort) { invalidStateAtAbort = false; throw new DOMException('controlled already settling','InvalidStateError'); }
           },
           objectStore() {
             return {
               get(key) {
+                if (failSyncGet) { failSyncGet = false; throw Error('controlled synchronous get failure'); }
                 const request = {};
                 queueMicrotask(() => {
+                  if (failNextGet) {
+                    failNextGet = false;
+                    request.error = Error('controlled get failure');
+                    request.onerror?.();
+                    tx.onerror?.({ target: request });
+                    tx.abort();
+                    return;
+                  }
                   request.result = persistent.get(key);
                   request.onsuccess?.();
                   if (mode === 'readonly' && abortNextReadonly) {
@@ -48,6 +72,7 @@ globalThis.indexedDB = {
               },
               put(record) {
                 assert.equal(mode, 'readwrite');
+                if (failSyncPut) { failSyncPut = false; throw new DOMException('controlled synchronous quota','QuotaExceededError'); }
                 queueMicrotask(() => {
                   if (tx.aborted) return;
                   if (abortRequestBeforeTransaction) {
@@ -106,13 +131,73 @@ try {
     'a successful get is not a completed read transaction');
   assert.deepEqual(await readPersistedWorld(), record,
     'standalone read abort does not change the durable record');
+  const revokedSuccessor = { ...record, minute: record.minute + 1, savedAtWallMs: t0 + 1 };
+  for (const base of [undefined, record]) {
+    for (const activeAtEntry of [false, true]) {
+      let checks = 0;
+      const lease = { get active() { return ++checks === 1 && activeAtEntry; } };
+      await assert.rejects(writePersistedWorld(revokedSuccessor, base, lease), /쓰기 잠금이 해제/);
+      assert.equal(checks, activeAtEntry ? 2 : 1);
+      assert.deepEqual(await readPersistedWorld(), record);
+    }
+  }
+  await writePersistedWorld(revokedSuccessor, undefined, { active: true });
+  assert.deepEqual(await readPersistedWorld(), revokedSuccessor);
   persistent.clear(); // Reset this additional fixture before existing cases.
   console.log('PASS readonly commit boundary: abort after empty or populated get rejects; retry preserves the record');
+  // Reproduce the real Chromium ordering: IDB error, then a delayed
+  // transaction abort event. A pending writer must not settle prematurely.
+  await writePersistedWorld(record);
+  const next = { ...record, minute: record.minute + 1, savedAtWallMs: t0 + 1 };
+  for (const [label, setup, expectedBase, reason] of [
+    ['request error', () => { abortRequestBeforeTransaction = true; }, undefined, /월드 저장에 실패했습니다/],
+    ['get error', () => { failNextGet = true; }, undefined, /controlled get failure/],
+    ['synchronous get error', () => { failSyncGet = true; }, undefined, /controlled synchronous get failure/],
+    ['synchronous put error', () => { failSyncPut = true; }, undefined, {name:'QuotaExceededError',message:'controlled synchronous quota'}],
+    ['explicit native abort', () => { failNextPut = true; }, undefined, /controlled transaction abort/],
+    ['already settling abort', () => { failSyncPut = true; invalidStateAtAbort = true; }, undefined, {name:'QuotaExceededError',message:'controlled synchronous quota'}],
+    ['predecessor conflict', () => {}, { ...record, minute: record.minute - 1 }, /원래 월드 저장본이 달라져/],
+  ]) {
+    holdAbortTerminal = true;
+    deliverAbortTerminal = null;
+    setup();
+    let settled = false;
+    const pending = writePersistedWorld(next, expectedBase);
+    pending.then(() => { settled = true; }, () => { settled = true; });
+    const rejection = assert.rejects(pending, reason);
+    for (let i = 0; i < 20 && !deliverAbortTerminal; ++i)
+      await new Promise(resolve => setImmediate(resolve));
+    assert.equal(typeof deliverAbortTerminal, 'function', label);
+    await new Promise(resolve => setImmediate(resolve));
+    const terminalWasPending = !settled;
+    deliverAbortTerminal();
+    await rejection;
+    assert(terminalWasPending, label + ': writer settled before native transaction abort');
+    assert.deepEqual(await readPersistedWorld(), record);
+  }
+  failCreateTransaction = true;
+  await assert.rejects(writePersistedWorld(next), /controlled transaction creation failure/);
+  assert.deepEqual(await readPersistedWorld(), record);
+  // Positive control: after the actual abort has settled, retry commits.
+  await writePersistedWorld(next);
+  assert.deepEqual(await readPersistedWorld(), next);
+  persistent.clear();
+  console.log('PASS ordinary commit: request/get/conflict/quota/explicit abort settle only at terminal; creation failure and retry preserve semantics');
+
   for(const malformedPadding of ['AAAAAAAAAAAAAB==','AAAAAAAAAAAAAAB=']){
     assert.throws(()=>assertCheckpointProgress(null,{
       ...record,snapshotBase64:malformedPadding,
     }),/유효하지 않은/,
     'noncanonical unused Base64 bits may not be persisted as Core bytes');
+  }
+  // Check both legal padded endings against the canonical byte encoding, not
+  // just one example of unused bits. The entire prefix is checked as well.
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=!\u00e9\n') {
+    for (const text of ['A'.repeat(13)+c+'==', 'A'.repeat(14)+c+'=', 'A'.repeat(13)+'='+c+'A']) {
+      const check = () => assertCheckpointProgress(null,{...record,snapshotBase64:text});
+      if (Buffer.from(text,'base64').toString('base64') === text) assert.doesNotThrow(check);
+      else assert.throws(check,/유효하지 않은/);
+    }
   }
   assert.equal(MAX_CORE_WORLD_MINUTE, 2147483647,
     'the durable minute must match the authoritative signed Core field');
@@ -356,6 +441,17 @@ try {
       'neither failed transaction rewrites the corrupt predecessor');
     persistent.set('active-world',committedRequest);
 
+    // Equality of a frozen payload is only a shortcut for its alphabet; it
+    // does not authorize corrupt metadata, a changed final quartet or another writer.
+    const pausedRepeat = {...committedRequest, savedAtWallMs:committedRequest.savedAtWallMs+1};
+    const otherOrigin = {...committedRequest, earthOrigin:{latitudeDeg:182,longitudeDeg:0}};
+    for (const badBase of [corruptPredecessor,otherOrigin]) {
+      persistent.set('active-world',badBase);
+      await assert.rejects(writePersistedWorld(pausedRepeat),/기존 월드 기록이 손상/);
+      await assert.rejects(writePersistedWorld(pausedRepeat,committedRequest),/원래 월드 저장본이 달라져/);
+      assert.deepEqual(persistent.get('active-world'),badBase);
+    }
+    persistent.set('active-world',committedRequest);
     const mutableIncoming = { ...forwardClock };
     const pendingWrite = writePersistedWorld(mutableIncoming,committedRequest);
     // The synchronous precheck has run, but IndexedDB open has not completed.
@@ -363,6 +459,14 @@ try {
     await assert.rejects(pendingWrite,/유효하지 않은 Core 체크포인트 비교/);
     assert.deepEqual(await readPersistedWorld(),committedRequest,
       'an incoming mutation after the initial check cannot reach put');
+
+    const mutableMetadata = { ...forwardClock };
+    const pendingMetadata = writePersistedWorld(mutableMetadata, committedRequest);
+    // Unchanged canonical bytes do not authorize invalid metadata during the await.
+    mutableMetadata.minute = -1;
+    await assert.rejects(pendingMetadata,/유효하지 않은 Core 체크포인트 비교/);
+    assert.deepEqual(await readPersistedWorld(),committedRequest,
+      'reusing the same canonical bytes must still revalidate mutable metadata');
 
     const otherBytes = withCoreHeader(committedRequest,2000,t0+5000,77);
     persistent.set('active-world',otherBytes);
@@ -389,6 +493,24 @@ try {
     });
     assert.deepEqual(await readPersistedWorld(),normalized,
       'same-tab staging cannot write the durable IndexedDB predecessor');
+    // A backward calendar may require exact predecessor validation, but an
+    // oversized incoming handoff is never eligible, regardless of its base.
+    let predecessorByteReads = 0;
+    const observedBase = { ...normalized, get snapshotBase64() {
+      predecessorByteReads++; return normalized.snapshotBase64;
+    } };
+    const padded = Buffer.alloc(786435);
+    Buffer.from(optionalExit.snapshotBase64,'base64').copy(padded);
+    const overLimit = { ...optionalExit, snapshotBase64:padded.toString('base64') };
+    const handoffBefore = temporary.get('lifelens-exit-checkpoint-v1');
+    assert.equal(overLimit.snapshotBase64.length,1024*1024+4);
+    assert.equal(stageTabExitCheckpoint(overLimit,observedBase),false);
+    assert.equal(predecessorByteReads,0,'impossible handoff must not scan predecessor bytes');
+    assert.equal(temporary.get('lifelens-exit-checkpoint-v1'),handoffBefore);
+    const atLimit = { ...optionalExit, snapshotBase64:padded.subarray(0,786432).toString('base64') };
+    assert.equal(stageTabExitCheckpoint(atLimit,normalized),true,'inclusive existing 1 MiB limit is unchanged');
+    assert.equal(readTabExitCheckpoint(normalized).snapshotBase64,atLimit.snapshotBase64);
+    assert.equal(stageTabExitCheckpoint(optionalExit,exactRepeat),true);
     const changedOptionalBase = withCoreHeader(normalized,2001,normalized.savedAtWallMs,98);
     assert.equal(readTabExitCheckpoint(changedOptionalBase),null,
       'clock-corrected v8 handoff requires exact predecessor bytes in the receiving document');
@@ -417,6 +539,22 @@ try {
     const predecessor = await reopened.readPersistedWorld();
     const successor = withCoreHeader(record,2005,t0-12000,105);
     const heldLease = { active:true, release() { this.active = false; } };
+    const restoredWriter = { lease: heldLease, restoredPredecessor: predecessor };
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor),false,
+      'merely reading a checkpoint does not authorize a monotonic exit key');
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor,{ ...restoredWriter,
+      lease: {active:false} }),false,'revoked writer cannot stage first restored exit');
+    const unrelated = withCoreHeader(predecessor,predecessor.minute,predecessor.savedAtWallMs,77);
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor,{
+      ...restoredWriter, restoredPredecessor:unrelated }),false,'same metadata but different restored bytes');
+    assert.equal(reopened.stageTabExitCheckpoint(successor,predecessor,restoredWriter),true,
+      'active restored writer stages its first true successor even if the wall clock rolled back');
+    assert.deepEqual(reopened.readTabExitCheckpoint(predecessor),{
+      ...successor,savedAtWallMs:predecessor.savedAtWallMs+1,
+    });
+    assert.equal(reopened.readTabExitCheckpoint(unrelated),null,'promotion must bind complete original bytes');
+    assert.deepEqual(await reopened.readPersistedWorld(),predecessor,'staging is not a durable write');
+    reopened.clearTabExitCheckpoint();
     await assert.rejects(reopened.writePersistedWorld(successor),/더 오래된/);
     await assert.rejects(reopened.writeRestoredCheckpointAfterClockRollback(
       successor,predecessor,{ ...heldLease,active:false }),/쓰기 잠금이 해제/);

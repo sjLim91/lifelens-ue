@@ -45,6 +45,58 @@ static void setStrongBond(Relationship& relation)
 
 int main()
 {
+    // The supported saved flag for an unknown birth timestamp must not make an
+    // already adult resident acquire infant capacity ceilings at daily aging.
+    {
+        Simulation source(10101);
+        source.setupNewGame();
+        auto state=source.captureSnapshot();
+        const auto id=state.world.characters.front().id;
+        const auto noon=FamilyProgressionDecisionMinuteOfDay;
+        state.world.minute=noon-1;
+        auto* actor=findCharacterById(state,id);
+        CHECK(actor && (actor->lifeStage==LifeStage::YoungAdult ||actor->lifeStage==LifeStage::Adult));
+        CHECK(actor->hasBirthMinute);
+        actor->hasBirthMinute=false;
+        const int storedBirth=actor->birthMinute;
+        const auto stage=actor->lifeStage;
+        for(const int observedCondition:{0,1,2}){
+            auto input=state;
+            auto* resident=findCharacterById(input,id);
+            auto& c=resident->lifeCondition;
+            if(observedCondition!=0){
+                c.physicalHealth=.34;
+                c.reproductivePotential=observedCondition==2?0.:.23;
+                c.workCapacity=observedCondition==2?0.:.42;
+            }
+            const auto condition=c;
+            std::string error;
+            std::vector<std::uint8_t> bytes;
+            SimulationStateSnapshot decoded;
+            CHECK(encodeSimulationSnapshot(input,bytes,&error));
+            CHECK(decodeSimulationSnapshot(bytes,decoded,&error));
+            Simulation live(10101), replay(10101);
+            CHECK(live.restoreSnapshot(input,&error) && replay.restoreSnapshot(decoded,&error));
+            live.step();replay.step();
+            CHECK(live.world().minute==noon && replay.world().minute==noon);
+            const auto* atNoon=findCharacterById(live,id);
+            CHECK(atNoon && atNoon->alive);
+            CHECK(!atNoon->hasBirthMinute && atNoon->birthMinute==storedBirth && atNoon->lifeStage==stage);
+            const auto& after=atNoon->lifeCondition;
+            CHECK(after.physicalHealth==condition.physicalHealth && after.workCapacity==condition.workCapacity);
+            CHECK(after.reproductivePotential==condition.reproductivePotential && after.movementCapacity==condition.movementCapacity);
+            CHECK(after.energyCapacity==condition.energyCapacity && after.appearanceAgeFactor==condition.appearanceAgeFactor);
+            CHECK(after.lifeGoalFamilyFocus==condition.lifeGoalFamilyFocus && after.familyRoleSalience==condition.familyRoleSalience);
+            std::vector<std::uint8_t> direct, same;
+            CHECK(encodeSimulationSnapshot(live.captureSnapshot(),direct,&error));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),same,&error) && direct==same);
+            CHECK(decodeSimulationSnapshot(direct,decoded,&error) && replay.restoreSnapshot(decoded,&error));
+            live.step();replay.step();
+            CHECK(encodeSimulationSnapshot(live.captureSnapshot(),direct,&error));
+            CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),same,&error) && direct==same);
+        }
+    }
+
     // Dead residents are quiescent: no Need decay and no runtime actions continue.
     {
         Simulation sim(10101);
@@ -376,6 +428,7 @@ int main()
         const CharacterId male=snapshot.world.characters[0].id;
         const CharacterId female=snapshot.world.characters[2].id;
         const GridPos expectedPosition=snapshot.runtime[female].pos;
+        const double livingFatherJoy=findCharacterById(snapshot,male)->emotion.joy;
         snapshot.world.minute=PregnancyGestationMinutes-1;
         CHECK(snapshot.households.create(700,{male,female}));
         CHECK(snapshot.pregnancies.start(female,male,0)!=nullptr);
@@ -384,6 +437,8 @@ int main()
         sim.step();
         CHECK(sim.world().characters.size()==5);
         const BirthRecord& birth=sim.births().all().back();
+        CHECK(findCharacterById(sim,male)->emotion.joy>livingFatherJoy);
+        CHECK(sim.relationships().find(male,birth.childId) && sim.relationships().find(birth.childId,male));
         GridPos childPosition{};
         CHECK(sim.runtimePosition(birth.childId,childPosition));
         CHECK(childPosition.x==expectedPosition.x && childPosition.y==expectedPosition.y);
@@ -393,6 +448,58 @@ int main()
         CHECK(std::abs(child->baseMetabolism-1.0)<1e-12);
         CHECK(std::abs(child->baseSleepTendency-1.0)<1e-12);
         CHECK(std::abs(child->metabolism-lifeStageProfile(LifeStage::Baby).metabolismMultiplier)<1e-12);
+    }
+
+    // A posthumous birth changes the family tree, not the social experience of
+    // someone who died before the child existed. Existing history is retained.
+    {
+        Simulation sim(40404);
+        sim.setupNewGame();
+        auto before=sim.captureSnapshot();
+        const auto father=before.world.characters[0].id;
+        const auto other=before.world.characters[1].id;
+        const auto mother=before.world.characters[2].id;
+        before.world.minute=PregnancyGestationMinutes-1;
+        CHECK(before.pregnancies.start(mother,father,0)!=nullptr);
+        for(const auto id:{father,other}){
+            auto* person=findCharacterById(before,id);
+            person->alive=false;
+            person->deathMinute=before.world.minute-1;
+        }
+        const double oldJoy=findCharacterById(before,father)->emotion.joy;
+        const double oldTrust=0.78;
+        before.relationships.getOrCreate(father,mother).trust=oldTrust;
+        const double maternalJoy=findCharacterById(before,mother)->emotion.joy;
+        CHECK(sim.restoreSnapshot(before));
+
+        std::vector<std::uint8_t> initial;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),initial));
+        Simulation replay(0);
+        SimulationStateSnapshot restored;
+        CHECK(decodeSimulationSnapshot(initial,restored) && replay.restoreSnapshot(restored));
+        sim.step();
+        replay.step();
+        CHECK(sim.births().all().size()==1);
+        const auto& birth=sim.births().all().front();
+        const auto id=birth.childId;
+        CHECK(birth.parentA==mother && birth.parentB==father);
+        CHECK(sim.genealogy().isDirectParent(father,id));
+        CHECK(containsCharacterId(findCharacterById(sim,father)->childrenIds,id));
+        CHECK(sim.relationships().find(father,mother)->trust==oldTrust);
+        CHECK(findCharacterById(sim,mother)->emotion.joy>maternalJoy);
+        CHECK(findCharacterById(sim,father)->emotion.joy==oldJoy);
+        CHECK(sim.relationships().find(mother,id) && sim.relationships().find(id,mother));
+        for(const auto deceased:{father,other}){
+            CHECK(!sim.relationships().find(deceased,id));
+            CHECK(!sim.relationships().find(id,deceased));
+        }
+        std::vector<std::uint8_t> a,b;
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b) && a==b);
+        CHECK(decodeSimulationSnapshot(a,restored) && replay.restoreSnapshot(restored));
+        sim.step(); replay.step();
+        CHECK(encodeSimulationSnapshot(sim.captureSnapshot(),a));
+        CHECK(encodeSimulationSnapshot(replay.captureSnapshot(),b) && a==b);
     }
 
     // Daily natural death closes runtime, active gestational pregnancy and household membership.

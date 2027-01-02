@@ -565,6 +565,9 @@ bool decodeSimulationSnapshotPrefix(
         && (!hasHealthExtension || tradeJourneyMarker>healthMarker);
 
     const auto ecologyMarker=std::find_end(bytes.begin()+12,finalBodyEnd,NaturalEcologyMagic,NaturalEcologyMagic+sizeof(NaturalEcologyMagic));
+    if(ecologyMarker<=rulesetMarker){
+        setError(error,"misplaced ecology snapshot extension");return false;
+    }
     if(hasRestExtension && ecologyMarker==finalBodyEnd){
         setError(error,"misplaced dependent rest snapshot extension");return false;
     }
@@ -612,11 +615,17 @@ bool decodeSimulationSnapshotPrefix(
         EarthScenarioSnapshotMagic+sizeof(EarthScenarioSnapshotMagic));
     const bool hasEarthExtension=earthMarker!=preEcologyEnd;
     const auto extensionEnd=hasEarthExtension ? earthMarker : preEcologyEnd;
-    const auto cognitionMarker=std::find_end(
-        tradeJourneyMarker!=bytes.end() ? tradeJourneyMarker : rulesetMarker,
+    // A rest footer makes finalBodyEnd different from bytes.end(). Never
+    // start a journal search at the missing-trade sentinel beyond extensionEnd.
+    if((hasHealthExtension && healthMarker>=extensionEnd)
+       || (hasTradeJourneyExtension && tradeJourneyMarker>=extensionEnd)){
+        setError(error,"misplaced health or trade snapshot extension");return false;
+    }
+    const auto cognitionMarker=hasTradeJourneyExtension ? std::find_end(
+        tradeJourneyMarker,
         extensionEnd,CognitiveJournalSnapshotExtensionMagic,
         CognitiveJournalSnapshotExtensionMagic
-            +sizeof(CognitiveJournalSnapshotExtensionMagic));
+            +sizeof(CognitiveJournalSnapshotExtensionMagic)) : extensionEnd;
     const bool hasCognitionExtension=
         cognitionMarker!=extensionEnd
         && hasTradeJourneyExtension

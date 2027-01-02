@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include "lifelens/CivilizationObserverReadModel.h"
@@ -240,6 +241,55 @@ int main()
     CHECK(regressedMetallurgy!=nullptr && !regressedMetallurgy->active);
     CHECK(world.characters[1].civilization.knowledge.knowsAtLeast(
         TechniqueId::CopperSmelting,KnowledgeLevel::Reproducible));
+
+    // Valid persisted storage stacks may each hold up to INT_MAX units. The
+    // ResourceBuffering evidence sum spans two storage sites and must not wrap.
+    {
+        World overloaded(424242);
+        overloaded.characters.clear();
+        overloaded.facilities.clear();
+        overloaded.storageSites.clear();
+        overloaded.resourceNodes.clear();
+        overloaded.characters.push_back(makeResident(1));
+
+        ConstructedFacility store=
+            operationalFacility(300,FacilityKind::PrimitiveStorage);
+        store.linkedStorage=501;
+        overloaded.facilities.push_back(store);
+
+        StorageSite first;
+        first.id=501;
+        first.pos={0,0};
+        first.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,
+             std::numeric_limits<int>::max(),0.5,1.0});
+        first.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Stone,3,0.5,1.0});
+        overloaded.storageSites.push_back(first);
+
+        StorageSite second;
+        second.id=502;
+        second.pos={1,0};
+        second.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Stone,
+             std::numeric_limits<int>::max(),0.5,1.0});
+        overloaded.storageSites.push_back(second);
+
+        const auto statuses=
+            buildCivilizationTransformationStatuses(overloaded,{});
+        const CivilizationTransformationStatus* highBuffering=nullptr;
+        for(const auto& status:statuses){
+            if(status.transformation
+               ==CivilizationTransformationId::ResourceBuffering){
+                highBuffering=&status;
+            }
+        }
+        CHECK(highBuffering!=nullptr);
+        CHECK(highBuffering->evidenceCount
+              ==static_cast<std::int64_t>(std::numeric_limits<int>::max())*2+3);
+        CHECK(highBuffering->active);
+        CHECK(highBuffering->magnitude01>0.99);
+    }
 
     std::cout << "civilization technology lifecycle/transformation passed\n";
     return 0;

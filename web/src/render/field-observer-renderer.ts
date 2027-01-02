@@ -315,7 +315,7 @@ export function paintFieldWorld(
     marker?:FieldMarker;selected?:boolean;label?:string;
     building?:LoadedBuilding;
     improvement?:LoadedBuilding;
-    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame};
+    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk;streamOwner?:TerrainChunk};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
@@ -374,13 +374,12 @@ export function paintFieldWorld(
         const size=adultHeight*(.38+rock*.30);
         // A rock-rich flat plain cannot pretend to be a sheer mountain.
         // Inspect the real surface around this visual rock placement.
-        const slopeSamples=[
+        const steep=i===0&&fieldObservedRockFace([
           sample(c.x,c.y,Math.max(0,u-.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.max(0,v-.1)),
           sample(c.x,c.y,Math.max(0,u-.1),Math.min(1,v+.1)),
           sample(c.x,c.y,Math.min(1,u+.1),Math.min(1,v+.1)),
-        ];
-        const steep=i===0&&fieldObservedRockFace(slopeSamples,rock);
+        ],rock);
         addScenery(steep?'cliff':'rock',u,v,
           steep?size*3.8:size);
       }
@@ -425,7 +424,7 @@ export function paintFieldWorld(
     const building=frame&&visible(p.x,p.y,adultHeight*3)?art.building?.(frame):undefined;
     const height=building?adultHeight*building.height:fallbackHeight;
     const size=building?height*building.rect[2]/building.rect[3]:fallbackSize;
-    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17,pickWidth*.36)};
+    const marker:FieldMarker={kind:'trace',id:trace.id,x:p.x,y:p.y,radius:Math.max(17*ratio,pickWidth*.36)};
     const item=put(name,p,size,height,marker,trace.id===options.selectedHumanTraceId);
     if(mesh&&item&&!facilityArt.groundMark&&['hut','store','workbench','furnace','furnace-off'].includes(name)){
       terrainPainter?.paintYard(ctx,p.x,p.y,size,name==='furnace'||name==='furnace-off');
@@ -433,7 +432,10 @@ export function paintFieldWorld(
     if(item && building){
       item.building=building;
       const stage=fieldImprovement(trace.improvementStep??0);
-      if(stage && trace.state==='Operational' && trace.active)
+      // The grade-zero bed's paid Fiber reinforcement is not a timber beam on stone piers.
+      const fiberBed=trace.facilityKind==='SleepingPlace' && trace.buildingGrade===0
+        && trace.improvementStep===2 && trace.nextComponentMaterial==='Fiber' && trace.nextComponentUnits===1;
+      if(stage && trace.state==='Operational' && trace.active && !fiberBed)
         item.improvement=art.building?.(stage);
     }
     else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
@@ -458,7 +460,7 @@ export function paintFieldWorld(
     const p=projection.gridPoint(settlement.gridX,settlement.gridY,elevation);
     // A settlement is an administrative site, not an additional physical hut.
     const height=adultHeight*1.16,size=fieldArtworkWidth('flag',height),marker:FieldMarker={
-      kind:'settlement',id:settlement.id,x:p.x,y:p.y,radius:Math.max(18,size*.65)};
+      kind:'settlement',id:settlement.id,x:p.x,y:p.y,radius:Math.max(18*ratio,size*.65)};
     put('flag',p,size,height,marker,settlement.id===options.selectedSettlementId);
   }
   for(const resident of options.residents) {
@@ -471,7 +473,7 @@ export function paintFieldWorld(
     const size=(adultHeight/1.35)
       *fieldLifeStageScale(resident);
     const marker:FieldMarker={kind:'resident',id:resident.id,
-      x:p.x,y:p.y-6,bodyHeight:size*1.27,radius:15+size*.22};
+      x:p.x,y:p.y-6*ratio,bodyHeight:size*1.27,radius:15*ratio+size*.22};
     const selected=resident.id===options.selectedResidentId;
     const label=selected?formatResidentName(resident.name):undefined;
     put(resident.sex==='Female'?'citizen_f':'citizen_m',p,size,size*1.27,marker,
@@ -479,11 +481,11 @@ export function paintFieldWorld(
       resident,frame);
   }
   const span=WORLD_GRID_CONTRACT.gridCellsPerChunk;
-  const wetAt=(x:number,y:number)=>{
+  const wetAt=(x:number,y:number,springOwner?:TerrainChunk,knownChunk?:TerrainChunk)=>{
     const cx=Math.floor(x/span),cy=Math.floor(y/span);
-    const chunk=byChunk.get(cx+':'+cy);
-    if(!chunk||!(chunk.waterKind==='River'||chunk.waterKind==='Lake'
-      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland'))return false;
+    const chunk=knownChunk??byChunk.get(cx+':'+cy);
+    if(!chunk||(springOwner?chunk!==springOwner:!(chunk.waterKind==='River'||chunk.waterKind==='Lake'
+      ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland')))return false;
     return fieldInlandWaterClearance(chunk,x/span-cx,y/span-cy)>=-1e-9;
   };
   wildlifeMotion?.retain(animals);
@@ -493,12 +495,19 @@ export function paintFieldWorld(
       || !Number.isFinite(animal.gridX+animal.gridY))continue;
     seenAnimals.add(animal.id);
     const fish=animal.species==='FreshwaterFish';
-    // Render only actual owned freshwater positions. An animation sample may
-    // not cut through a bank; fall back to the real endpoint in that case.
-    if(fish&&!wetAt(animal.gridX,animal.gridY))continue;
+    // Only the active projected path can safely reveal Spring fish. Keep the
+    // existing legacy/no-mask behavior and never use another chunk's mask.
+    let springOwner:TerrainChunk|undefined;
+    if(fish){
+      const cx=Math.floor(animal.gridX/span),cy=Math.floor(animal.gridY/span);
+      const owner=byChunk.get(cx+':'+cy);
+      if(owner?.waterKind==='Spring'&&terrainPainter?.hasSpringFishMask(cx,cy))springOwner=owner;
+      // An animation sample may not cross the bank: use the actual endpoint.
+      if(!owner||!wetAt(animal.gridX,animal.gridY,springOwner,owner))continue;
+    }
     const frame=wildlifeMotion?.frame(animal,nowMs,options.paused===true);
     const targetX=frame?.gridX??animal.gridX,targetY=frame?.gridY??animal.gridY;
-    const wetFrame=!fish||wetAt(targetX,targetY);
+    const wetFrame=!fish||wetAt(targetX,targetY,springOwner);
     const x=wetFrame?targetX:animal.gridX,y=wetFrame?targetY:animal.gridY;
     const elevation=sampleGrid(x,y);
     if(elevation===null)continue;
@@ -511,7 +520,10 @@ export function paintFieldWorld(
       if(!Number.isFinite(size))continue;
       const item=put(name,p,size,size,{kind:'animal',id:animal.id,x:p.x,y:p.y,
         radius:Math.max(8,size*.32),bodyHeight:size*.65});
-      if(item)item.wildlife={animal,frame};
+      if(item){
+        const owner=fish&&!springOwner?byChunk.get(Math.floor(x/span)+':'+Math.floor(y/span)):undefined;
+        item.wildlife={animal,frame,springOwner,streamOwner:owner?.waterKind==='Stream'?owner:undefined};
+      }
     }else if(name){
       const height=adultHeight*(name==='deer'?.92:.22);
       const width=fieldArtworkWidth(name,height);
@@ -593,10 +605,16 @@ export function paintFieldWorld(
       ctx.beginPath();ctx.ellipse(item.x,item.y,item.w*.26,item.w*.055,0,0,Math.PI*2);ctx.fill();
     }
   }
+  const selectedArc=(item:DrawItem,from:number,to:number)=>{
+    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8*ratio;ctx.beginPath();
+    ctx.ellipse(item.x,item.y,Math.max(11*ratio,item.w*.52),Math.max(5*ratio,item.w*.18),0,from,to);ctx.stroke();
+  };
   for(const item of items) {
     if(item.wildlife){
-      const {animal,frame}=item.wildlife;
-      const painted=art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
+      const {animal,frame,springOwner,streamOwner}=item.wildlife;
+      const draw=()=>art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w)===true;
+      const painted=springOwner && terrainPainter ? terrainPainter.paintSpringFish(ctx,springOwner.x,springOwner.y,draw)
+        : streamOwner && terrainPainter ? terrainPainter.paintStreamFish(ctx,streamOwner.x,streamOwner.y,draw) : draw();
       if(painted && item.name)result.sprites[item.name]++;
       continue;
     }
@@ -611,12 +629,20 @@ export function paintFieldWorld(
     if(item.selected) {
       ctx.strokeStyle='#f6e9b1';ctx.lineWidth=2.4;ctx.beginPath();
       ctx.ellipse(item.x,item.y,item.w*.54,item.w*.18,0,0,Math.PI*2);ctx.stroke();
+      // The rear half lives on the ground, behind the resident's feet and the tool in hand.
+      if(item.marker?.kind==='resident')selectedArc(item,Math.PI,Math.PI*2);
     }
     const vectorResident=Boolean(item.resident&&item.frame
       &&typeof ctx.save==='function' &&typeof ctx.translate==='function'
       &&typeof ctx.scale==='function');
-    if(vectorResident) drawFieldResident(ctx,item.resident!,item.x,item.y,
+    const paintedSleep=vectorResident&&drawFieldResident(ctx,item.resident!,item.x,item.y,
       item.w,item.h,item.frame!,art);
+    if(item.marker?.kind==='resident'&&item.marker.bodyHeight!==undefined){
+      // A missing body must not intercept a same-cell neighbor's upper-body tap.
+      // Keep the original ground footprint; use the shorter body only after a prone rig is drawn.
+      if(paintedSleep==='ground-only')item.marker.bodyHeight=0;
+      else if(paintedSleep==='prone')item.marker.bodyHeight*=.42;
+    }
     if(item.building){
       ctx.drawImage(item.building.image,...item.building.rect,left,top,item.w,item.h);
       if(item.improvement){
@@ -679,9 +705,10 @@ export function paintFieldWorld(
     if(!item.selected||!item.marker)continue;
     // Draw after scenery to keep the selected Core target readable even
     // when the real foliage would otherwise hide the observation marker.
-    ctx.strokeStyle='#fff2af';ctx.lineWidth=2.8;ctx.beginPath();
-    ctx.ellipse(item.x,item.y,Math.max(11,item.w*.52),
-      Math.max(5,item.w*.18),0,0,Math.PI*2);ctx.stroke();
+    const ringY=Math.max(5*ratio,item.w*.18);
+    // A resident remains identifiable through foliage by the front arc and name.
+    // Facilities and settlement markers retain their original unobstructed full ring.
+    selectedArc(item,0,item.marker.kind==='resident'?Math.PI:Math.PI*2);
     if(item.label){
       // Keep the label and outline the same CSS size on denser canvases.
       ctx.font=`bold ${12*ratio}px sans-serif`;ctx.textAlign='center';
@@ -697,7 +724,7 @@ export function paintFieldWorld(
         const minY=ink.actualBoundingBoxAscent+pad,maxY=height-ink.actualBoundingBoxDescent-pad;
         if(minX<=maxX)labelX=Math.max(minX,Math.min(maxX,labelX));
         // If the head is clipped, put the name just past the ground ring.
-        if(labelY<minY&&minY<=maxY)labelY=Math.min(maxY,item.y+Math.max(5,item.w*.18)+minY);
+        if(labelY<minY&&minY<=maxY)labelY=Math.min(maxY,item.y+ringY+minY);
       }
       ctx.strokeText(item.label,labelX,labelY);
       ctx.fillText(item.label,labelX,labelY);

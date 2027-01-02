@@ -1,8 +1,11 @@
 #include "lifelens/Simulation.h"
+#include "lifelens/NaturalWorldChunk.h"
 #include "lifelens/WorldGenesis.h"
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -99,6 +102,38 @@ int main()
     const std::uint64_t firstWorldRandom = first.world().rng();
     const std::uint64_t secondWorldRandom = second.world().rng();
     assert(firstWorldRandom == secondWorldRandom);
+
+    // Generated natural chunks are part of the world-generation snapshot
+    // contract. Each ecological double is normalized to [0,1]; an
+    // ordered comparison alone lets NaN through, so the chunk validator must
+    // explicitly reject non-finite values for every one of the seven fields.
+    {
+        const WorldGenesisIdentity identity =
+            makeWorldGenesisIdentity(worldSeed,111,2);
+        const GeneratedNaturalChunk baseline =
+            deriveGeneratedNaturalChunk(identity,{0,0},0);
+        assert(validGeneratedNaturalChunk(baseline));
+        double GeneratedNaturalChunk::* const fields[] = {
+            &GeneratedNaturalChunk::elevation,
+            &GeneratedNaturalChunk::moisture,
+            &GeneratedNaturalChunk::temperature,
+            &GeneratedNaturalChunk::waterPotential,
+            &GeneratedNaturalChunk::fertilityPotential,
+            &GeneratedNaturalChunk::traversalEase,
+            &GeneratedNaturalChunk::hazardPotential
+        };
+        for(double GeneratedNaturalChunk::* const field : fields){
+            GeneratedNaturalChunk chunk = baseline;
+            chunk.*field = std::numeric_limits<double>::quiet_NaN();
+            assert(!validGeneratedNaturalChunk(chunk));
+            chunk.*field = std::numeric_limits<double>::infinity();
+            assert(!validGeneratedNaturalChunk(chunk));
+            chunk.*field = -std::numeric_limits<double>::infinity();
+            assert(!validGeneratedNaturalChunk(chunk));
+            chunk.*field = baseline.*field;
+            assert(validGeneratedNaturalChunk(chunk));
+        }
+    }
 
     return 0;
 }

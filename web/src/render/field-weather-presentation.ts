@@ -16,9 +16,14 @@ export function fieldLightAndWeather(state:FieldAtmosphere) {
   const minute=Number.isFinite(state.worldMinute)?Number(state.worldMinute):
     Number(env?.simulationMinute??720);
   const minuteOfDay=((minute%1440)+1440)%1440;
-  const hour=env?.calendar?.hourOfDay;
-  const clockHour=typeof hour==='number'&&Number.isFinite(hour)?hour:
-    minuteOfDay/60;
+  const {minuteOfDay:observedMinute,hourOfDay:hour,minuteOfHour:part}=env?.calendar??{};
+  // Older observations may have only an hour. Never mix the current wall
+  // clock into a cached or paused Core observation.
+  const clockHour=typeof observedMinute==='number'&&Number.isInteger(observedMinute)
+    &&observedMinute>=0&&observedMinute<1440 ? observedMinute/60 :
+    typeof hour==='number'&&Number.isFinite(hour) ? hour+
+      (Number.isInteger(hour)&&typeof part==='number'&&Number.isInteger(part)
+        &&part>=0&&part<60 ? part/60 : 0) : minuteOfDay/60;
   const derivedDaylight=Math.max(0,Math.sin((clockHour-6)*Math.PI/12));
   const daylight=clamp01(env?.calendar?.daylight01,derivedDaylight);
   const nightOpacity=Math.max(0,Math.min(.34,(1-daylight)*.34));
@@ -49,8 +54,10 @@ export function paintFieldAtmosphere(
   if(v.daylight>0&&typeof ctx.createLinearGradient==='function'){
     const clear=v.daylight*(1-v.cloud);
     const warmth=clear*(.045+.25*(1-v.daylight));
-    const west=v.direction<0;
-    const wash=ctx.createLinearGradient(west?width:0,0,west?0:width,height);
+    // Rotate the existing wash through noon rather than flipping both of
+    // its endpoints across the whole viewport in one frame.
+    const offset=width*.5*v.direction;
+    const wash=ctx.createLinearGradient(width*.5-offset,0,width*.5+offset,height);
     wash.addColorStop(0,`rgba(255,212,127,${warmth})`);
     wash.addColorStop(.55,`rgba(249,212,128,${warmth*.24})`);
     wash.addColorStop(1,`rgba(45,90,98,${clear*.06})`);
@@ -74,11 +81,15 @@ export function paintFieldAtmosphere(
     ctx.lineWidth=1.1*ratio;
     ctx.strokeStyle='rgba(189, 220, 236, .43)';
     const frame=Math.floor(nowMs/55);
+    const travelX=2.7,travelY=13;
+    // The streak and its next screen-space position must lie on the same path.
+    // Retain the existing intensity-dependent visible length; no wind bearing is inferred.
+    const scale=Math.hypot(3.2+v.intensity*4,9+v.intensity*9)/Math.hypot(travelX,travelY);
     for(let i=0;i<count;i++){
-      const x=((i*137.63+frame*2.7)%Math.max(1,cssWidth)+cssWidth)%cssWidth*ratio;
-      const y=((i*91.47+frame*13)%Math.max(1,cssHeight)+cssHeight)%cssHeight*ratio;
+      const x=((i*137.63+frame*travelX)%Math.max(1,cssWidth)+cssWidth)%cssWidth*ratio;
+      const y=((i*91.47+frame*travelY)%Math.max(1,cssHeight)+cssHeight)%cssHeight*ratio;
       ctx.beginPath();ctx.moveTo(x,y);
-      ctx.lineTo(x-(3.2+v.intensity*4)*ratio,y+(9+v.intensity*9)*ratio);ctx.stroke();
+      ctx.lineTo(x+travelX*scale*ratio,y+travelY*scale*ratio);ctx.stroke();
     }
   }else{
     const count=Math.min(48,Math.max(5,Math.floor(cssWidth*cssHeight/15000*v.intensity)));

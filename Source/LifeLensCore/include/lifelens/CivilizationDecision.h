@@ -29,6 +29,8 @@
 #include "WildlifeSubsistence.h"
 #include "CoreNavigation.h"
 #include "ArtifactInvention.h"
+#include "PracticedWorkDemand.h"
+#include "ArtifactApprenticeship.h"
 
 namespace lifelens {
 
@@ -244,10 +246,25 @@ inline int storageCountForMaterialNear(
     return total;
 }
 
+// Legacy stockpiles need not have a supporting facility. But a linked
+// stockpile cannot accept new deposits if its only facilities are ruined.
+inline bool settlementStorageAcceptsNewDeposits(const World& world,StorageId storageId)
+{
+    if(storageId==0) return false;
+    bool facilityLinked=false;
+    for(const auto& facility:world.facilities){
+        if(facility.linkedStorage!=storageId || !facilityProvidesStorage(facility.kind)) continue;
+        facilityLinked=true;
+        if(facility.state!=FacilityState::Ruined) return true;
+    }
+    return !facilityLinked;
+}
+
 inline const StorageSite* nearestSettlementStorage(
     const World& world,
     GridPos authoritativePosition,
-    int maxDistance=SettlementServiceRadiusGrid)
+    int maxDistance=SettlementServiceRadiusGrid,
+    bool requireNewDepositAuthority=false)
 {
     const StorageSite* best=nullptr;
     int bestDistance=std::max(0,maxDistance)+1;
@@ -255,11 +272,12 @@ inline const StorageSite* nearestSettlementStorage(
         if(!settlementStorageServesPosition(
             storage,authoritativePosition,maxDistance)) continue;
         const int distance=manhattan(storage.pos,authoritativePosition);
-        if(best==nullptr || distance<bestDistance
-           || (distance==bestDistance && storage.id<best->id)){
-            best=&storage;
-            bestDistance=distance;
-        }
+        if(best!=nullptr && (distance>bestDistance
+           || (distance==bestDistance && storage.id>=best->id))) continue;
+        if(requireNewDepositAuthority
+           && !settlementStorageAcceptsNewDeposits(world,storage.id)) continue;
+        best=&storage;
+        bestDistance=distance;
     }
     return best;
 }
@@ -381,6 +399,18 @@ inline int worldItemCount(const World& world,const Character& self,ItemKind kind
     int total=self.civilization.inventory.count(kind,material,anyMaterial);
     for(const auto& storage:world.storageSites) total+=storage.inventory.count(kind,material,anyMaterial);
     return total;
+}
+
+inline int worldTechniqueOutputStock(const World& world,const Character& self,const TechniqueRecipe& recipe)
+{
+    if(!techniqueOutputHasStoneFlintVariants(recipe))
+        return worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+    std::int64_t total=techniqueOutputStock(self.civilization.inventory,recipe);
+    for(const auto& storage:world.storageSites){
+        total+=techniqueOutputStock(storage.inventory,recipe);
+        if(total>=std::numeric_limits<int>::max()) return std::numeric_limits<int>::max();
+    }
+    return static_cast<int>(total);
 }
 
 // Settlement logistics is shared infrastructure: committed projects and
@@ -1160,6 +1190,7 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
         double maintenanceDemand=0.0;
         double preference=0.0;
         double waterTransportBoost=0.0;
+        int practiceTarget=0;
     };
 
     // Generated resource nodes repeat the same small material set across every
@@ -1240,6 +1271,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
                 self.civilization.inventory,
                 techniqueRecipe(
                     TechniqueId::SimpleContainer).inputs);
+        if(requestedMaterial==MaterialKind::Unknown)
+            evaluation.practiceTarget=artifactPracticeTarget(self,material);
         evaluation.waterTransportBoost=
             material==MaterialKind::Clay && !containerInputsReady
                 ? 0.22*std::max(
@@ -1324,6 +1357,7 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
             +0.07*evaluation->preference
             +localBonus
             +evaluation->waterTransportBoost
+            +(evaluation->practiceTarget>0 ? .28 : 0.0)
             -distancePenalty
             +(evaluation->provision && !world.storageSites.empty()
                 ? 0.12*clampCivilization01(
@@ -1353,6 +1387,8 @@ inline CivilizationUtilityDecision bestGatherDecisionAtPosition(
                     self.civilization.gatheringSkill));
         if(evaluation->personalTarget>evaluation->held)
             candidate.gatherGoalTarget=evaluation->personalTarget;
+        if(evaluation->practiceTarget>0)candidate.gatherGoalTarget=std::max(
+            candidate.gatherGoalTarget,evaluation->practiceTarget);
         considerCivilizationDecision(best,candidate);
     }
     return best;
@@ -1379,6 +1415,45 @@ inline constexpr std::array<ExperimentKind,17> CivilizationExperimentCatalog={{
     ExperimentKind::AlloyBronze,ExperimentKind::CastBronzeAxe,
     ExperimentKind::CastBronzePick,ExperimentKind::WeavePrimitiveWrap
 }};
+
+// Parents and apprentices who have reproduced what they learned can
+// preserve a practiced design directly on spare material.
+// This produces one personal record, never a society fact or an extra tablet.
+inline bool personalRecordMotivation(const World& world,const Character& self,
+    const ArtifactTechnique& technique)
+{
+    if(!technique.successes || technique.uses<2)return false;
+    if(technique.demonstrations>=2)return true;
+    if(self.childrenIds.empty())return false;
+    for(const auto& child:world.characters){
+        if(child.alive && std::find(self.childrenIds.begin(),self.childrenIds.end(),child.id)
+                           !=self.childrenIds.end())return true;
+    }
+    return false;
+}
+
+inline bool spareRecordMaterial(const Character& self,MaterialKind medium){
+    return (medium==MaterialKind::Clay || medium==MaterialKind::Wood)
+        && self.civilization.inventory.count(ItemKind::RawMaterial,medium)
+           >residentExchangeReserve(self,medium);
+}
+
+inline bool inscribePersonalRecord(const World& world,Character& self,
+    const CivilizationUtilityDecision& decision)
+{
+    auto& inv=self.civilization.inventory;
+    const auto* t=self.civilization.invention.find(decision.resourceNode);
+    if(!t || !artifactSafeToWork(self) || !artifactRecordSlotAvailable(inv)
+       || !personalRecordMotivation(world,self,*t) || decision.quantity!=1
+       || !spareRecordMaterial(self,decision.material))return false;
+    for(const auto& r:inv.artifactRecords)
+        if(artifactDesignId(r.design)==decision.resourceNode)return false;
+    if(!inv.remove(ItemKind::RawMaterial,decision.material,1))return false;
+    inv.artifactRecords.push_back({t->design,self.id,world.minute});
+    self.civilization.invention.record({ArtifactEventKind::Recorded,0,decision.resourceNode,
+        0,world.minute,1,7,1});
+    return true;
+}
 
 inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
     const World& world,
@@ -1434,10 +1509,20 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             const auto id=artifactDesignId(record.design);
             const auto& known=self.civilization.invention.techniques;
             const auto t=std::find_if(known.begin(),known.end(),[&](const ArtifactTechnique& t){return artifactDesignId(t.design)==id;});
+            if(t==known.end() && known.size()>=64)continue;
             if(t!=known.end()&&(t->reproducible()||world.minute<t->learnedMinute+60))continue;
             candidate.experiment=ExperimentKind::ReadArtifactRecord;candidate.resourceNode=id;
-            candidate.material=record.design.parts.front().material;candidate.utility=0.38;
-            considerCivilizationDecision(best,candidate);break;
+            candidate.material=record.design.parts.front().material;
+            // Another maker's notes are a finite learning opportunity.
+            // Only possession and personal experience inform this choice.
+            candidate.utility=0.38;
+            if(record.author!=self.id){
+                candidate.utility+=0.22+0.10*self.personality.curiosity
+                    +0.10*self.civilization.learningSkill;
+                if(t!=known.end() && t->demonstrations>0)candidate.utility+=0.08;
+            }
+            // Compare all held records; a later record may already have a first reading.
+            considerCivilizationDecision(best,candidate);
         }
         const auto proposal=proposeArtifact(self);
         const auto& ledger=self.civilization.invention.ledger;
@@ -1446,11 +1531,13 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
             candidate.resourceNode=artifactDesignId(proposal->design);
             candidate.quantity=static_cast<int>(std::ceil(measureArtifact(proposal->design).work));
             candidate.material=proposal->design.parts.front().material;
-            candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity);
+            candidate.utility=clampCivilization01(0.20+0.22*proposal->score+0.10*self.personality.curiosity
+                +practicedWorkDemand(self,proposal->design,world.minute)
+                +artifactPracticePriority(self,proposal->design));
             considerCivilizationDecision(best,candidate);
         }
-        if(artifactRecordSlotAvailable(self.civilization.inventory)
-           &&self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0){
+        if(artifactRecordSlotAvailable(self.civilization.inventory)){
+            const bool tablet=self.civilization.inventory.count(ItemKind::RecordTablet,MaterialKind::Unknown,true)>0;
             for(const auto& t:self.civilization.invention.techniques){
                 if(!t.reproducible())continue;
                 const auto id=artifactDesignId(t.design);
@@ -1458,9 +1545,23 @@ inline CivilizationUtilityDecision bestExperimentDecisionAtPosition(
                 for(const auto& r:self.civilization.inventory.artifactRecords)
                     recorded|=artifactDesignId(r.design)==id;
                 if(recorded)continue;
-                candidate.experiment=ExperimentKind::RecordArtifact;candidate.resourceNode=id;
-                candidate.material=t.design.parts.front().material;candidate.utility=0.32;
-                considerCivilizationDecision(best,candidate);break;
+                const bool motivated=personalRecordMotivation(world,self,t);
+                if(!tablet && !motivated)continue;
+                CivilizationUtilityDecision writing;
+                writing.intent=CivilizationIntent::Experiment;
+                writing.experiment=ExperimentKind::RecordArtifact;
+                writing.resourceNode=id;
+                writing.material=t.design.parts.front().material;
+                if(!tablet){
+                    writing.item=ItemKind::RecordTablet;
+                    writing.quantity=1;
+                    writing.material=spareRecordMaterial(self,MaterialKind::Clay)
+                        ?MaterialKind::Clay:MaterialKind::Wood;
+                    if(!spareRecordMaterial(self,writing.material))continue;
+                }
+                writing.utility=motivated ? 0.55+0.20*std::min(1.0,t.uses/20.0)+0.12*self.personality.conscientiousness
+                    +0.08*self.civilization.learningSkill : 0.32;
+                considerCivilizationDecision(best,writing);
             }
         }
     }
@@ -2676,7 +2777,7 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
             stockNeed=std::any_of(items.begin(),items.end(),isWearablePrimitiveWrap) ? 0.0 : 1.0;
         }else if(recipe.producesItem && recipe.outputQuantity>0){
             const int desired=desiredTechniqueOutputStock(technique);
-            const int available=worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+            const int available=worldTechniqueOutputStock(world,self,recipe);
             stockNeed=desired>0 ? clampCivilization01(static_cast<double>(std::max(0,desired-available))/static_cast<double>(desired)) : 0.0;
         }else{
             stockNeed=successfulUses<3 ? 1.0 : 0.0;
@@ -2744,6 +2845,19 @@ inline CivilizationUtilityDecision bestCraftDecision(
         world,self,civilizationSanitationReferencePosition(world));
 }
 
+// Only a filled ordinary container can change owners. The home user's
+// structural vessels still count for personal drinking and refilling.
+inline int retrievableProvisionWaterUnits(
+    const Inventory& storage,const Inventory& recipient,int limit)
+{
+    // The existing provision targets request at most two units. If only one
+    // can be paid (or accepted), issue that exact quantity from the outset.
+    for(int count=std::min(limit,PortableProvisionCarryTarget);count>0;--count){
+        if(canTransferPortableWater(storage,recipient,count)) return count;
+    }
+    return 0;
+}
+
 inline CivilizationUtilityDecision bestRetrieveDecisionAtPosition(
     const World& world,
     const Character& self,
@@ -2780,7 +2894,9 @@ inline CivilizationUtilityDecision bestRetrieveDecisionAtPosition(
             if(held>=PortableProvisionCarryTarget) continue;
 
             const int stored=material==MaterialKind::Water
-                ? portableWaterCount(storage.inventory)
+                ? retrievableProvisionWaterUnits(
+                    storage.inventory,self.civilization.inventory,
+                    PortableProvisionCarryTarget-held)
                 : storage.inventory.count(
                     ItemKind::RawMaterial,material);
             if(stored<=0) continue;
@@ -2895,8 +3011,9 @@ inline CivilizationUtilityDecision bestStoreDecisionAtPosition(
     GridPos authoritativePosition)
 {
     CivilizationUtilityDecision best;
-    const StorageSite* targetStoragePtr=
-        nearestSettlementStorage(world,authoritativePosition);
+    const StorageSite* targetStoragePtr=nearestSettlementStorage(
+        world,authoritativePosition,SettlementServiceRadiusGrid,
+        /*requireNewDepositAuthority=*/true);
     if(targetStoragePtr==nullptr) return best;
 
     // Storage is settlement-local infrastructure. Residents choose the nearest
@@ -3184,7 +3301,13 @@ inline CivilizationUtilityDecision bestHuntDecisionAtPosition(
                ||!subsistenceHuntSafe(world,animal.position)
                ||findSubsistenceAnimal(world,animal.id)!=&animal) continue;
             std::vector<GridPos> route;
-            if(!buildCoreGroundRoute(world,position,animal.position,1,route)) continue;
+            if(!coreGroundTraversable(world,animal.position)
+               ||!buildCoreGroundRoute(world,position,animal.position,1,route)) continue;
+            const GridPos approach=route.empty()?position:route.back();
+            // A route that only reaches a blocked diagonal is not yet a
+            // route to prey. Check the remaining dry approach before issuing.
+            if(!subsistenceHuntContact(world,approach,animal.position)
+               &&!buildCoreGroundRoute(world,approach,animal.position,0,route)) continue;
             nearest=distance;
             best.intent=CivilizationIntent::Hunt;
             best.resourceNode=animal.id;
@@ -3356,13 +3479,24 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
         case CivilizationIntent::Gather: {
             ResourceNode* node=findCivilizationResource(world,decision.resourceNode);
             GridPos gatherTarget{};
+            // An explicit material belongs to the issued action. Unspecified
+            // legacy/direct requests still resolve the actual source material.
             if(!node
+               || (decision.material!=MaterialKind::Unknown && node->material!=decision.material)
                || !resolveCivilizationResourceAccessGridPosition(
                    world,decision.resourceNode,gatherTarget)
                || !civilizationExecutionNearTarget(
                    authoritativePosition,gatherTarget)) return result;
+            // A generated wood node can be harvested before its first
+            // ecology update (including the minute of materialization).
+            // Stamp the committed felling with the actual Core action time;
+            // failed/remote/depleted sources retain their prior state.
+            const bool stampsWoodMinute=node->material==MaterialKind::Wood && node->quantity>0;
+            const int previousEcologyMinute=node->ecologyMinute;
+            if(stampsWoodMinute) node->ecologyMinute=world.minute;
             result.event=gatherResource(self.civilization,*node,std::max(1,decision.quantity));
             result.executed=result.event.quantity>0;
+            if(stampsWoodMinute && !result.executed) node->ecologyMinute=previousEcologyMinute;
             result.success=result.executed;
             if(result.executed) self.civilization.gatheringSkill=clampCivilization01(self.civilization.gatheringSkill+0.0015*static_cast<double>(result.event.quantity));
             return result;
@@ -3370,12 +3504,19 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
         case CivilizationIntent::Store: {
             StorageSite* storage=findCivilizationStorage(world,decision.storage);
             GridPos storageTarget{};
-            if(!storage
+            if(!storage || !settlementStorageAcceptsNewDeposits(world,storage->id)
                || !resolveCivilizationStorageGridPosition(
                    world,decision.storage,storageTarget)
                || !civilizationExecutionNearTarget(
                    authoritativePosition,storageTarget)) return result;
-            result.event=storeItems(self.civilization,*storage,decision.item,decision.material,std::max(1,decision.quantity));
+            const int quantity=std::max(1,decision.quantity);
+            // A real spoilage event may have removed the original surplus
+            // en route. A stale token cannot consume the personal reserve or
+            // change its agreed quantity; the existing planner can retry.
+            if(decision.item==ItemKind::RawMaterial &&decision.material==MaterialKind::PlantFood
+               &&self.civilization.inventory.count(decision.item,decision.material)
+                    -PortableProvisionCarryTarget<quantity) return result;
+            result.event=storeItems(self.civilization,*storage,decision.item,decision.material,quantity);
             result.executed=result.event.quantity>0;
             result.success=result.executed;
             if(result.executed){
@@ -3433,12 +3574,15 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
             }
             if(decision.experiment==ExperimentKind::RepairArtifact
                ||decision.experiment==ExperimentKind::RecordArtifact){
+                MaterialKind receiptMaterial=decision.material;
                 result.success=decision.experiment==ExperimentKind::RepairArtifact
-                    ?repairArtifact(self,decision.resourceNode,world.minute)
-                    :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
+                    ?repairArtifact(self,decision.resourceNode,world.minute,&receiptMaterial)
+                    :decision.item==ItemKind::RecordTablet
+                        ?inscribePersonalRecord(world,self,decision)
+                        :artifactSafeToWork(self)&&recordArtifactTechnique(self,decision.resourceNode,world.minute);
                 result.executed=result.success;result.event.actor=self.id;
                 result.event.type=CivilizationEventType::Crafted;
-                result.event.material=decision.material;return result;
+                result.event.material=receiptMaterial;return result;
             }
             ExperimentContext context;
             context.worldSeed=world.seed;

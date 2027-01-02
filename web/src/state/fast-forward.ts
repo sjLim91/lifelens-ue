@@ -66,6 +66,10 @@ export interface FastForwardSummary {
   newDiscoveries: CivilizationDiscovery[];
   lifeEvents: FastForwardLifeEvent[];
   resourceChanges: FastForwardResourceChange[];
+  /** Global Core aggregate is optional on older observations. */
+  naturalResourceTotal?: { before: number; after: number };
+  /** At least one node was visible at only one boundary of partial observations. */
+  resourceCoverageChanged?: boolean;
   sanitationSitesBefore: number;
   sanitationSitesAfter: number;
 }
@@ -112,9 +116,11 @@ function lifeEventKey(event: ResidentLifeEvent): string {
 
 function resourceTotals(
   payload: CivilizationWorldPayload,
+  comparable?: ReadonlySet<string>,
 ): Map<string, number> {
   const totals = new Map<string, number>();
   for (const resource of payload.resources ?? []) {
+    if (comparable && !comparable.has(resource.id)) continue;
     const material = resource.material || 'Unknown';
     totals.set(
       material,
@@ -219,8 +225,28 @@ export function buildFastForwardSummary(
   }
   lifeEvents.sort((left, right) => left.minute - right.minute);
 
-  const beforeResources = resourceTotals(before.civilization);
-  const afterResources = resourceTotals(after.civilization);
+  // Windowed observation omits out-of-view nodes; absence is not zero stock.
+  // Only a complete Core node census supports additions/removals as changes.
+  const left = before.civilization;
+  const right = after.civilization;
+  const ids = (p: CivilizationWorldPayload) => new Set((p.resources ?? [])
+    .map(node => node.id).filter(Boolean));
+  const leftIds = ids(left);
+  const rightIds = ids(right);
+  const complete = (p: CivilizationWorldPayload, observed: ReadonlySet<string>) =>
+    Array.isArray(p.resources) && Number.isSafeInteger(p.resourceNodeCount)
+    && p.resources.length === p.resourceNodeCount && observed.size === p.resourceNodeCount;
+  const full = complete(left, leftIds) && complete(right, rightIds);
+  const resourceCoverageChanged = !full && (
+    (left.resources ?? []).some(node => !node.id || !rightIds.has(node.id))
+    || (right.resources ?? []).some(node => !node.id || !leftIds.has(node.id))
+  );
+  const beforeResources = resourceTotals(left, full ? undefined : rightIds);
+  const afterResources = resourceTotals(right, full ? undefined : leftIds);
+  const knownTotal = (value: number | undefined): value is number =>
+    value !== undefined && Number.isFinite(value) && value >= 0;
+  const naturalResourceTotal = knownTotal(left.totalResourceUnits) && knownTotal(right.totalResourceUnits)
+    ? { before: left.totalResourceUnits, after: right.totalResourceUnits } : undefined;
   const materials = new Set([
     ...beforeResources.keys(),
     ...afterResources.keys(),
@@ -272,6 +298,8 @@ export function buildFastForwardSummary(
     newDiscoveries,
     lifeEvents,
     resourceChanges,
+    naturalResourceTotal,
+    resourceCoverageChanged,
     sanitationSitesBefore: (before.worldObjects.sanitationSites ?? []).length,
     sanitationSitesAfter: (after.worldObjects.sanitationSites ?? []).length,
   };

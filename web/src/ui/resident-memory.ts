@@ -1,8 +1,10 @@
 import type { ResidentMemory } from '../runtime/core-types';
+import { isPortableRepairId as positiveU64 } from '../runtime/portable-repair-evidence';
 import {
   formatLocationText,
   formatMemoryTag,
   formatMemoryText,
+  gatherAssessmentPayload,
 } from '../localization/korean';
 
 export interface VisibleResidentMemory {
@@ -21,15 +23,44 @@ function recall(memory: ResidentMemory): number {
   return Number.isFinite(Number(value)) ? Number(value) : 0;
 }
 
-function visibleTags(memory: ResidentMemory): string[] {
+function observedPredatorId(memory: ResidentMemory, tags: string[]): string | undefined {
+  // ResidentPredatorResponse records exactly the observed animal's ID after
+  // this tag. Bare numeric tags in other memories have no such meaning.
+  if (tags.length === 2 && tags[0] === 'predator_encounter' && positiveU64(tags[1])
+    && positiveU64(memory.who) && memory.sourceCharacter === memory.who
+    && memory.source === 'DirectWitness' && memory.witnessed === true
+    && memory.where === 'Core 야생동물 실제 위치'
+    && (memory.what === '가까운 곳에서 야생 늑대를 직접 목격했다'
+      || memory.what === '가까운 곳에서 야생 호랑이를 직접 목격했다')) return tags[1];
+}
+
+function injuredByPredatorId(memory: ResidentMemory, tags: string[]): string | undefined {
+  // ResidentPredatorResponse records the attacking animal's ID after this tag
+  // only for a resident who was actually struck and injured. Bare numeric
+  // tags in other memories have no such meaning.
+  if (tags.length === 2 && tags[0] === 'predator_contact_injury' && positiveU64(tags[1])
+    && positiveU64(memory.who) && memory.sourceCharacter === memory.who
+    && memory.source === 'DirectWitness' && memory.witnessed === true
+    && memory.where === 'Core 야생동물 실제 근접 접촉'
+    && (memory.what === '야생 늑대와 실제 근접 접촉 중 공격을 받아 부상했다'
+      || memory.what === '야생 호랑이와 실제 근접 접촉 중 공격을 받아 부상했다')) return tags[1];
+}
+
+function visibleTags(memory: ResidentMemory, tags: string[]): string[] {
+  const animalId = observedPredatorId(memory, tags);
+  const attackerId = injuredByPredatorId(memory, tags);
   return Array.from(new Set(
-    (memory.tags ?? [])
-      .map(formatMemoryTag)
+    tags
+      .map(tag => animalId !== undefined && tag === animalId
+        ? `목격한 동물 #${animalId}`
+        : attackerId !== undefined && tag === attackerId
+          ? `공격한 동물 #${attackerId}`
+          : formatMemoryTag(tag))
       .filter((tag): tag is string => Boolean(tag)),
   )).sort((a, b) => a.localeCompare(b, 'ko'));
 }
 
-function semanticKey(memory: ResidentMemory, tags: string[]): string {
+function semanticKey(memory: ResidentMemory, tags: string[], evidenceKey: string | null): string {
   return [
     memory.who ?? '',
     memory.source ?? 'unknown',
@@ -38,6 +69,7 @@ function semanticKey(memory: ResidentMemory, tags: string[]): string {
     formatMemoryText(memory.what),
     formatLocationText(memory.where),
     tags.join('|'),
+    evidenceKey ?? '',
   ].join('\u0001');
 }
 
@@ -54,8 +86,12 @@ export function summarizeResidentMemories(
 
   const groups = new Map<string, VisibleResidentMemory>();
   for (const memory of memories) {
-    const tags = visibleTags(memory);
-    const key = semanticKey(memory, tags);
+    const rawTags = memory.tags ?? [];
+    const evidence = memory.witnessed === true && memory.source === 'DirectWitness'
+      && memory.who && memory.who === memory.sourceCharacter
+      ? gatherAssessmentPayload(memory.what, memory.where, memory.minute, rawTags) : null;
+    const tags = visibleTags(memory, evidence ? rawTags.slice(0, 1) : rawTags);
+    const key = semanticKey(memory, tags, evidence);
     const existing = groups.get(key);
     if (!existing) {
       groups.set(key, { memory, tags, repeatCount: 1 });

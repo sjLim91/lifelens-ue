@@ -27,6 +27,45 @@ GLTFLoader.prototype.loadAsync=async function(url){loads++;const name=url.includ
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
 const p=(extra={})=>({active:true,kind:'Civilization',phase:'Interacting',hasTargetGrid:true,targetGridX:64,targetGridY:64,...extra});
 const c={moving:false,nearbyResident:true,hasWaterContainer:true};
+test('3D resident picking ignores hidden geometry while preserving actual hits and child touch',()=>{
+ const pick=(setup,x=0)=>{
+  const group=new THREE.Group(),actors=new Map(),geometries=[],materials=[];
+  const material=(visible=true)=>{const m=new THREE.MeshBasicMaterial({visible});materials.push(m);return m;};
+  const actor=(id,z,lifeStageVisual='Adult',atX=0)=>{
+   const root=new THREE.Group();
+   root.userData.residentId=id;root.position.set(atX,0,z);group.add(root);
+   actors.set(id,{root,current:root.position.clone(),lifeStageVisual});
+   return root;
+  };
+  const mesh=(parent,visible=true)=>{
+   const geometry=new THREE.PlaneGeometry(4,4);geometries.push(geometry);
+   const m=new THREE.Mesh(geometry,material(visible));parent.add(m);return m;
+  };
+  try{
+   setup({actor,mesh,material});group.updateMatrixWorld(true);
+   const ray=new THREE.Raycaster(new THREE.Vector3(x,.45,8),new THREE.Vector3(0,0,-1));
+   return ResidentWorldLayer.prototype.pickResident.call({group,actors},ray);
+  }finally{geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}
+ };
+ assert.equal(pick(({actor,mesh})=>{mesh(actor('front',2),false);mesh(actor('back',0));}),'back','hidden donor material cannot obscure a visible resident');
+ assert.equal(pick(({actor,mesh})=>mesh(actor('front',2),false)),null,'a hidden donor alone is not a surface hit');
+ assert.equal(pick(({actor,mesh})=>{
+  const parent=new THREE.Group();parent.visible=false;actor('front',2).add(parent);mesh(parent);mesh(actor('back',0));
+ }),'back','recursive raycast still visits an invisible ancestor');
+ assert.equal(pick(({actor,mesh})=>{mesh(actor('front',2)).visible=false;mesh(actor('back',0));}),'back','invisible hit mesh');
+ assert.equal(pick(({actor,mesh})=>{mesh(actor('front',2));mesh(actor('back',0));}),'front','closest visible hit remains first');
+ const grouped=(hitVisible)=>({actor,mesh,material})=>{
+  const m=mesh(actor('front',2));m.geometry.clearGroups();m.geometry.addGroup(0,6,1);
+  m.material=[material(!hitVisible),material(hitVisible)];mesh(actor('back',0));
+ };
+ assert.equal(pick(grouped(true)),'front','actual face group is visible despite another hidden material');
+ assert.equal(pick(grouped(false)),'back','actual face group is hidden despite another visible material');
+ assert.equal(pick(({actor})=>actor('adult',2)),null,'adult has no invented touch collider');
+ assert.equal(pick(({actor})=>actor('child',2,'Child')),'child','existing child near touch fallback');
+ assert.equal(pick(({actor})=>actor('child',2,'Child'),5),null,'child touch remains bounded');
+ assert.equal(pick(({actor,mesh})=>{const hidden=actor('front',2);mesh(hidden);hidden.visible=false;mesh(actor('back',0));}),'back','hidden actor root remains excluded');
+ assert.equal(pick(({actor,mesh})=>{actor('child',2,'Child');mesh(actor('back',0));}),'back','real visible mesh retains priority over child touch radius');
+});
 test('complete deterministic semantic matrix and pre-arrival guard',()=>{
  const rows=[
  ...['Stone','Flint','CopperOre','TinOre'].map(m=>[p({civilizationIntent:'Gather',civilizationMaterial:m}),'gatherMineral']),
@@ -42,6 +81,52 @@ test('complete deterministic semantic matrix and pre-arrival guard',()=>{
  for(const [d,want] of rows){for(let i=0;i<5;i++)assert.equal(motion(d,c),want);assert.equal(motion(d,{...c,moving:true}),'walk');assert.equal(motion({...d,phase:'Moving'},c),'walk');}
  assert.equal(motion(p({facilityAction:'DeliverMaterial'}),{...c,moving:true,hasCarriedLoad:true}),'carry');
  assert.equal(motion(p({kind:'Social'}),{...c,nearbyResident:false}),'idle');
+});
+const {ResidentPhysicalTargets}=await source('render/resident-interaction-context.ts');
+test('G06 3D shows paid local and Sink washing, never an unpaid reserved Sink',()=>{
+ const targets=new ResidentPhysicalTargets(), local=p({kind:'Physical',physicalGoal:'Wash',
+   hasTargetGrid:false,hasObjectTarget:false,directNaturalWaterSource:false,
+   emergencyFallback:true,durationTicks:3});
+ const r={id:'3',alive:true,hasPosition:true,gridX:16,gridY:16,civilization:{inventory:[]}};
+ const at=(d,who=r,x=0,z=0)=>targets.allows(who,d,x,z,0,0);
+ // Data fields from real Core carry wash: Water debited on first of four
+ // ticks; m481 is already paid without a water destination or object.
+ assert.equal(motion(local,c),'wash');
+ assert(at(local),'actual paid local wash with empty inventory');
+ assert(at({...local,durationTicks:1}));
+ for(const d of [{...local,durationTicks:0},{...local,phase:'Moving'},
+   {...local,directNaturalWaterSource:true},{...local,emergencyFallback:false},
+   {...local,active:false},{...local,hasObjectTarget:undefined}]) assert(!at(d));
+ assert(!at(local,r,1.0,0),'the displayed actor has not arrived at its actual local point');
+ assert(!at(local,{...r,hasPosition:false}));
+ const sink={id:'500',kind:'Sink',reservedById:'3',gridX:16,gridY:16,useDurationTicks:8};
+ const d={...local,hasTargetGrid:true,targetGridX:16,targetGridY:16,
+   hasObjectTarget:true,objectId:'500',objectKind:'Sink',emergencyFallback:false,durationTicks:8};
+ targets.setObjects({available:true,smartObjects:[sink]});
+ assert(!at(d),'unpaid first Use at reservation');
+ assert.equal(motion({...d,durationTicks:7},c),'wash');
+ assert(at({...d,durationTicks:7}),'paid Sink continues with empty Water');
+ // Preserve the shared semantic API's safe unknown-target contract; the
+ // existing action-context incomplete Sink test must keep its old result.
+ for(const incomplete of [
+   {...d,durationTicks:7,objectId:undefined}, {...d,durationTicks:7,objectId:'0'},
+   {...d,durationTicks:7,objectId:'18446744073709551616'},
+   {...d,durationTicks:7,hasTargetGrid:false}, {...d,durationTicks:7,targetGridX:undefined},
+   {...d,durationTicks:7,targetGridY:16.5}, {...d,durationTicks:undefined}, {...d,durationTicks:0},
+ ]) {
+   assert.equal(motion(incomplete,c),'interact');
+   assert(!at(incomplete),'incomplete Sink must not render a paid wash');
+ }
+ assert.equal(motion({active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Wash',hasObjectTarget:true,objectKind:'Sink'},c),'interact');
+ assert(at({...d,durationTicks:1}));
+ assert(!at({...d,durationTicks:0}));
+ assert(!at({...d,durationTicks:7},{...r,gridX:15}));
+ for(const invalid of [{...sink,reservedById:'4'},{...sink,gridX:15},{...sink,id:'999'},{...sink,useDurationTicks:0}]){
+   targets.setObjects({available:true,smartObjects:[invalid]});
+   assert(!at({...d,durationTicks:7}));
+ }
+ targets.setObjects({available:false});
+ assert(!at({...d,durationTicks:7}));
 });
 test('fallback library uses exact verified safe names and bounded shared clips',()=>{
  const library=createResidentMotionLibrary(assets.get('ual1').animations);assert.equal(library.get('walk').name,'Walk_Loop');assert.equal(library.get('carry').name,'Walk_Loop');
@@ -112,6 +197,28 @@ test('designated dependent escort cannot pose as care away from its reported act
  assert.equal(pose({...care,active:false},63), 'idle', 'interruption clears the pose');
 });
 careLayer.dispose();
+const pausedLayer=await layer();
+test('first paused sleep observation uses the resting clip endpoint without advancing a running transition',()=>{
+ const r=resident('paused-sleeper'); const facts=JSON.stringify(r);
+ pausedLayer.setSimulationSpeed(0);pausedLayer.setResidents([r],terrain,0,0);
+ const actor=pausedLayer.actors.get(r.id); const gridAnchor=actor.root.position.clone();
+ pausedLayer.update(0);
+ assert(actor.sleepMotion.resting,'confirmed sleep must not restore in a standing pose');
+ assert(bodyBounds(actor).getSize(new THREE.Vector3()).y<.65);
+ assert(actor.root.position.equals(gridAnchor));assert.equal(JSON.stringify(r),facts);
+ const atRest=bodyBounds(actor).clone();pausedLayer.update(1/60);
+ assert(bodyBounds(actor).equals(atRest));
+ pausedLayer.setSimulationSpeed(1);const live=resident('live-sleeper');
+ pausedLayer.setResidents([live],terrain,0,0);const active=pausedLayer.actors.get(live.id);
+ pausedLayer.update(0);assert(active.sleepMotion.active&&!active.sleepMotion.resting);
+ pausedLayer.update(1/60);const during=bodyBounds(active).clone();
+ pausedLayer.setSimulationSpeed(0);pausedLayer.update(1/60);
+ assert(bodyBounds(active).equals(during),'pausing an existing transition must freeze, not snap');
+ const walking=resident('not-resting',p({kind:'Physical',physicalGoal:'Sleep',phase:'Moving'}));
+ pausedLayer.setResidents([walking],terrain,0,0);pausedLayer.update(0);
+ assert(!pausedLayer.actors.get(walking.id).sleepMotion.active);
+});
+pausedLayer.dispose();
 const l=await layer();
 for(const [name,support,window] of [['ground',0,terrain],['bedding',.14,{...terrain,humanTraces:{entries:[{id:'bed',kind:'Facility',facilityKind:'SleepingPlace',state:'Operational',gridX:64,gridY:64}]}}]]){
  test('native sleep enter/rest/wake stays above '+name,()=>{

@@ -62,3 +62,37 @@ assert.equal(lightAt(0).daylight,0);
 assert(fieldLightAndWeather({worldMinute:480,environment:{available:true,
   calendar:{hourOfDay:16,daylight01:.6}}}).direction<0);
 console.log('PASS field shadow direction follows the observed Core calendar');
+
+// The Core publishes minuteOfDay as well as the integer civil hour. Shadows and
+// the warm wash must advance over a natural hour instead of jumping as a group.
+const calendarAt=m=>({available:true,calendar:{minuteOfDay:m,
+  hourOfDay:Math.floor(m/60),minuteOfHour:m%60,daylight01:.9}});
+const zone=m=>fieldLightAndWeather({worldMinute:480,environment:calendarAt(m)});
+const dirs=[658,659,660,661].map(m=>zone(m).direction);
+for(let i=1;i<dirs.length;i++)assert(dirs[i]<dirs[i-1]&&dirs[i-1]-dirs[i]<.005,
+  'each actual minute, including the hour boundary, moves the shadow smoothly');
+assert(Math.abs(zone(719).direction+zone(721).direction)<1e-10);
+assert.equal(zone(719).daylight,.9,'render cannot change observed light intensity');
+assert.equal(fieldLightAndWeather({environment:{available:true,calendar:{hourOfDay:10,minuteOfHour:59}}}).direction,zone(659).direction);
+assert.equal(fieldLightAndWeather({environment:{available:true,calendar:{hourOfDay:10}}}).direction,lightAt(10).direction);
+function wash(m){
+ let axis;
+ paintFieldAtmosphere({createLinearGradient(...p){axis=p;return {addColorStop(){}};},fillRect(){}},
+   390,844,{environment:calendarAt(m)});return axis;
+}
+const axes=[719,720,721].map(wash);
+assert(axes[0][0]<axes[0][2]&&axes[2][0]>axes[2][2]);
+assert(Math.abs(axes[1][0]-195)<1e-7&&Math.abs(axes[1][2]-195)<1e-7);
+assert(Math.max(...[0,2].map(i=>Math.abs(axes[2][i]-axes[0][i])))<2,
+  'no full-width direction swap across noon');
+console.log('PASS actual Core minute-light, hour-only fallback and continuous noon wash');
+
+// Track a fixed rain mark away from viewport wrapping in two adjacent frames.
+for(const level of [.2,.7,1]) for(const dpr of [1,1.5,2]) {
+  const a=frame(rain(level),dpr,412,915,55).strokes[1];
+  const b=frame(rain(level),dpr,412,915,110).strokes[1];
+  const [dx,dy]=[b[2]-a[2],b[3]-a[3]], [sx,sy]=[a[4]-a[2],a[5]-a[3]];
+  assert.ok(Math.abs(sx*dy-sy*dx)<1e-6 && sx*dx+sy*dy>0,
+    "rain streak crosses its own direction of travel");
+  assert.ok(Math.abs(Math.hypot(sx,sy)-Math.hypot(3.2+4*level,9+9*level))<1e-6);
+}

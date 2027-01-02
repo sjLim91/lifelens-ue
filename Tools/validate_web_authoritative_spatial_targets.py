@@ -35,6 +35,9 @@ materials_block = natural.split(
     "const std::array<MaterialKind, 9> materials = {",
     1,
 )[1].split("};", 1)[0]
+# A commented-out entry is not a generated material: parse code, not comments.
+materials_block = re.sub(r"/\*.*?\*/", "", materials_block, flags=re.S)
+materials_block = re.sub(r"//[^\n]*", "", materials_block)
 core_natural_materials = set(re.findall(r"MaterialKind::([A-Za-z0-9_]+)", materials_block))
 assert "Water" in core_natural_materials
 core_non_water_materials = core_natural_materials - {"Water"}
@@ -43,6 +46,9 @@ resource_list = layer.split(
     "export const AUTHORITATIVE_NATURAL_RESOURCE_MATERIALS = [",
     1,
 )[1].split("] as const;", 1)[0]
+# A commented-out entry is not a rendered material: parse code, not comments.
+resource_list = re.sub(r"/\*.*?\*/", "", resource_list, flags=re.S)
+resource_list = re.sub(r"//[^\n]*", "", resource_list)
 web_natural_materials = set(re.findall(r"'([A-Za-z0-9_]+)'", resource_list))
 assert web_natural_materials == core_non_water_materials, (
     f"Core/Web natural resource visual coverage differs: "
@@ -58,6 +64,7 @@ assert "WaterLayer" in scene
 # stay on their immutable generated node when safe, but must fall back to a dry,
 # same-chunk access position when blocked by water/physical world state.
 for token in (
+    "resolveCivilizationResourceAccessGridPosition(",
     "material != MaterialKind::Water",
     "resolveCivilizationResourceAccessAtKnownPosition(world,id,node->material,exact,outPosition)",
     "if(validAccess(exact))",
@@ -70,7 +77,7 @@ for token in (
 for token in (
     "hasAccessPos",
     "accessPos",
-    "resolveCivilizationResourceAccessGridPosition",
+    "resolveCivilizationResourceAccessAtKnownPosition",
 ):
     assert token in observer, f"observer resource access contract missing: {token}"
 
@@ -95,19 +102,28 @@ assert "CivilizationResourceObservationWindow" in observer
 windowed_resource_steps = (
     "++dto.resourceNodeCount",
     "dto.totalResourceUnits+=",
+    "resourceWindow!=nullptr && !resourceWindow->contains(node.pos)",
+    "if(visible==visiblePatchIds.end() || *visible!=node.id) continue;",
     "GridPos position=node.pos;",
     "position=generatedResourceCompatibilityPosition(node,compatibilityPositions);",
+    "findGeneratedNaturalResourcePatch(world,node)",
+    "position=patch->pos;",
     "resourceWindow!=nullptr && !resourceWindow->contains(position)",
     "observed.pos=position;",
-    "observed.hasAccessPos=compatibility",
-    "resolveCivilizationResourceAccessAtKnownPosition(",
-    "resolveCivilizationResourceAccessGridPosition(",
+    "observed.hasAccessPos=node.id!=0 && resolveCivilizationResourceAccessAtKnownPosition(",
+    "world,node.id,node.material,position,observed.accessPos)",
 )
 cursor = 0
 for token in windowed_resource_steps:
     found = observer.find(token, cursor)
     assert found >= 0, f"windowed resource observer contract missing or out of order: {token}"
     cursor = found + len(token)
+
+# A valid non-origin cache can disagree with its generated patch. The registered
+# executable checks full/actual/wrong camera windows and an independent node.
+observer_test = read("Source/LifeLensCore/tests/test_civilization_observer_read_model.cpp")
+assert "CHECK(verifyNonOriginPatchObservation());" in observer_test
+assert "!find(wrong,plant) && !find(real,independent)" in observer_test
 
 for token in (
     "civilizationWorldWindowJson",

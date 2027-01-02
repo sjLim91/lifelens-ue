@@ -54,6 +54,27 @@ for (const [name, timestamp] of [['서준','05:01'],['지아','04:46'],['은지'
 assert.equal((html.match(/fast-forward-change-row/g) ?? []).length, 8);
 assert.match(html, /1일차 · 08:00 → 2일차 · 08:00/);
 
+// Aggregates can change without a corresponding item in the recent event lists.
+const unchanged = { ...common, techniqueFactsAfter: 0, newDiscoveries: [] };
+const noChanges = /주요 변화가 없었습니다/;
+assert.match(checkRender(unchanged), noChanges);
+const partial = checkRender({ ...unchanged, resourceCoverageChanged: true, naturalResourceTotal: { before: 3515, after: 3443 } });
+assert.match(partial, /세계 자연 자원 총량/);
+assert.match(partial, /3515 → 3443 \(-72\)/);
+assert.match(partial, /한 시점에만 보인 지점은 종류별 증감에서 제외/);
+assert.doesNotMatch(partial, noChanges);
+assert.doesNotMatch(checkRender(unchanged), /세계 자연 자원 총량/);
+
+for (const metric of [
+  'totalResidents', 'livingResidents', 'deceasedResidents', 'households', 'couples',
+  'pregnancies', 'facilities', 'techniqueFacts', 'storedUnits', 'majorLifeEvents', 'sanitationSites',
+]) {
+  const changed = checkRender({ ...unchanged, [metric + 'Before']: 2, [metric + 'After']: 1 });
+  assert.match(changed, /2 → 1 \(-1\)/, metric);
+  assert.doesNotMatch(changed, noChanges, metric);
+}
+assert.doesNotMatch(checkRender({ ...unchanged, newDiscoveries: observed }), noChanges);
+
 // Display-only fallback cases. No birth or death in the natural one-day case.
 const more = checkRender({ ...common,
   newDiscoveries: [{ ...observed[0], discovererName: undefined }],

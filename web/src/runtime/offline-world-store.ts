@@ -38,28 +38,21 @@ function database(): Promise<IDBDatabase> {
   });
 }
 
-// Scan without a repeated regexp group: V8 can exhaust its regexp stack
-// on a valid multi-megabyte Core snapshot. The record length is bounded before this.
+// The eager length / multiple-of-four guards are in valid(). A single
+// negated-character search needs no repeated group and no decoded byte copy.
 function canonicalBase64(text: string): boolean {
-  const length = text.length;
-  const pad = text.charCodeAt(length - 1) === 61
-    ? (text.charCodeAt(length - 2) === 61 ? 2 : 1) : 0;
-  const end = length - pad;
-  let sextet = 0;
-  for (let i = 0; i < end; i++) {
-    const c = text.charCodeAt(i);
-    if (c >= 65 && c <= 90) sextet = c - 65;       // A-Z
-    else if (c >= 97 && c <= 122) sextet = c - 71; // a-z
-    else if (c >= 48 && c <= 57) sextet = c + 4;   // 0-9
-    else if (c === 43) sextet = 62;                // +
-    else if (c === 47) sextet = 63;                // /
-    else return false;
-  }
-  // Require zero unused bits in the final sextet for canonical byte encoding.
-  return pad === 0 || (sextet & (pad === 2 ? 15 : 3)) === 0;
+  if (/[^A-Za-z0-9+/=]/.test(text)) return false;
+  const firstPad = text.indexOf('=');
+  if (firstPad < 0) return true;
+  const pad = text.length - firstPad;
+  if (pad > 2 || (pad === 2 && text.charCodeAt(firstPad + 1) !== 61)) return false;
+  // A padded suffix may not conceal nonzero unused bits. The preceding
+  // character is in the Base64 alphabet by the whole-string check above.
+  const value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(text[firstPad - 1]);
+  return (value & (pad === 2 ? 15 : 3)) === 0;
 }
 
-function valid(record: unknown): record is PersistedWorld {
+function valid(record: unknown, validateCanonicalBytes = canonicalBase64): record is PersistedWorld {
   if (!record || typeof record !== 'object') return false;
   const value = record as Partial<PersistedWorld>;
   return value.key === PRIMARY_KEY
@@ -83,7 +76,7 @@ function valid(record: unknown): record is PersistedWorld {
     // A snapshot is stored as canonical base64 bytes, not arbitrary text.
     // Structural damage must fail closed before decode/restore or overwrite.
     && value.snapshotBase64.length % 4 === 0
-    && canonicalBase64(value.snapshotBase64)
+    && validateCanonicalBytes(value.snapshotBase64)
     && (value.earthOrigin === null || (
       typeof value.earthOrigin === 'object'
       && Number.isFinite(value.earthOrigin?.latitudeDeg)
@@ -135,11 +128,12 @@ function assertCheckpointProgressWithCurrentValidator(
   existing: PersistedWorld | null,
   incoming: PersistedWorld,
   validateCurrent: typeof valid,
+  validateIncomingCanonicalBytes = canonicalBase64,
 ): void {
   // This assertion is also exported for direct callers, not just the
   // IndexedDB writer. A malformed candidate is never an admissible Core
   // checkpoint even when there is no previous save to compare against.
-  if (!valid(incoming)) {
+  if (!valid(incoming, validateIncomingCanonicalBytes)) {
     throw Error('유효하지 않은 Core 체크포인트 비교 요청입니다.');
   }
   if (existing === null) return;
@@ -210,7 +204,7 @@ function clockKeyFromExactPredecessor(
   return record;
 }
 
-type RestoredWriter = { predecessor: PersistedWorld; lease: WorldWriterLease };
+type CheckpointWriter = { lease: WorldWriterLease; restoredPredecessor?: PersistedWorld };
 
 type OrdinaryExitPromotion = {
   lease: WorldWriterLease;
@@ -245,8 +239,10 @@ export async function promoteOrdinaryExitCheckpoint(
 }
 
 
-export function writePersistedWorld(record: PersistedWorld, expectedBase?: PersistedWorld): Promise<void> {
-  return commitCheckpoint(record, expectedBase);
+export function writePersistedWorld(
+  record: PersistedWorld, expectedBase?: PersistedWorld, lease?: WorldWriterLease,
+): Promise<void> {
+  return commitCheckpoint(record, expectedBase, lease && { lease });
 }
 
 // A new document has no prior commit of its own. Only the current Web Lock
@@ -256,39 +252,67 @@ export function writeRestoredCheckpointAfterClockRollback(
   predecessor: PersistedWorld,
   lease: WorldWriterLease,
 ): Promise<void> {
-  return commitCheckpoint(record, undefined, { predecessor, lease });
+  return commitCheckpoint(record, undefined, { restoredPredecessor: predecessor, lease });
 }
 
 async function commitCheckpoint(
   record: PersistedWorld,
   expectedBase?: PersistedWorld,
-  restored?: RestoredWriter,
+  writer?: CheckpointWriter,
   ordinaryExit?: OrdinaryExitPromotion,
 ): Promise<void> {
-  const requiredLease = ordinaryExit?.lease ?? restored?.lease;
+  const requiredLease = ordinaryExit?.lease ?? writer?.lease;
   if (requiredLease && !requiredLease.active) throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
-  if (!valid(record)) throw Error('유효하지 않은 월드 저장 요청입니다.');
+  let verifiedSnapshotBase64: string | undefined;
+  if (!valid(record, text => {
+    if (!canonicalBase64(text)) return false;
+    verifiedSnapshotBase64 = text;
+    return true;
+  })) throw Error('유효하지 않은 월드 저장 요청입니다.');
   const db = await database();
   try {
     const committed = await new Promise<PersistedWorld>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
       let stored: PersistedWorld;
       let ordinaryRequestError: DOMException | null = null;
-      tx.oncomplete = () => resolve(stored);
-      tx.onabort = () => reject(tx.error ?? ordinaryRequestError ?? Error('월드 저장이 취소됐습니다.'));
+      let failure: unknown;
+      let failed = false;
+      // An IDB request error precedes the transaction's actual abort event.
+      // Keep the first failure but do not settle the write (or release its
+      // exclusive writer lock via teardown) until the browser settles the tx.
+      const rememberFailure = (error: unknown) => {
+        if (!failed) { failed = true; failure = error; }
+      };
+      tx.oncomplete = () => { if (failed) reject(failure); else resolve(stored); };
+      tx.onabort = () => reject(failed ? failure
+        : tx.error ?? ordinaryRequestError ?? Error('월드 저장이 취소됐습니다.'));
       tx.onerror = event => {
         if (ordinaryExit) {
           // An aborted put can report AbortError on the request before
           // transaction.error is populated. Wait for the actual abort.
           ordinaryRequestError ??= (event.target as IDBRequest | null)?.error ?? null;
-        } else reject(tx.error ?? Error('월드 저장에 실패했습니다.'));
+        } else rememberFailure(tx.error ?? Error('월드 저장에 실패했습니다.'));
       };
-      const get = store.get(PRIMARY_KEY);
+      const abortAfterFailure = (error: unknown) => {
+        rememberFailure(error);
+        try { tx.abort(); } catch (abortError) {
+          // Native InvalidStateError is already committing/finished. Terminal
+          // callbacks were registered before making requests, so a pending
+          // transaction will still settle, or it has already settled.
+          if (abortError instanceof DOMException && abortError.name === 'InvalidStateError') return;
+          reject(failure);
+        }
+      };
+      let store: IDBObjectStore;
+      let get: IDBRequest;
+      try {
+        store = tx.objectStore(STORE_NAME);
+        get = store.get(PRIMARY_KEY);
+      } catch (error) { abortAfterFailure(error); return; }
       get.onerror = () => {
         // Unhandled IndexedDB request errors abort the transaction by default.
         // If the request failed because it was already aborted, abort() throws.
-        reject(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
+        rememberFailure(get.error ?? Error('기존 월드 기록을 확인하지 못했습니다.'));
       };
       get.onsuccess = () => {
         try {
@@ -297,7 +321,13 @@ async function commitCheckpoint(
           // validation within the current synchronous get/put callback.
           let currentValid: boolean | undefined;
           const validateCurrent: typeof valid = (value): value is PersistedWorld =>
-            value === current ? (currentValid ??= valid(current)) : valid(value);
+            value === current ? (currentValid ??= valid(current, text =>
+              // A paused repeat may have separately cloned but byte-identical text.
+              // Reuse only canonicality of the exact immutable incoming string;
+              // all predecessor metadata and the transaction/CAS remain checked.
+              (current?.minute === record.minute && current?.worldSeed === record.worldSeed
+                && text === verifiedSnapshotBase64) || canonicalBase64(text),
+            )) : valid(value);
           // Recovery is an update of the exact verified durable predecessor,
           // not an implicit new-world replacement. Verify inside get/put.
           if (expectedBase && (record.worldSeed !== expectedBase.worldSeed || !validateCurrent(current)
@@ -312,16 +342,21 @@ async function commitCheckpoint(
             throw Error('월드 쓰기 잠금이 해제되어 저장하지 않았습니다.');
           const next = expectedBase ? record
             : clockKeyFromExactPredecessor(
-                record, current, restored ? restored.predecessor : documentCommit, validateCurrent);
-          if (restored && next === record)
+                record, current, writer?.restoredPredecessor ?? documentCommit, validateCurrent);
+          if (writer?.restoredPredecessor && next === record)
             throw Error('복원한 월드 저장본의 정확한 후속 체크포인트만 저장할 수 있습니다.');
-          assertCheckpointProgressWithCurrentValidator(current, next, validateCurrent);
+          // A primitive string's canonicality cannot change. Reuse the exact
+          // string validated before the await, never the mutable record's
+          // identity, size, metadata or the separately validated predecessor.
+          assertCheckpointProgressWithCurrentValidator(
+            current, next, validateCurrent,
+            text => text === verifiedSnapshotBase64 || canonicalBase64(text),
+          );
           if (ordinaryExit) ordinaryExit.exactVerified = true;
           stored = { ...next, earthOrigin: next.earthOrigin ? { ...next.earthOrigin } : null };
           store.put(stored);
         } catch (error) {
-          reject(error);
-          tx.abort();
+          abortAfterFailure(error);
         }
       };
     });
@@ -497,14 +532,23 @@ function matchesExitIdentity(value:unknown, previous:PersistedWorld): boolean {
     && p.earthOrigin?.longitudeDeg === previous.earthOrigin?.longitudeDeg;
 }
 
-export function stageTabExitCheckpoint(record:PersistedWorld, base:PersistedWorld|null): boolean {
+export function stageTabExitCheckpoint(
+  record:PersistedWorld, base:PersistedWorld|null, restoredWriter?: Required<CheckpointWriter>,
+): boolean {
   // Only forward time needs the optional same-tab handoff. The exact
   // already-committed predecessor remains the lineage for later promotion.
-  if (!base) return false;
+  // No clock repair may make an over-limit payload eligible for this
+  // synchronous exit handoff. Leave large saves to the normal durable path.
+  if (!base || typeof record.snapshotBase64 !== 'string' || record.snapshotBase64.length > MAX_EXIT_BASE64) return false;
   const durableBase = canonicalCommits.get(base) ?? base;
-  const staged = clockKeyFromExactPredecessor(record,durableBase,documentCommit);
+  if (restoredWriter && !restoredWriter.lease.active) return false;
+  // A restored document may exit before its first transaction commits. Use
+  // only its actual restored predecessor; the receiving document checks the
+  // full bytes again before Core restore and the durable compare-and-swap.
+  if (record.savedAtWallMs < durableBase.savedAtWallMs && durableBase.snapshotBase64.length > MAX_EXIT_BASE64) return false;
+  const staged = clockKeyFromExactPredecessor(record,durableBase,restoredWriter?.restoredPredecessor ?? documentCommit);
   if (staged.worldSeed !== durableBase.worldSeed || staged.minute <= durableBase.minute
-      || staged.savedAtWallMs <= durableBase.savedAtWallMs || staged.snapshotBase64.length > MAX_EXIT_BASE64)
+      || staged.savedAtWallMs <= durableBase.savedAtWallMs)
     return false;
   try {
     assertCheckpointProgress(durableBase,staged);

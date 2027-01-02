@@ -350,6 +350,33 @@ int main()
     CHECK(world.facilities[0].pos.x==world.storageSites[0].pos.x);
     CHECK(world.facilities[0].pos.y==world.storageSites[0].pos.y);
 
+    // Selection and arrival may straddle a normal midnight spoilage tick.
+    // Do not change selection or rescue an obsolete token by rewriting its
+    // quantity. Keep the reserve and let the normal planner choose again.
+    {
+        World local=world;
+        Character& carrier=local.characters.front();auto& bag=carrier.civilization.inventory;
+        auto& store=local.storageSites.front();bag=Inventory{};
+        bag.add({ItemKind::RawMaterial,MaterialKind::PlantFood,4,.5,1.0});
+        for(int day=0;day<4;++day) CHECK(bag.agePlantFoodOneDay(.085)==0);
+        bag.add({ItemKind::RawMaterial,MaterialKind::PlantFood,3,.5,1.0});
+        const auto issue=bestStoreDecisionAtPosition(local,carrier,store.pos);
+        CHECK(issue.intent==CivilizationIntent::Store && issue.quantity==2);
+        CHECK(bag.agePlantFoodOneDay(.085)==4);
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+        const int before=store.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+        const auto old=executeCivilizationDecisionAtPosition(local,carrier,issue,store.pos);
+        CHECK(!old.executed && !old.success && old.event.quantity==0);
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+        CHECK(store.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==before);
+        const auto fresh=bestStoreDecisionAtPosition(local,carrier,store.pos);
+        CHECK(fresh.intent==CivilizationIntent::Store &&fresh.quantity==1);
+        const auto paid=executeCivilizationDecisionAtPosition(local,carrier,fresh,store.pos);
+        CHECK(paid.success&&paid.executed&&paid.event.quantity==1);
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        CHECK(store.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==before+1);
+    }
+
     // Once operational, existing Store utility becomes naturally reachable.
     resident.civilization.inventory.add({
         ItemKind::RawMaterial,MaterialKind::Wood,9,0.5,1.0});
@@ -373,6 +400,36 @@ int main()
     CHECK(decoded.world.facilities[0].linkedStorage==decoded.world.storageSites[0].id);
     CHECK(decoded.world.characters[0].civilization.knowledge.knowsAtLeast(
         TechniqueId::PrimitiveStorage,KnowledgeLevel::Reproducible));
+
+    // Stock still exists after a collapse, but a new deposit must not use
+    // the ruin. A decision made before the collapse cannot settle either.
+    auto& storage=world.storageSites.front();
+    auto& facility=world.facilities.front();
+    const GridPos storagePosition=storage.pos;
+    auto initialDeposit=store;
+    initialDeposit.quantity=1;
+    const auto deposited=executeCivilizationDecisionAtPosition(
+        world,resident,initialDeposit,storagePosition);
+    CHECK(deposited.success && deposited.event.quantity==1);
+    const int heldBefore=resident.civilization.inventory.count(store.item,store.material);
+    CHECK(applyFacilityWear(facility,facility.durability));
+    CHECK(facility.state==FacilityState::Ruined);
+    CHECK(bestStoreDecisionAtPosition(world,resident,storagePosition).intent
+        !=CivilizationIntent::Store);
+    const auto rejected=executeCivilizationDecisionAtPosition(
+        world,resident,store,storagePosition);
+    CHECK(!rejected.executed && !rejected.success && rejected.event.quantity==0);
+    CHECK(resident.civilization.inventory.count(store.item,store.material)==heldBefore);
+    CHECK(storage.inventory.count(store.item,store.material)==1);
+
+    auto retrieve=store;
+    retrieve.intent=CivilizationIntent::Retrieve;
+    retrieve.quantity=1;
+    const auto recovered=executeCivilizationDecisionAtPosition(
+        world,resident,retrieve,storagePosition);
+    CHECK(recovered.success && recovered.event.quantity==1);
+    CHECK(resident.civilization.inventory.count(store.item,store.material)==heldBefore+1);
+    CHECK(storage.inventory.count(store.item,store.material)==0);
 
     std::cout << "primitive storage progression passed\n";
     return 0;

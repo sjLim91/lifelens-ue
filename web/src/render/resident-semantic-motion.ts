@@ -28,6 +28,17 @@ export function residentSleepPostureActive(
     && presentation.physicalGoal === 'Sleep';
 }
 
+/** A local primitive wash is an actual Core EmergencyUse, not a trip to
+ * a guessed source. The remaining duration is reported after local payment. */
+export function localPaidWash(p: ResidentPresentationDirective | null | undefined): boolean {
+  return p?.active === true && p.kind === 'Physical' && p.phase === 'Interacting'
+    && p.physicalGoal === 'Wash' && p.emergencyFallback === true
+    && p.hasObjectTarget === false && p.hasTargetGrid === false
+    && p.directNaturalWaterSource === false
+    && typeof p.durationTicks === 'number' && Number.isSafeInteger(p.durationTicks)
+    && p.durationTicks > 0;
+}
+
 /** Only Core facts select an action. Visual interpolation has priority over Interacting. */
 export function resolveResidentSemanticMotion(
   presentation: ResidentPresentationDirective | null | undefined,
@@ -58,8 +69,27 @@ export function resolveResidentSemanticMotion(
       if (presentation.physicalGoal === 'UseToilet' && (presentation.designatedSanitationSite === true
         || (presentation.emergencyFallback === true && presentation.hasTargetGrid === true)
         || (presentation.hasObjectTarget === true && presentation.objectKind === 'Toilet'))) return 'crouch';
-      if (presentation.physicalGoal === 'Wash' && ((presentation.hasObjectTarget === true && presentation.objectKind === 'Sink')
-        || presentation.hasTargetGrid === true)) return presentation.directNaturalWaterSource ? 'wash' : 'interact';
+      if (presentation.physicalGoal === 'Wash') {
+        if (localPaidWash(presentation)
+          || (presentation.hasTargetGrid === true && presentation.directNaturalWaterSource === true)) return 'wash';
+        const sink = presentation.hasObjectTarget === true && presentation.objectKind === 'Sink';
+        if (sink) {
+          const id = presentation.objectId;
+          // The semantic resolver alone cannot prove a payment. Require the
+          // complete reported Use target before selecting Wash; the actual
+          // ResidentPhysicalTargets gate separately verifies site reservation,
+          // arrival and remaining paid duration. Preserve the old generic
+          // interaction for incomplete or unknown Sink directives.
+          if (typeof id === 'string' && /^[1-9]\d{0,19}$/.test(id)
+            && (id.length < 20 || id <= '18446744073709551615')
+            && presentation.hasTargetGrid === true
+            && Number.isSafeInteger(presentation.targetGridX) && Number.isSafeInteger(presentation.targetGridY)
+            && typeof presentation.durationTicks === 'number'
+            && Number.isSafeInteger(presentation.durationTicks) && presentation.durationTicks > 0) return 'wash';
+          return 'interact';
+        }
+        if (presentation.hasTargetGrid === true) return 'interact';
+      }
       return 'idle';
     case 'Civilization':
       if (presentation.civilizationIntent === 'Hunt') return context.nearbyHuntPrey ? 'huntWatch' : 'idle';

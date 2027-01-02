@@ -21,12 +21,16 @@ export function fieldVisualUnit(seed:string,x:number,y:number,salt:number):numbe
 export type FacilityTrace = Extract<HumanTrace, {kind:'Facility'}>;
 export type FieldFacilityGroundMark = 'Planned' | 'UnderConstruction' | 'Ruined' | 'Unknown' | 'BareCultivatedPlot' | 'UnlitFirePit';
 
+// Ordinal artwork only: never a Core crop species, count, height or maturity.
+export type CropVisualStage = 'young' | 'sprout' | 'developing';
+
 export interface FieldFacilityArt {
   sprite: FieldSpriteName;
   size: number;
   /** Visual-only space to keep residents/items readable. In Core chunks. */
   clearance: number;
   groundMark?: FieldFacilityGroundMark;
+  cropVisualStage?: CropVisualStage;
   /** Keep the existing sprite-based pick width when only this drawing changes. */
   preserveSpritePickWidth?: true;
 }
@@ -53,6 +57,12 @@ export function fieldFacilityArt(trace: FacilityTrace): FieldFacilityArt {
     // observations must not opt older snapshots into this state.
     if(trace.cropGrowth01===0 && trace.cropHarvestUnits===0)
       return {...art,groundMark:'BareCultivatedPlot',preserveSpritePickWidth:true};
+    const growth=trace.cropGrowth01;
+    // Only observed early growth with explicitly unharvestable yield selects
+    // a smaller leafy illustration. Unknown and mature keep the old artwork.
+    if(typeof growth==='number'&&Number.isFinite(growth)&&growth>0&&growth<.75
+      &&trace.cropHarvestUnits===0)
+      return {...art,cropVisualStage:growth<=.1?'young':growth<=.35?'sprout':'developing'};
   }
   if (trace.state === 'Operational' && trace.facilityKind === 'FirePit'
     && (trace.active !== true || trace.lit !== true)) {
@@ -139,7 +149,7 @@ export function fieldSpriteVisualOcclusion(
   for(const person of residents){
     // Don't fade scenery behind the person; only foreground elements whose
     // visible projected rectangles obscure the actual resident.
-    if(sprite.y < person.y - 8)continue;
+    if(sprite.y < person.y || (sprite.y === person.y && sprite.x <= person.x))continue;
     if(Math.abs(person.x-sprite.x)>sprite.w*.42)continue;
     const top=sprite.y-sprite.h*.93;
     if(person.y < top-14 || person.y > sprite.y+12)continue;

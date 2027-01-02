@@ -20,6 +20,40 @@ export function worldPresentationChecks({ test, source, flatWindow }) {
     assert.equal(formatMemoryTag('hop:2'), null);
   });
 
+  test('D17 실제 동물·포식자 기억 태그: 한국어화, 동일 ID 및 기억의 의미 보존',()=>{
+    const animal='744900728178343944', tiger='18126489214513053710';
+    const memory={who:'4',sourceCharacter:'4',witnessed:true,source:'DirectWitness',
+      what:'가까운 곳에서 야생 늑대를 직접 목격했다',where:'Core 야생동물 실제 위치',
+      minute:23757,confidence:1,recallScore:.717951,tags:['predator_encounter',animal]};
+    const groups=summarizeResidentMemories([memory,{...memory,minute:23758,confidence:.9},
+      {...memory,tags:['predator_encounter',tiger]}, {...memory,what:'가까운 곳에서 야생 호랑이를 직접 목격했다',tags:['predator_encounter',tiger]}],8);
+    assert.equal(groups.length,3);assert.equal(groups[0].repeatCount,2);
+    assert.equal(groups[0].memory,memory);
+    assert.deepEqual(groups[0].tags,['목격한 동물 #'+animal,'포식자 조우'].sort((a,b)=>a.localeCompare(b,'ko')));
+    assert.ok(groups[1].tags.includes('목격한 동물 #'+tiger));
+    assert.equal(formatMemoryText(memory.what),memory.what);
+    assert.equal(formatMemoryTag('animal'),'동물');
+    assert.equal(formatMemoryTag('predator_encounter'),'포식자 조우');
+    const perception={who:'2',sourceCharacter:'2',source:'DirectWitness',witnessed:true,
+      what:'주변의 실제 대상을 관찰했다. 이후 상태는 다시 확인해야 한다.',
+      where:'grid:449,-914',minute:765,tags:['mind_perception_v1','시각','animal','subject:9637188815814656002','observations:3']};
+    const t=summarizeResidentMemories([perception])[0].tags;
+    assert.ok(t.includes('동물'));assert.ok(t.includes('관찰 대상 #9637188815814656002'));
+    assert.equal(t.filter(x=>x.startsWith('목격한 동물 #')).length,0);
+    const invalid=[
+      {...memory,who:'0',sourceCharacter:'0'}, {...memory,sourceCharacter:'3'},
+      {...memory,witnessed:false,source:'ToldByOther'}, {...memory,witnessed:false,source:'Inferred'},
+      {...memory,what:'다른 기억'}, {...memory,where:'grid:449,-914'},
+      {...memory,tags:['predator_encounter','0']},
+      {...memory,tags:['predator_encounter','18446744073709551616']},
+      {...memory,tags:['predator_encounter',animal,'help']},
+      {...memory,tags:['help',animal]}, {...memory,tags:[animal]},
+    ];
+    const before=JSON.stringify([memory,perception,...invalid]);
+    for(const m of invalid)assert.ok(summarizeResidentMemories([m])[0].tags.every(x=>!x.startsWith('목격한 동물 #')));
+    assert.equal(JSON.stringify([memory,perception,...invalid]),before);
+  });
+
   test('동일 의미 기억은 정보 손실 없이 반복 횟수로 묶는다', () => {
     const base = {
       who: '0',
@@ -67,6 +101,7 @@ export function worldPresentationChecks({ test, source, flatWindow }) {
     const snapshots = [];
     Date.now = () => now;
     globalThis.window = {
+      performance: { now: () => now },
       setInterval(callback, interval) { const key = ++id; timers.set(key, { callback, interval, due: now + interval }); return key; },
       clearInterval(key) { timers.delete(key); },
     };

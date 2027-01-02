@@ -1,4 +1,6 @@
 import { sleepContextActionText } from '../localization/sleep-context';
+import { primitiveStorageDeliveryReceiptMinute, primitiveStorageDeliveryWitness } from '../runtime/primitive-storage-delivery-evidence';
+import { hasSettledPortableRepair } from './resident-portable-repair';
 import type {
   Resident,
   ResidentPresentationDirective,
@@ -170,6 +172,36 @@ function pendingArtifactExperimentLabel(directive: ResidentPresentationDirective
   }
 }
 
+export interface SettledResidentCraftReceipt {
+  minute: number;
+  item: string;
+  quantity: number;
+}
+
+/**
+ * Core keeps a post-execution Craft receipt in its civilization read model:
+ * token '0', zero duration and the minute it was issued (Simulation.cpp
+ * civilizationActive). Technique recipes (e.g. DiggingStick) carry no facility
+ * target, so they are settled work rather than an ongoing fabrication command.
+ * Technique-less shapes keep their own repair, delivery and failure handling.
+ */
+export function settledResidentCraftReceipt(resident: Resident): SettledResidentCraftReceipt | undefined {
+  const action = resident.presentation;
+  if (resident.alive !== true || action?.active !== true
+    || action.kind !== 'Civilization' || action.phase !== 'Interacting'
+    || action.civilizationIntent !== 'Craft'
+    || action.contextActionToken !== '0' || action.durationTicks !== 0
+    || typeof action.issuedMinute !== 'number' || !Number.isSafeInteger(action.issuedMinute)
+    || action.issuedMinute < 0
+    || typeof action.civilizationTechnique !== 'string' || action.civilizationTechnique === ''
+    || action.civilizationTechnique === 'None' || action.civilizationTechnique === 'Unknown') return undefined;
+  return {
+    minute: action.issuedMinute,
+    item: action.civilizationItem ?? '',
+    quantity: typeof action.civilizationQuantity === 'number' ? action.civilizationQuantity : Number.NaN,
+  };
+}
+
 function physicalAction(goal: string | undefined): string {
   switch (goal) {
     case 'Eat': return '식사';
@@ -194,6 +226,7 @@ export function residentActionCue(
 ): ResidentActionCue | null {
   const directive = resident.presentation;
   if (!directive?.active) return null;
+  if (hasSettledPortableRepair(resident, directive)) return null;
   if (directive.kind === 'Civilization' && directive.phase === 'Interacting'
     && directive.civilizationIntent === 'Experiment'
     && directive.civilizationExperiment === 'ReadArtifactRecord'
@@ -260,14 +293,18 @@ export function residentActionCue(
     && Number.isSafeInteger(directive.targetGridX) && Number.isSafeInteger(directive.targetGridY)) {
     return visuallyMoving ? null : { text: '구리 광석을 제련로에 넣음', phase: 'Interacting' };
   }
-  // The no-technique foundation result carries a positive quantity only
-  // after deliverFacilityMaterial paid it. A similar artifact trial result
-  // carries its nonzero design ID as civilizationResourceNode instead.
+  // Old foundation receipts carry no technique; a technique-bearing storage
+  // result needs the executor’s same-action Core witness as well as the live
+  // paid quantity. Artifact trials retain their own design/result identity.
   const deliveryMaterial = directive.civilizationMaterial;
+  const primitiveStorageReceiptMinute = primitiveStorageDeliveryReceiptMinute(resident);
+  const witnessedStorageDelivery = primitiveStorageReceiptMinute !== undefined
+    && primitiveStorageDeliveryWitness(resident, primitiveStorageReceiptMinute) !== undefined;
   if (resident.alive === true && resident.hasPosition === true
     && directive.kind === 'Civilization' && directive.phase === 'Interacting'
     && directive.civilizationIntent === 'Craft'
-    && directive.civilizationTechnique === 'None' && directive.civilizationItem === 'RawMaterial'
+    && (directive.civilizationTechnique === 'None' || witnessedStorageDelivery)
+    && directive.civilizationItem === 'RawMaterial'
     && typeof deliveryMaterial === 'string' && deliveryMaterial !== 'Unknown'
     && Object.prototype.hasOwnProperty.call(KOREAN_MATERIAL_LABELS, deliveryMaterial)
     && typeof directive.civilizationQuantity === 'number'
@@ -289,6 +326,9 @@ export function residentActionCue(
   // That record does not authorize a live action cue.
   if (directive.kind === 'Civilization' && directive.civilizationIntent === 'Gather'
     && directive.contextActionToken === '0') return null;
+  // A settled technique craft keeps the same Interacting-shaped receipt. It is
+  // finished work, never an ongoing fabrication command.
+  if (settledResidentCraftReceipt(resident)) return null;
 
   const corePhase = directive.phase ?? 'Idle';
   // Core may reach the authoritative target between observer snapshots while
@@ -425,7 +465,10 @@ export function residentActionCue(
         return {
           text: phase === 'Moving'
             ? `공동 저장소에 ${materialLabel} 보관하러 이동 중`
-            : `공동 저장소에 ${materialLabel} 보관하는 중`,
+            : isPositiveObserverId(directive.contextActionToken) && resident.alive !== false
+              && typeof directive.durationTicks === 'number' && directive.durationTicks > 0
+              ? `공동 저장소에 ${materialLabel} 보관 시도 중`
+              : `공동 저장소에 ${materialLabel} 보관하는 중`,
           phase,
         };
       }
@@ -467,15 +510,29 @@ export function residentActionCue(
                 : `${facilityLabel} 건설 계획 중`,
               phase,
             };
-          case 'DeliverMaterial':
-            return {
-              text: materialLabel
-                ? (phase === 'Moving'
-                  ? `${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
-                  : `${facilityLabel}에 ${materialLabel} 자재 전달 중`)
-                : `${facilityLabel} 자재 ${phase === 'Moving' ? '운반 중' : '전달 중'}`,
+          case 'DeliverMaterial': {
+            if (phase === 'Moving') return {
+              text: materialLabel ? `${materialLabel} 자재를 ${facilityLabel} 작업지로 운반 중`
+                : `${facilityLabel} 자재 운반 중`,
               phase,
             };
+            // Being in Core's contact radius does not establish a paid delivery.
+            // Also allow older or incomplete observations without trusting their position.
+            const near = resident.hasPosition === true && directive.hasTargetGrid === true
+              && typeof resident.gridX === 'number' && Number.isSafeInteger(resident.gridX)
+              && typeof resident.gridY === 'number' && Number.isSafeInteger(resident.gridY)
+              && typeof directive.targetGridX === 'number' && Number.isSafeInteger(directive.targetGridX)
+              && typeof directive.targetGridY === 'number' && Number.isSafeInteger(directive.targetGridY)
+              && Math.abs(resident.gridX - directive.targetGridX) <= 1
+              && Math.abs(resident.gridY - directive.targetGridY) <= 1;
+            return {
+              text: near
+                ? `${facilityLabel} 납품 지점 근처${materialLabel ? ` · ${materialLabel} 자재` : ''}`
+                : materialLabel ? `${facilityLabel}에 ${materialLabel} 자재 납품 시도 중`
+                  : `${facilityLabel} 자재 납품 시도 중`,
+              phase,
+            };
+          }
           case 'Work':
             return {
               text: phase === 'Moving'

@@ -65,10 +65,7 @@ bool residentQualifiesForInstitution(
                 || residentHasSocietyAssociation(
                     book,resident.id,"apprenticeship:");
         case SocietyInstitutionKind::ProductionNetwork:
-            return society.role==SocietyRole::Forager
-                || society.role==SocietyRole::Craftsperson
-                || society.role==SocietyRole::Farmer
-                || society.role==SocietyRole::Metallurgist;
+            return residentEligibleForProductionNetwork(resident,society.role);
         case SocietyInstitutionKind::StorageCommons:
             return society.role==SocietyRole::Storekeeper
                 || resident.civilization.knowledge.knowsAtLeast(
@@ -378,13 +375,12 @@ void Simulation::advanceSocietyRecordkeeping()
         return;
     }
 
-    const SocialFact* target=
-        bestSocietyDurableRecordCandidate(socialKnowledge_);
-    if(target==nullptr) return;
-
-    Character* recorder=nullptr;
-    double bestScore=-1.0;
-    MaterialKind medium=MaterialKind::Unknown;
+    struct RecordCandidate {
+        Character* resident;
+        MaterialKind medium;
+    };
+    std::vector<RecordCandidate> qualified;
+    std::vector<CharacterId> eligibleRecorders;
     for(Character& resident:world_.characters){
         if(!resident.alive || !lifeStageProfile(resident.lifeStage).canWork){
             continue;
@@ -412,7 +408,23 @@ void Simulation::advanceSocietyRecordkeeping()
             candidateMedium=MaterialKind::Wood;
         }
         if(candidateMedium==MaterialKind::Unknown) continue;
+        qualified.push_back({&resident,candidateMedium});
+        eligibleRecorders.push_back(resident.id);
+    }
 
+    // Membership and spare material establish who can write, not what
+    // they know. Rank the same existing unrecorded facts only when a
+    // qualifying writer actually holds their knowledge receipt.
+    const SocialFact* target=bestSocietyDurableRecordCandidate(
+        socialKnowledge_,eligibleRecorders);
+    if(target==nullptr) return;
+
+    Character* recorder=nullptr;
+    double bestScore=-1.0;
+    MaterialKind medium=MaterialKind::Unknown;
+    for(const RecordCandidate& candidate:qualified){
+        Character& resident=*candidate.resident;
+        if(!socialKnowledge_.findReceipt(resident.id,target->id)) continue;
         const ResidentSocietyStatus status=
             observeResidentSocietyStatus(resident);
         const double roleBonus=
@@ -430,7 +442,7 @@ void Simulation::advanceSocietyRecordkeeping()
                && (recorder==nullptr || resident.id<recorder->id))){
             recorder=&resident;
             bestScore=score;
-            medium=candidateMedium;
+            medium=candidate.medium;
         }
     }
     if(recorder==nullptr || medium==MaterialKind::Unknown) return;

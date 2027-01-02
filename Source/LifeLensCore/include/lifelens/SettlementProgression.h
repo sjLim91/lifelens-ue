@@ -8,6 +8,7 @@
 
 #include "CivilizationSpatial.h"
 #include "ContinuousEcology.h"
+#include "DeterministicHypot.h"
 
 #include "EnvironmentalConsequences.h"
 #include "PhysiologyBalance.h"
@@ -583,7 +584,9 @@ inline double settlementTerrainHabitabilityScore(
     const ContinuousTerrainSample terrain=
         deriveContinuousTerrainSample(identity,candidate);
 
-    const double slopePerGrid=std::hypot(
+    // Published Web (Emscripten musl) evaluation keeps Native and Web site
+    // ranking on the same binary64 slope value.
+    const double slopePerGrid=settlement_detail::deterministicHypot(
         terrain.gradientXPerGrid,
         terrain.gradientYPerGrid);
     const double slopeSeverity=std::clamp(
