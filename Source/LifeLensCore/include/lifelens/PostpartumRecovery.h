@@ -82,7 +82,10 @@ inline PostpartumRecoveryObservation observePostpartumRecovery(
         return result;
     }
 
-    const double threshold=rules.urgentNeedThreshold>0.0 && rules.urgentNeedThreshold<=1.0
+    // validSimulationRuleset accepts urgentThreshold on [0,1] inclusive, so a
+    // configured boundary value of 0.0 is honored like every other Core urgent
+    // check; only out-of-domain values (negative, >1, NaN) use the default.
+    const double threshold=rules.urgentNeedThreshold>=0.0 && rules.urgentNeedThreshold<=1.0
         ? rules.urgentNeedThreshold : DefaultPostpartumRecoveryRules.urgentNeedThreshold;
     result.urgentHunger=gestationalParent.needs.hunger>=threshold;
     result.urgentThirst=gestationalParent.needs.thirst>=threshold;
