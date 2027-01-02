@@ -23,8 +23,15 @@ inline double directlyRememberedWaterHazard(
     const std::string location=environmentalGridLabel(destination);
     double hazard=0.0;
     for(const MemoryRecord& memory:resident.memory.entries){
+        // A persisted record is this resident's OWN, validly dated direct
+        // witness or it is not firsthand danger knowledge. Snapshot decoding
+        // accepts any i32 minute and a DirectWitness provenance owned by
+        // another resident; a negative minute would also wrap the age
+        // subtraction below into a negative (fresh) age.
         if(memory.where!=location
+           || memory.minute<0
            || memory.minute>minute
+           || memory.sourceCharacter!=resident.id
            || memory.source!=MemorySource::DirectWitness
            || !memory.witnessed
            || !hasMemoryTag(memory,"contamination")) continue;
