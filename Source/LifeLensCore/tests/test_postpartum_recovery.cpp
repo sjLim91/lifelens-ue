@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -165,6 +166,32 @@ int main()
     const auto outside=observePostpartumRecovery(resumed.births(),strained,birthMinute+maximum);
     CHECK(!outside.blocksConception()&&outside.phase==PostpartumRecoveryPhase::Recovered);
     CHECK(resumed.pregnancies().activeFor(4)==nullptr); // release never starts a pregnancy
+
+    // validSimulationRuleset accepts urgentThreshold on [0,1] inclusive, and the
+    // other Core urgent checks use that configured value directly. The recovery
+    // view must honor the boundary value 0.0 instead of silently replacing it.
+    SimulationRuleset zeroThresholdRuleset=DefaultSimulationRuleset;
+    zeroThresholdRuleset.utilityAI.urgentThreshold=0.0;
+    CHECK(validSimulationRuleset(zeroThresholdRuleset));
+    const auto zeroThreshold=observePostpartumRecovery(resumed.births(),rested,
+        birthMinute+minimum,PostpartumRecoveryRules{zeroThresholdRuleset.utilityAI.urgentThreshold});
+    CHECK(zeroThreshold.blocksConception()&&zeroThreshold.phase==PostpartumRecoveryPhase::NeedsSupport);
+    CHECK(zeroThreshold.urgentHunger&&zeroThreshold.urgentThirst&&zeroThreshold.urgentSleep);
+    // A valid interior threshold is honored exactly at its boundary.
+    Character boundary=rested;
+    boundary.needs.sleep=0.25;
+    const auto atThreshold=observePostpartumRecovery(resumed.births(),boundary,birthMinute+minimum,
+        PostpartumRecoveryRules{0.25});
+    CHECK(atThreshold.blocksConception()&&atThreshold.urgentSleep);
+    const auto aboveThreshold=observePostpartumRecovery(resumed.births(),boundary,birthMinute+minimum,
+        PostpartumRecoveryRules{0.251});
+    CHECK(!aboveThreshold.blocksConception()&&aboveThreshold.phase==PostpartumRecoveryPhase::Recovered);
+    // Out-of-domain direct-call thresholds still fall back to the default.
+    for(const double invalid:{-0.1,1.01,std::numeric_limits<double>::quiet_NaN()}){
+        const auto fallback=observePostpartumRecovery(resumed.births(),rested,birthMinute+minimum,
+            PostpartumRecoveryRules{invalid});
+        CHECK(!fallback.blocksConception()&&fallback.phase==PostpartumRecoveryPhase::Recovered);
+    }
 
     BirthBook messy;
     CHECK(messy.add({901,4,2,birthMinute,0}));
