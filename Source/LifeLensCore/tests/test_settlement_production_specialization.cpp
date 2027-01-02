@@ -232,6 +232,39 @@ int main()
             farm,smelt);
     CHECK(farmBoosted.utility>farmSmelt.utility);
 
+    // The production signal must reach the same lived-area footprint as
+    // resident assignments, including both ends of a chain beyond its mean.
+    World chain(606502);
+    chain.characters=world.characters;
+    chain.facilities.clear();
+    chain.storageSites.clear();
+    chain.resourceNodes.clear();
+    const int r=SettlementServiceRadiusGrid;
+    for(int i=0;i<4;++i){
+        chain.facilities.push_back(operational(
+            30+i,FacilityKind::WorkSurface,{i*r,0}));
+    }
+    chain.facilities.push_back(operational(
+        50,FacilityKind::Furnace,{5*r,0}));
+    chain.facilities.push_back(operational(
+        60,FacilityKind::Furnace,{10*r,0})); // no residents
+    const SettlementPopulation chainPeople{
+        {1,{0,0}},{2,{3*r,0}},{3,{5*r,0}},{4,{5*r,0}}
+    };
+    const auto chainProduction=observeSettlementProductionNetwork(
+        chain,chainPeople);
+    const auto* first=settlementProductionById(chainProduction,30U*2);
+    const auto* other=settlementProductionById(chainProduction,50U*2);
+    CHECK(first!=nullptr && other!=nullptr);
+    CHECK(first->residentCount==2 && other->residentCount==2);
+    CHECK(settlementProductionAtPosition(chainProduction,{0,0})==first);
+    CHECK(settlementProductionAtPosition(chainProduction,{3*r,0})==first);
+    CHECK(settlementProductionAtPosition(chainProduction,first->anchor)==first);
+    CHECK(settlementProductionAtPosition(chainProduction,{4*r,0})==first); // tie: smaller ID
+    CHECK(settlementProductionAtPosition(chainProduction,{4*r+1,0})==other);
+    CHECK(settlementProductionAtPosition(chainProduction,{0,r+1})==nullptr);
+    CHECK(settlementProductionAtPosition(chainProduction,{10*r,0})==nullptr);
+
     // Valid saved resource nodes and storage stacks may each carry INT_MAX
     // units (snapshot validation only requires non-negative quantities with
     // maxQuantity>=quantity). The settlement's unit sums must saturate instead

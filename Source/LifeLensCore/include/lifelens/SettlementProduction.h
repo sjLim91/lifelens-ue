@@ -74,6 +74,9 @@ struct SettlementProductionNetworkObservation {
     int inhabitedSettlementCount=0;
     int specializedSettlementCount=0;
     std::vector<SettlementProductionProfile> settlements;
+    // Transient membership authority, computed once with the profiles. The
+    // mean anchor is for display; it need not cover the actual service sites.
+    SettlementNetworkObservation network;
 };
 
 inline double clampSettlementProduction01(double value)
@@ -206,25 +209,11 @@ inline const SettlementProductionProfile* settlementProductionAtPosition(
     const SettlementProductionNetworkObservation& observation,
     GridPos position)
 {
-    const SettlementProductionProfile* best=nullptr;
-    int bestDistance=SettlementServiceRadiusGrid+1;
-    for(const SettlementProductionProfile& settlement:
-        observation.settlements){
-        const int distance=
-            manhattan(position,settlement.anchor);
-        if(distance>SettlementServiceRadiusGrid) continue;
-        if(best==nullptr
-           || distance<bestDistance
-           || (
-                distance==bestDistance
-                && settlement.settlementId
-                    <best->settlementId
-           )){
-            best=&settlement;
-            bestDistance=distance;
-        }
-    }
-    return best;
+    const auto* cluster=settlementClusterForPosition(
+        observation.network,position);
+    return cluster==nullptr
+        ? nullptr
+        : settlementProductionById(observation,cluster->id);
 }
 
 inline SettlementProductionNetworkObservation
@@ -233,8 +222,8 @@ observeSettlementProductionNetwork(
     const SettlementPopulation& population)
 {
     SettlementProductionNetworkObservation result;
-    const SettlementNetworkObservation network=
-        observeSettlementNetwork(world,&population);
+    result.network=observeSettlementNetwork(world,&population);
+    const auto& network=result.network;
     const auto assignments=
         settlementResidentAssignments(network,population);
     const SettlementKnowledgeNetworkObservation knowledgeNetwork=
