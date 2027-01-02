@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <cmath>
+#include <limits>
 
 #include "MacroWorldGenesis.h"
 #include "ContinuousTerrain.h"
@@ -124,11 +125,49 @@ struct SurfaceWaterGroundTraversalProfile {
     double radiusCells = 0.0;
 };
 
+// Valid chunk coordinates span the full i32 range. A neighbour step or a
+// half-chunk offset at either limit must not overflow int or wrap to the
+// opposite end of the coordinate space, so widen the sum and clamp it back.
+inline int hydrologySaturatedCoordinateStep(int value, int delta)
+{
+    const std::int64_t next =
+        static_cast<std::int64_t>(value) + static_cast<std::int64_t>(delta);
+    return static_cast<int>(std::max<std::int64_t>(
+        std::numeric_limits<int>::min(),
+        std::min<std::int64_t>(std::numeric_limits<int>::max(), next)));
+}
+
+inline GridPos hydrologySaturatedGridStep(GridPos origin, int dx, int dy)
+{
+    return {
+        hydrologySaturatedCoordinateStep(origin.x, dx),
+        hydrologySaturatedCoordinateStep(origin.y, dy)
+    };
+}
+
+inline ChunkCoord hydrologySaturatedChunkStep(ChunkCoord origin, int dx, int dy)
+{
+    return {
+        hydrologySaturatedCoordinateStep(origin.x, dx),
+        hydrologySaturatedCoordinateStep(origin.y, dy)
+    };
+}
+
+inline std::array<ChunkCoord, 4> cardinalNeighbourChunks(ChunkCoord coord)
+{
+    return {{
+        hydrologySaturatedChunkStep(coord, 1, 0),
+        hydrologySaturatedChunkStep(coord, -1, 0),
+        hydrologySaturatedChunkStep(coord, 0, 1),
+        hydrologySaturatedChunkStep(coord, 0, -1)
+    }};
+}
+
 inline GridPos surfaceWaterCenterGrid(const HydrologyFacts& facts)
 {
     const GridPos origin = chunkOriginGrid(facts.coord);
     const int half = WorldChunkSpanGridCells / 2;
-    return {origin.x + half, origin.y + half};
+    return hydrologySaturatedGridStep(origin, half, half);
 }
 
 inline SurfaceWaterGroundTraversalProfile
@@ -201,8 +240,10 @@ inline bool surfaceWaterGroundContainsGrid(
     if(profile.linearChannel && facts.hasDownstream){
         const GridPos downstreamOrigin = chunkOriginGrid(facts.downstream);
         const int half = WorldChunkSpanGridCells / 2;
-        const double bx = static_cast<double>(downstreamOrigin.x + half);
-        const double by = static_cast<double>(downstreamOrigin.y + half);
+        const double bx = static_cast<double>(
+            hydrologySaturatedCoordinateStep(downstreamOrigin.x, half));
+        const double by = static_cast<double>(
+            hydrologySaturatedCoordinateStep(downstreamOrigin.y, half));
         const double abx = bx - ax;
         const double aby = by - ay;
         const double ab2 = abx * abx + aby * aby;
@@ -262,19 +303,23 @@ inline GridPos surfaceWaterGroundAccessGrid(const HydrologyFacts& facts)
         }
     }
 
-    GridPos access{center.x + dx * offset, center.y + dy * offset};
+    GridPos access = hydrologySaturatedGridStep(center, dx * offset, dy * offset);
     if(surfaceWaterGroundContainsGrid(facts, access)){
         // Defensive deterministic fallback: the access point must never be
         // inside the authoritative water footprint.
-        access = {center.x + offset, center.y};
+        access = hydrologySaturatedGridStep(center, offset, 0);
     }
     return access;
 }
 
 inline bool isCardinalNeighbour(ChunkCoord a, ChunkCoord b)
 {
-    const int dx = a.x - b.x;
-    const int dy = a.y - b.y;
+    // Widen before subtracting: valid chunks at opposite i32 limits would
+    // otherwise overflow int and wrap into a false distance of 1 or -1.
+    const std::int64_t dx =
+        static_cast<std::int64_t>(a.x) - static_cast<std::int64_t>(b.x);
+    const std::int64_t dy =
+        static_cast<std::int64_t>(a.y) - static_cast<std::int64_t>(b.y);
     return (dx == 0 && (dy == 1 || dy == -1))
         || (dy == 0 && (dx == 1 || dx == -1));
 }
@@ -285,12 +330,7 @@ inline HydrologyFacts deriveLegacyHydrologyFacts(
 {
     const MacroRegionFacts center = deriveMacroRegionFacts(identity, coord);
 
-    const std::array<ChunkCoord, 4> neighbours = {{
-        {coord.x + 1, coord.y},
-        {coord.x - 1, coord.y},
-        {coord.x, coord.y + 1},
-        {coord.x, coord.y - 1}
-    }};
+    const std::array<ChunkCoord, 4> neighbours = cardinalNeighbourChunks(coord);
 
     ChunkCoord lowestCoord = neighbours.front();
     double lowestElevation = deriveMacroRegionFacts(identity, lowestCoord).elevation;
@@ -441,7 +481,7 @@ inline GridPos continuousHydrologyChunkCenterGrid(ChunkCoord coord)
 {
     const GridPos origin = chunkOriginGrid(coord);
     const int half = WorldChunkSpanGridCells / 2;
-    return {origin.x + half, origin.y + half};
+    return hydrologySaturatedGridStep(origin, half, half);
 }
 
 inline double continuousHydrologyElevation01(
@@ -493,12 +533,7 @@ inline MacroSurfaceFacts deriveContinuousHydrologySurfaceFacts(
         return result;
     }
 
-    const std::array<ChunkCoord,4> neighbours = {{
-        {coord.x + 1, coord.y},
-        {coord.x - 1, coord.y},
-        {coord.x, coord.y + 1},
-        {coord.x, coord.y - 1}
-    }};
+    const std::array<ChunkCoord,4> neighbours = cardinalNeighbourChunks(coord);
 
     bool foundMarine = false;
     double lowestMarineElevation = 2.0;
@@ -532,12 +567,7 @@ inline bool tryDeriveContinuousHydrologyDownstream(
 {
     const double centerElevation =
         continuousHydrologyElevation01(identity, coord);
-    const std::array<ChunkCoord,4> neighbours = {{
-        {coord.x + 1, coord.y},
-        {coord.x - 1, coord.y},
-        {coord.x, coord.y + 1},
-        {coord.x, coord.y - 1}
-    }};
+    const std::array<ChunkCoord,4> neighbours = cardinalNeighbourChunks(coord);
 
     bool found = false;
     double lowestElevation = centerElevation;
@@ -676,12 +706,7 @@ inline HydrologyFacts deriveContinuousHydrologyFacts(
     const double elevation =
         continuousHydrologyElevation01(identity, coord);
 
-    const std::array<ChunkCoord,4> neighbours = {{
-        {coord.x + 1, coord.y},
-        {coord.x - 1, coord.y},
-        {coord.x, coord.y + 1},
-        {coord.x, coord.y - 1}
-    }};
+    const std::array<ChunkCoord,4> neighbours = cardinalNeighbourChunks(coord);
 
     double minimumNeighbourElevation = 2.0;
     for(const ChunkCoord neighbour : neighbours){
@@ -891,7 +916,8 @@ inline bool findNearestFreshSurfaceWaterChunk(
             const int distance = absX + absY;
             if(distance > radius) continue;
 
-            const ChunkCoord candidate{origin.x+dx,origin.y+dy};
+            const ChunkCoord candidate =
+                hydrologySaturatedChunkStep(origin,dx,dy);
             const HydrologyFacts hydrology =
                 deriveHydrologyFacts(identity,candidate);
             if(!isFreshSurfaceWater(hydrology)) continue;
