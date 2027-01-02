@@ -671,6 +671,50 @@ int main()
     CHECK(waterCount(
         decoded.world.characters.front().civilization.inventory)==1);
 
+    // S03: carried storage-unit totals must stay representable when valid
+    // split-quality stacks (or several residents' loads) exceed int range.
+    {
+        World storageWorld(1);
+        storageWorld.storageSites.clear();
+        storageWorld.facilities.clear();
+        auto makeCarrier=[](CharacterId id,const char* name){
+            Character carrier;
+            carrier.id=id;
+            carrier.name=name;
+            carrier.alive=true;
+            carrier.lifeStage=LifeStage::Adult;
+            carrier.civilization.character=id;
+            return carrier;
+        };
+        Character carrier=makeCarrier(1,"Carrier");
+        carrier.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::PlantFood,1200000000,0.30,1.0});
+        carrier.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::PlantFood,1200000000,0.90,1.0});
+        CHECK(carrier.civilization.inventory.stacks().size()==2);
+        const PrimitiveStorageNeedObservation personal=
+            observePrimitiveStorageNeed(storageWorld,carrier);
+        CHECK(personal.carriedUnits==std::numeric_limits<int>::max());
+        CHECK(personal.recognized);
+        CHECK(personal.pressure>=0.99);
+
+        Character partner=makeCarrier(2,"Partner");
+        carrier=makeCarrier(1,"Carrier");
+        carrier.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::PlantFood,1200000000,0.30,1.0});
+        partner.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::PlantFood,1200000000,0.90,1.0});
+        Character observer=makeCarrier(3,"Observer");
+        storageWorld.characters={carrier,partner,observer};
+        SettlementPopulation population{{1,{1,0}},{2,{2,0}},{3,{0,0}}};
+        const PrimitiveStorageNeedObservation shared=
+            observePrimitiveStorageNeed(storageWorld,observer,{0,0},&population);
+        CHECK(shared.localResidents==3);
+        CHECK(shared.localCarriedUnits==std::numeric_limits<int>::max());
+        CHECK(shared.recognized);
+        CHECK(shared.pressure>=0.99);
+    }
+
     std::cout << "durable water storage/retrieval authority passed\n";
     return 0;
 }
