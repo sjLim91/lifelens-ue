@@ -1,7 +1,9 @@
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -222,6 +224,116 @@ int main()
     CHECK(!decodeSimulationSnapshot(
         duplicateSnapshot(threeLarge,3),duplicateDecoded,&error));
     CHECK(!error.empty());
+
+    // 2027-01-02 K05 A-2: the save codec admits quality-split stacks of the
+    // same material. Their signed int-valued stock count must saturate at
+    // INT_MAX instead of wrapping negative, and the other int-valued Inventory
+    // sums (freshness, spoilage, container capacity) must stay well defined for
+    // that same loadable state.
+    const int ceiling=std::numeric_limits<int>::max();
+    Inventory splitFood;
+    splitFood.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1500000000,0.50,1.0});
+    splitFood.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1500000000,0.90,1.0});
+    CHECK(splitFood.stacks().size()==2);
+    CHECK(splitFood.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==ceiling);
+    const double expectedFreshness=
+        (0.50*1500000000.0+0.90*1500000000.0)/3000000000.0;
+    CHECK(std::abs(splitFood.averagePlantFoodFreshness()-expectedFreshness)<1e-9);
+
+    // The same split stacks survive a save round-trip and keep the saturated
+    // count; removal still debits the real stacks (1.5e9 then 5e8 units).
+    {
+        Simulation held(4041);
+        held.setupNewGame();
+        held.world().characters[0].civilization.inventory=splitFood;
+        std::vector<std::uint8_t> splitBytes;
+        CHECK(encodeSimulationSnapshot(held.captureSnapshot(),splitBytes,&error));
+        CHECK(error.empty());
+        SimulationStateSnapshot splitDecoded;
+        CHECK(decodeSimulationSnapshot(splitBytes,splitDecoded,&error));
+        CHECK(error.empty());
+        Simulation splitRestored(1);
+        CHECK(splitRestored.restoreSnapshot(splitDecoded,&error));
+        CHECK(error.empty());
+        Inventory& restoredSplit=
+            splitRestored.world().characters[0].civilization.inventory;
+        CHECK(restoredSplit.stacks().size()==2);
+        CHECK(restoredSplit.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==ceiling);
+        CHECK(restoredSplit.remove(ItemKind::RawMaterial,MaterialKind::PlantFood,2000000000));
+        CHECK(restoredSplit.stacks().size()==1);
+        CHECK(restoredSplit.stacks().front().quantity==1000000000);
+        CHECK(restoredSplit.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==1000000000);
+    }
+
+    // Spoilage and container-capacity sums stay representable with split stacks.
+    Inventory splitSpoil;
+    splitSpoil.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1500000000,0.01,1.0});
+    splitSpoil.add({ItemKind::RawMaterial,MaterialKind::PlantFood,1500000000,0.02,1.0});
+    CHECK(splitSpoil.agePlantFoodOneDay(0.0,0.50)==ceiling);
+    CHECK(splitSpoil.stacks().empty());
+
+    Inventory splitContainers;
+    splitContainers.add(
+        {ItemKind::SimpleContainer,MaterialKind::Unknown,1500000000,0.40,1.0});
+    splitContainers.add(
+        {ItemKind::SimpleContainer,MaterialKind::Unknown,1500000000,0.80,1.0});
+    PhysicalArtifact bowl;
+    bowl.id=1;
+    bowl.creator=1;
+    bowl.createdMinute=0;
+    bowl.design=ArtifactDesign{{
+        {MaterialKind::Clay,ArtifactShape::Bowl,ArtifactJoint::Integral,3}}};
+    bowl.durability=measureArtifact(bowl.design).durability;
+    splitContainers.artifacts.push_back(bowl);
+    CHECK(measureArtifact(bowl.design).carrying>1.0);
+    CHECK(simpleContainerCount(splitContainers)==ceiling);
+
+    // A resident whose quality-split Water stacks already fill the signed
+    // representable selection cannot gather more Water into that selection:
+    // no container slot may be invented from a wrapped negative count and the
+    // node keeps its stock.
+    IndividualCivilizationState waterGatherer;
+    waterGatherer.character=77;
+    waterGatherer.gatheringSkill=0.5;
+    waterGatherer.inventory.add(
+        {ItemKind::SimpleContainer,MaterialKind::Unknown,7,0.50,1.0});
+    waterGatherer.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Water,1500000000,0.50,1.0});
+    waterGatherer.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Water,1500000000,0.90,1.0});
+    ResourceNode waterNode;
+    waterNode.id=91;
+    waterNode.material=MaterialKind::Water;
+    waterNode.quantity=1500000000;
+    waterNode.maxQuantity=1500000000;
+    const CivilizationEvent blockedWater=
+        gatherResource(waterGatherer,waterNode,1000000000);
+    CHECK(blockedWater.quantity==0);
+    CHECK(waterNode.quantity==1500000000);
+    CHECK(waterGatherer.inventory.stacks().size()==3);
+    CHECK(waterGatherer.inventory.stacks()[1].quantity==1500000000);
+    CHECK(waterGatherer.inventory.stacks()[2].quantity==1500000000);
+
+    // Below the ceiling, gathering fills only the exact representable headroom
+    // and conserves the node's remaining stock.
+    IndividualCivilizationState roomGatherer;
+    roomGatherer.character=78;
+    roomGatherer.gatheringSkill=0.5;
+    roomGatherer.inventory.add(
+        {ItemKind::SimpleContainer,MaterialKind::Unknown,ceiling,0.50,1.0});
+    roomGatherer.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Water,2100000000,0.50,1.0});
+    ResourceNode roomNode;
+    roomNode.id=92;
+    roomNode.material=MaterialKind::Water;
+    roomNode.quantity=1500000000;
+    roomNode.maxQuantity=1500000000;
+    const CivilizationEvent filledWater=
+        gatherResource(roomGatherer,roomNode,1000000000);
+    CHECK(filledWater.quantity==ceiling-2100000000);
+    CHECK(roomNode.quantity==1500000000-(ceiling-2100000000));
+    CHECK(roomGatherer.inventory.count(ItemKind::RawMaterial,MaterialKind::Water)==ceiling);
+    CHECK(roomGatherer.inventory.stacks()[1].quantity==ceiling);
 
     std::cout << "civilization runtime snapshot persistence passed\n";
     return 0;
