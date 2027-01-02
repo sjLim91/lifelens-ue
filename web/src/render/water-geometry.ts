@@ -316,7 +316,15 @@ export function createVisibleWaterFootprintTester(
         const targetChunk = hasDownstream ? chunks.get(key(downstreamX, downstreamY)) : undefined;
         const springWidth = observedSpringLinkWidth(chunk, targetChunk);
         const sourceWidth = flowWidth(chunk);
-        if (chunk.waterKind === 'Spring' || !hasDownstream) {
+        // The drawn mesh only extends a ribbon to a downstream chunk that is
+        // itself rendered: fresh flow or open water. A missing, land or
+        // unrendered downstream chunk keeps the local center footprint only,
+        // so the visible-water tester must not mark that dry segment as water.
+        const renderedTarget = targetChunk !== undefined && (
+          isOpenWaterSurfaceKind(targetChunk.waterKind)
+          || (isFlowWaterKind(targetChunk.waterKind)
+            && shouldRenderFlowChunk(targetChunk)));
+        if (chunk.waterKind === 'Spring' || !hasDownstream || !renderedTarget) {
           // No observed Spring link changes the existing local cap. A connected
           // Spring contributes both that cap and its narrow Core-owned segment.
           const radius = sourceWidth * 0.5;
