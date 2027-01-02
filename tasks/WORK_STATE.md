@@ -2,6 +2,12 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 16:37 KST — 잔여 PR 개별 독립 인수
+
+- #1149 실제 대체 종료(미병합), 현재 정규 제품의 #1171/#1680/#1852 실제 입증. [처분 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8301890471), 원형·후속 스택 보존. #1145/#1147/#1148/#1150 별도 검토 delta 보존. 현 열린 PR17건(이 장부 PR 생성 전).
+- #1821 실제 공개 대조 4/4, 최신 성능 재검증 플랫폼 격리 복사 거부, 이전 p95 악화 [근거](https://github.com/sjLim91/lifelens-ue/pull/1821#issuecomment-8301883521) HOLD. #1656 실제 stock2→0 vs trace/freshness 관찰 부족 [18/18 및 3/9·2/8](https://github.com/sjLim91/lifelens-ue/pull/1656#issuecomment-8301889322) HOLD. #2017 실제 runtime helper 미호출 [근거](https://github.com/sjLim91/lifelens-ue/pull/2017#issuecomment-8299294242).
+- #1476 수정 후보 실제 양성 검증 및 기존 음성 lost/Experiment 권위 반례 [실제 증거](https://github.com/sjLim91/lifelens-ue/pull/1476#issuecomment-8301904653) HOLD, 공식 장기 검사 대기. #2050 수정 후보 정상 생존 공급 저장 회복 실제 확인, 허용되지 않는 공급 형태의 손상 원본 분리 검증 마감 중. #1805 최신 성능 독립 측정 준비. 신규 제품 작업은 Pickle 소관, 총괄은 기존 PR 검증과 처분만.
+
 ## 2027-01-02 16:35 KST — 잔여 PR 개별 처분 및 재검증
 
 - [#2053](https://github.com/sjLim91/lifelens-ue/pull/2053) S16 등록 official3/3 main `cc943e89`. #1476 exact0f686f68, 최신 C14 53266266829 PASS; 실제 독립 검증 및 공식 Core365 진행. #2050 수정 head fdb299a5, 기존 정상 저장0B 재현 해소, 추가 공급 권위와 공식 Core365 검증 중. Draft/HOLD 유지.
