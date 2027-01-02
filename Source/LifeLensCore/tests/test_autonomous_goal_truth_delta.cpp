@@ -221,6 +221,46 @@ int main()
         before,absentRelations,observed,beforeRelations,trust)
         .status==Status::Unverifiable);
 
+    // A mid-conjunction rejection clears the collected predicates. It must
+    // also clear the aggregate satisfaction flags and normalized gaps: an
+    // Unverifiable/InvalidContext verdict cannot still report a satisfied or
+    // partially accumulated outcome from predicates evaluated before it.
+    auto partialUnverifiable=singleGoal(AutonomousGoalMetric::ActorNeed,0.30);
+    partialUnverifiable.desiredState[0].need=AutonomousNeedKind::Hunger;
+    partialUnverifiable.desiredState.push_back(trust.desiredState.front());
+    partialUnverifiable.desiredState.back().targetResident=99; // missing GUID
+    auto satisfiedBefore=before;
+    satisfiedBefore.characters[0].needs.hunger=0.20;
+    auto satisfiedAfter=satisfiedBefore;
+    satisfiedAfter.minute=480;
+    const auto unverifiableConjunction=compareAutonomousGoalCoreTruth(
+        satisfiedBefore,beforeRelations,satisfiedAfter,beforeRelations,
+        partialUnverifiable);
+    assert(unverifiableConjunction.status==Status::Unverifiable);
+    assert(unverifiableConjunction.predicates.empty());
+    assert(!unverifiableConjunction.satisfiedBefore);
+    assert(!unverifiableConjunction.satisfiedAfter);
+    assert(unverifiableConjunction.gapBefore==0.0);
+    assert(unverifiableConjunction.gapAfter==0.0);
+
+    auto invalidDuplicate=singleGoal(AutonomousGoalMetric::ActorNeed,0.50);
+    invalidDuplicate.desiredState[0].need=AutonomousNeedKind::Hunger;
+    invalidDuplicate.desiredState.push_back(invalidDuplicate.desiredState.front());
+    auto unsatisfiedBefore=before;
+    unsatisfiedBefore.characters[0].needs.hunger=0.80;
+    auto unsatisfiedAfter=unsatisfiedBefore;
+    unsatisfiedAfter.minute=480;
+    unsatisfiedAfter.characters[0].needs.hunger=0.70;
+    const auto invalidConjunction=compareAutonomousGoalCoreTruth(
+        unsatisfiedBefore,beforeRelations,unsatisfiedAfter,beforeRelations,
+        invalidDuplicate);
+    assert(invalidConjunction.status==Status::InvalidContext);
+    assert(invalidConjunction.predicates.empty());
+    assert(!invalidConjunction.satisfiedBefore);
+    assert(!invalidConjunction.satisfiedAfter);
+    assert(invalidConjunction.gapBefore==0.0);
+    assert(invalidConjunction.gapAfter==0.0);
+
     // Read-only: never touches the RNG, residents, needs, stock or relations.
     assert(before.rng==originalRng);
     assert(before.characters[0].needs.hunger==0.70);

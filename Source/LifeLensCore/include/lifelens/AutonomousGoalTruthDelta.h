@@ -171,13 +171,23 @@ inline AutonomousGoalTruthDelta compareAutonomousGoalCoreTruth(
     result.satisfiedAfter=true;
     bool improved=false;
     bool worsened=false;
+    // A mid-loop rejection clears the collected predicates; the aggregate
+    // satisfaction flags and normalized gaps must be cleared with them so an
+    // InvalidContext/Unverifiable conjunction never reports partial
+    // "satisfied" or leftover gap totals from earlier predicates.
+    const auto rejected=[&](AutonomousGoalTruthDeltaStatus status){
+        result.status=status;
+        result.predicates.clear();
+        result.gapBefore=0.0;
+        result.gapAfter=0.0;
+        result.satisfiedBefore=false;
+        result.satisfiedAfter=false;
+        return result;
+    };
     result.predicates.reserve(goal.desiredState.size());
     for(const auto& predicate:goal.desiredState){
-        if(!validCoreGoalComparisonPredicate(predicate,goal.actor)){
-            result.status=AutonomousGoalTruthDeltaStatus::InvalidContext;
-            result.predicates.clear();
-            return result;
-        }
+        if(!validCoreGoalComparisonPredicate(predicate,goal.actor))
+            return rejected(AutonomousGoalTruthDeltaStatus::InvalidContext);
         // Duplicating a predicate must not artificially multiply its
         // influence in a conjunctive objective.
         for(const auto& previous:result.predicates){
@@ -187,11 +197,8 @@ inline AutonomousGoalTruthDelta compareAutonomousGoalCoreTruth(
                &&p.material==predicate.material
                &&p.targetResident==predicate.targetResident
                &&p.comparison==predicate.comparison
-               &&p.threshold==predicate.threshold){
-                result.status=AutonomousGoalTruthDeltaStatus::InvalidContext;
-                result.predicates.clear();
-                return result;
-            }
+               &&p.threshold==predicate.threshold)
+                return rejected(AutonomousGoalTruthDeltaStatus::InvalidContext);
         }
 
         if(predicate.metric==AutonomousGoalMetric::RelationshipTrust
@@ -205,11 +212,8 @@ inline AutonomousGoalTruthDelta compareAutonomousGoalCoreTruth(
             // explicitly measure a death, but not a missing GUID.
             if(priorTarget==nullptr ||currentTarget==nullptr
                ||(predicate.metric==AutonomousGoalMetric::RelationshipTrust
-                  &&(!priorTarget->alive ||!currentTarget->alive))){
-                result.status=AutonomousGoalTruthDeltaStatus::Unverifiable;
-                result.predicates.clear();
-                return result;
-            }
+                  &&(!priorTarget->alive ||!currentTarget->alive)))
+                return rejected(AutonomousGoalTruthDeltaStatus::Unverifiable);
         }
 
         const auto initial=autonomousGoalTruthValue(
@@ -217,11 +221,8 @@ inline AutonomousGoalTruthDelta compareAutonomousGoalCoreTruth(
         const auto current=autonomousGoalTruthValue(
             observed,observedRelationships,goal.actor,predicate);
         if(!initial ||!current ||!std::isfinite(*initial)
-           ||!std::isfinite(*current)){
-            result.status=AutonomousGoalTruthDeltaStatus::Unverifiable;
-            result.predicates.clear();
-            return result;
-        }
+           ||!std::isfinite(*current))
+            return rejected(AutonomousGoalTruthDeltaStatus::Unverifiable);
 
         AutonomousGoalPredicateTruthDelta part;
         part.predicate=predicate;
