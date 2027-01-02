@@ -199,9 +199,13 @@ std::vector<PerceptionFact> perceiveResidentEnvironment(
         if(result.size()==MaxFacts) result.pop_back();
         result.insert(result.begin()+index,fact);
     };
+    // The v1 resource row had no coordinates. Use the same identity-checked
+    // generated position as local sensing; unmatched true origins stay put.
+    resident_resource_perception_detail::Positions resourcePositions(world);
     for(const auto& node:world.resourceNodes)
         if(node.id &&node.quantity>0 &&node.material!=MaterialKind::Unknown)
-            add(PerceptionChannel::Vision,PerceptionSubject::Resource,node.id,node.pos,6);
+            add(PerceptionChannel::Vision,PerceptionSubject::Resource,node.id,
+                resourcePositions.position(node),6);
     if(world.wildlifeEnabled) for(const auto& population:world.wildlifePopulations)
         for(const auto& animal:population.animals) if(animal.alive)
             add(PerceptionChannel::Vision,PerceptionSubject::Animal,animal.id,animal.position,6);
