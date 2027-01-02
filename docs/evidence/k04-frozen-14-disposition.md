@@ -149,3 +149,12 @@
 ### #1146 (446항목 요약)
 - 변경 2: `docs/graphics-v4/PROGRESS.md`, `docs/graphics-v4/evidence/g02/G02_RIDGE_VALLEY_DISPLAY_STUDY.md`
 - 없음 444: `docs/graphics-v4/evidence/g02/*` 265, `docs/graphics-v4/evidence/g04/*` 178, `docs/graphics-v4/LIFELENS_VISUAL_ACCEPTANCE.md` 1. 전체 경로 목록은 PR #1146의 변경 파일 목록(GitHub API)에 있다.
+
+
+## 2027-01-02 15:21 KST 현행 재감사 및 원본 내용 차단 해소 (이전 시점 기록 보존)
+
+기준 main `d9c4056a62c909ee90abf722376d3d7b711059fa`. [독립 재현 증거](https://github.com/sjLim91/lifelens-ue/pull/1827#issuecomment-8300724172) · [총괄 K04 인수](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8300729453). 14/14 exact head/remote refs·CI와 503 파일 분류 동일(4/37/462), 기존 3 병합·3 대체·3 종료·5 유지 처분 불변. 실제 14 가상 재합성은 3 clean/11 conflict: 미병합 11개 중 #1225만 clean/current tree 동일·10 conflict; 이미 병합된 3개는 #1258/#1320 clean/current tree 동일, #1304 후속 WORK_STATE 충돌. 이전 시점의 요약 '13 conflict'와 구분하며 재병합 근거 없음.
+
+12/10 실제 원본 기록 Library libfile_afadc02806388191ae93163ad52822be(k04.md SHA6f9d49d56539d3a483ae210d598ca3cd00eb1db1b6916cdab78a80dcff348a31)에서 두 그룹 13파일 SHA256 및 두 실제 tracked binary diff를 현재 원격 #1298/#1303의 exact head/merge payload와 대조: 11/11 및 2/2 파일 일치(미추적 헤더2 포함), 2/2 patch 일치, 두 merge 최신 main 조상. 동결 main5/13 및 최신 main2/13 일치, 나머지 후속 수정으로 기능 누락 추정 금지. 원본 물리 작업 트리·별도 복제 위치 미접근은 그대로 기록하되 원본 내용 보존 및 재대조 차단은 해결. 재현 원본 ZIP Library libfile_cb253bcd404c8191a92f369afca01584 SHA256 22a070c7ed4692114532f245a4eda815917a90e6a7f6223115680ed036400391. `python3 reproduce.py <새 격리 출력 경로>`.
+
+K04 승인된 검증 산출 단위 인수, 제품 기능/저장/정책의 다른 ID 또는 G02 검토 draft 병합 승인 아님. 원본 삭제/강제 병합 없음, 검증 전용으로 제품 배포 해당 없음.
