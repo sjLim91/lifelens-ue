@@ -29,6 +29,7 @@
 #include <array>
 #include <iomanip>
 #include <limits>
+#include <map>
 #include <sstream>
 #include <utility>
 namespace lifelens {
@@ -6172,28 +6173,40 @@ void Simulation::step(){
         world_,settlementPopulationAfterMovement);
     advancePrimitiveFireOneMinute(world_);
     world_.environmentalResidues.advanceToMinute(world_.minute);
-    if(world_.minute%60==0){
+    if(world_.minute%60==0 && !world_.wildlifePopulations.empty()){
         const auto humans=livingResidentPositions();
-        // Only a positionless browsable node triggers the legacy search.
-        // One transient lookup serves all populations at this boundary.
-        GeneratedResourceCompatibilityPositions positions;
-        const WildlifePlantPosition compatibilityPosition=[this,&positions](const ResourceNode& node){
-            if(positions.empty()) findGeneratedResourceCompatibilityPositions(world_,positions,
-                [](const ResourceNode& candidate){
-                    return candidate.material==MaterialKind::PlantFood
-                        || candidate.material==MaterialKind::Fiber
-                        || candidate.material==MaterialKind::Wood;
-                });
-            return generatedResourceCompatibilityPosition(node,positions);
+        // Plant positions are authoritative only from the generated patch (or
+        // the node itself). Cache them per world-structure revision so every
+        // hour does not rescan and resolve every resource; live stock stays on
+        // the real resource node and is read/debited by index.
+        auto& index=world_.wildlifePlantIndex;
+        if(!index.built || index.revision!=world_.naturalResourceStructureRevision
+           || index.resourceCount!=world_.resourceNodes.size()
+           || index.chunkCount!=world_.generatedNaturalChunks.size()){
+            index.byHabitat.clear();
+            for(std::size_t i=0;i<world_.resourceNodes.size();++i){
+                const auto& node=world_.resourceNodes[i];
+                if(!wildlifePlantMaterial(node)) continue;
+                const auto* patch=findGeneratedNaturalResourcePatch(world_,node);
+                const auto pos=patch ? patch->pos : node.pos;
+                index.byHabitat[chunkCoordForGrid(pos)].push_back({i,pos});
+            }
+            index.built=true;
+            index.revision=world_.naturalResourceStructureRevision;
+            index.resourceCount=world_.resourceNodes.size();
+            index.chunkCount=world_.generatedNaturalChunks.size();
+        }
+        const WildlifePlantSlice empty;
+        const WildlifePlantSliceLookup lookup=[&](ChunkCoord habitat)->const WildlifePlantSlice&{
+            const auto it=index.byHabitat.find(habitat);
+            return it==index.byHabitat.end()?empty:it->second;
         };
-        if(world_.minute%(24*60)!=0){
-            for(auto& population:world_.wildlifePopulations)
-                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
-                    &compatibilityPosition);
-        }else{
-            for(auto& population:world_.wildlifePopulations)
-                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
-                    &compatibilityPosition);
+        for(auto& population:world_.wildlifePopulations){
+            WildlifePlantView local{lookup};
+            if(world_.minute%(24*60)!=0)
+                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,nullptr,&local);
+            else
+                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,nullptr,&local);
         }
     }
     if(world_.minute%(24*60)==0){

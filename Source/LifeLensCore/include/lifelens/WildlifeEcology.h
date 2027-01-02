@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <map>
 #include <vector>
 
 #include "Hydrology.h"
@@ -596,38 +597,73 @@ inline bool wildlifeWithinTwoDrySteps(const GroundWaterAdmission& land,
 using WildlifePlantPosition=std::function<GridPos(const ResourceNode&)>;
 using WildlifePlantApproachable=std::function<bool(GridPos)>;
 
+// A tick-local view: position belongs to the immutable generated patch (or
+// the independent node); stock always belongs to the original live node.
+struct WildlifePlantRef { std::size_t index; GridPos position; };
+using WildlifePlantSlice=std::vector<WildlifePlantRef>;
+// Transient, non-serialized per-world cache of authoritative plant positions.
+// Rebuilt lazily when the world structure revision or array shape changes.
+struct WildlifePlantPositionIndex {
+    bool built=false;
+    std::uint64_t revision=0;
+    std::size_t resourceCount=0;
+    std::size_t chunkCount=0;
+    std::map<ChunkCoord,WildlifePlantSlice> byHabitat;
+};
+// Resolving a habitat must not cost an index build until an animal actually
+// searches for food. A population reuses exactly one view for this boundary.
+using WildlifePlantSliceLookup=std::function<const WildlifePlantSlice&(ChunkCoord)>;
+struct WildlifePlantView {
+    const WildlifePlantSliceLookup& lookup;
+    const WildlifePlantSlice* cached=nullptr;
+    const WildlifePlantSlice& forHabitat(ChunkCoord coord)
+    {
+        if(!cached) cached=&lookup(coord);
+        return *cached;
+    }
+};
+inline bool wildlifePlantMaterial(const ResourceNode& node)
+{
+    return node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber
+        || node.material==MaterialKind::Wood;
+}
+
 inline const ResourceNode* wildlifeNearestPlant(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,int radius,
     const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr,
     GridPos* selectedPosition=nullptr,
-    const WildlifePlantApproachable* approachable=nullptr)
+    const WildlifePlantApproachable* approachable=nullptr,
+    WildlifePlantView* localPlants=nullptr)
 {
     // An animal that cannot eat these plants needs neither a source search
     // nor a generated-position lookup for legacy saves.
     if(!wildlifeBrowsesPlants(animal.species)) return nullptr;
     const ResourceNode* best=nullptr;
     int nearest=radius+1;
-    for(const auto& node:resources){
-        GridPos position=node.pos;
-        if(compatibilityPosition && node.id!=0 && position.x==0 && position.y==0
-           && (node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber
-               || node.material==MaterialKind::Wood)){
-            position=(*compatibilityPosition)(node);
-        }
-        if(!(chunkCoordForGrid(position)==population.habitat.coord)) continue;
+    const auto inspect=[&](const ResourceNode& node,GridPos position){
         const int distance=std::abs(position.x-animal.position.x)
             +std::abs(position.y-animal.position.y);
         if(distance>radius ||distance>nearest
            ||(best &&distance==nearest &&node.id>=best->id)
-           ||wildlifeEdiblePlantUnits(node,animal.species,minute)<=0) continue;
+           ||wildlifeEdiblePlantUnits(node,animal.species,minute)<=0) return;
         if(distance<=WildlifePlantBrowseRadius
             ? !wildlifeWithinTwoDrySteps(land,animal.position,position)
-            : !land.allows(position)) continue;
-        if(approachable!=nullptr && !(*approachable)(position)) continue;
+            : !land.allows(position)) return;
+        if(approachable!=nullptr && !(*approachable)(position)) return;
         best=&node;
         nearest=distance;
         if(selectedPosition) *selectedPosition=position;
+    };
+    if(localPlants!=nullptr){
+        for(const auto& ref:localPlants->forHabitat(population.habitat.coord)) inspect(resources[ref.index],ref.position);
+    }else{
+        for(const auto& node:resources){
+            if(!wildlifePlantMaterial(node)) continue;
+            const auto position=compatibilityPosition && node.id!=0
+                ? (*compatibilityPosition)(node) : node.pos;
+            if(chunkCoordForGrid(position)==population.habitat.coord) inspect(node,position);
+        }
     }
     return best;
 }
@@ -635,10 +671,11 @@ inline const ResourceNode* wildlifeNearestPlant(
 inline int wildlifeConsumePlants(
     WildlifePopulation& population,const WildlifeAnimal& animal,
     std::vector<ResourceNode>& resources,int minute,
-    const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr)
+    const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr,
+    WildlifePlantView* localPlants=nullptr)
 {
     const ResourceNode* source=wildlifeNearestPlant(
-        population,animal,resources,minute,WildlifePlantBrowseRadius,land,compatibilityPosition);
+        population,animal,resources,minute,WildlifePlantBrowseRadius,land,compatibilityPosition,nullptr,nullptr,localPlants);
     if(source==nullptr) return 0;
     const auto index=static_cast<std::size_t>(source-resources.data());
     auto& node=resources[index];
@@ -673,12 +710,13 @@ inline bool wildlifeApproachPlants(
     WildlifePopulation& population,WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,
     const std::vector<GridPos>& residents,const GroundWaterAdmission& land,
-    const WildlifePlantPosition* compatibilityPosition=nullptr)
+    const WildlifePlantPosition* compatibilityPosition=nullptr,
+    WildlifePlantView* localPlants=nullptr)
 {
     if(animal.hunger01<0.12) return false;
     GridPos position{};
     if(wildlifeNearestPlant(population,animal,resources,minute,
-        2*WildlifeCellsPerChunk,land,compatibilityPosition,&position)==nullptr) return false;
+        2*WildlifeCellsPerChunk,land,compatibilityPosition,&position,nullptr,localPlants)==nullptr) return false;
     const auto distance=[&](GridPos target,GridPos p){
         return std::abs(target.x-p.x)+std::abs(target.y-p.y);
     };
@@ -703,7 +741,7 @@ inline bool wildlifeApproachPlants(
             return distance(stepToward(target),animal.position)>0;
         };
         if(wildlifeNearestPlant(population,animal,resources,minute,
-            2*WildlifeCellsPerChunk,land,compatibilityPosition,&position,&approachable)==nullptr)
+            2*WildlifeCellsPerChunk,land,compatibilityPosition,&position,&approachable,localPlants)==nullptr)
             return false;
         next=stepToward(position);
     }
@@ -717,7 +755,8 @@ inline WildlifeStepResult stepWildlifeDay(
     WildlifePopulation& state,std::int64_t targetDay,
     const std::vector<GridPos>& residentPositions={},
     std::vector<ResourceNode>* resources=nullptr,
-    const WildlifePlantPosition* compatibilityPosition=nullptr)
+    const WildlifePlantPosition* compatibilityPosition=nullptr,
+    WildlifePlantView* localPlants=nullptr)
 {
     WildlifeStepResult report;
     if(!state.habitat.available
@@ -816,7 +855,7 @@ inline WildlifeStepResult stepWildlifeDay(
             if(!fish &&resources!=nullptr){
                 const int minute=static_cast<int>(std::min<std::int64_t>(
                     targetDay,std::numeric_limits<int>::max()/1440)*1440);
-                const int eaten=wildlifeConsumePlants(state,animal,*resources,minute,land,compatibilityPosition);
+                const int eaten=wildlifeConsumePlants(state,animal,*resources,minute,land,compatibilityPosition,localPlants);
                 const int required=animal.species==WildlifeSpecies::Deer?3:1;
                 animal.hunger01=std::max(0.0,animal.hunger01
                     -0.28*static_cast<double>(eaten)/required);
@@ -1051,7 +1090,8 @@ inline int stepWildlifeHour(
     WildlifePopulation& population,std::int64_t hourIndex,
     const std::vector<GridPos>& residentPositions={},
     const std::vector<ResourceNode>* resources=nullptr,
-    const WildlifePlantPosition* compatibilityPosition=nullptr)
+    const WildlifePlantPosition* compatibilityPosition=nullptr,
+    WildlifePlantView* localPlants=nullptr)
 {
     if(!population.habitat.available || hourIndex<=0) return 0;
     const auto land=wildlifeLandAdmission(population);
@@ -1080,7 +1120,7 @@ inline int stepWildlifeHour(
            &&wildlifeApproachPlants(population,animal,*resources,
                 static_cast<int>(std::min<std::int64_t>(
                     hourIndex,std::numeric_limits<int>::max()/60)*60),residentPositions,land,
-                compatibilityPosition)){
+                compatibilityPosition,localPlants)){
             if(before.x!=animal.position.x ||before.y!=animal.position.y) ++moved;
             continue;
         }

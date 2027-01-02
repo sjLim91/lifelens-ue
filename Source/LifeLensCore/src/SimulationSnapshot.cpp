@@ -438,6 +438,7 @@ bool Simulation::restoreSnapshot(const SimulationStateSnapshot& snapshot,std::st
     }
 
     world_=snapshot.world;
+    world_.wildlifePlantIndex=WildlifePlantPositionIndex{};
     relationships_=snapshot.relationships;
     genealogy_=snapshot.genealogy;
     romances_=snapshot.romances;
