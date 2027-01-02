@@ -763,7 +763,10 @@ inline int loadFurnaceSmeltCharge(
     }
     assignFurnaceProcess(facility,ore,metal,1);
     facility.oreUnits+=loaded;
-    facility.fuelUnits+=loaded;
+    // Persisted furnace fuel is admitted up to INT_MAX. One more real ore and
+    // charcoal charge must saturate the fuel counter instead of wrapping it
+    // negative, which would invalidate the next saved civilization snapshot.
+    addBoundedFacilityUnits(facility.fuelUnits,loaded);
     return loaded;
 }
 
@@ -829,7 +832,7 @@ inline int loadFurnaceBronzeAlloyCharge(
     assignFurnaceProcess(
         facility,MaterialKind::Bronze,MaterialKind::Bronze,3);
     facility.oreUnits+=loaded;
-    facility.fuelUnits+=loaded;
+    addBoundedFacilityUnits(facility.fuelUnits,loaded);
     return loaded;
 }
 

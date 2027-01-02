@@ -431,5 +431,36 @@ int main()
     assert(error.empty());
     assert(decodedMetal(decoded.world,furnaceId)==ceiling);
 
+    // 2027-01-02 P04: the same persisted furnace fuel counter is admitted at
+    // INT_MAX. Charging one more real ore+charcoal batch into an otherwise
+    // empty firebox adds its fuel per loaded unit and must saturate instead of
+    // wrapping the fuel counter negative, which would make the next save an
+    // invalid civilization snapshot extension the loader rejects.
+    metalFurnace->fuelUnits=ceiling;
+    metalFurnace->metalUnits=0;
+    assert(validConstructedFacility(*metalFurnace));
+    bytes.clear();
+    error.clear();
+    assert(encodeSimulationSnapshot(restored.captureSnapshot(),bytes,&error));
+    assert(error.empty());
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(error.empty());
+    metalworker.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::CopperOre,1,0.5,1.0});
+    metalworker.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Charcoal,1,0.55,1.0});
+    assert(loadPrimitiveFurnaceCopperCharge(
+        restored.world(),metalworker,furnaceId,1)==1);
+    metalFurnace=primitiveFurnaceProject(restored.world());
+    assert(metalFurnace!=nullptr && metalFurnace->oreUnits==1
+           && metalFurnace->fuelUnits==ceiling);
+    assert(validConstructedFacility(*metalFurnace));
+    bytes.clear();
+    error.clear();
+    assert(encodeSimulationSnapshot(restored.captureSnapshot(),bytes,&error));
+    assert(error.empty());
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(error.empty());
+
     return 0;
 }
