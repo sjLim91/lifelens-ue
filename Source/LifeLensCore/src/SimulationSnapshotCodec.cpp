@@ -219,49 +219,32 @@ bool encodeSimulationSnapshot(
         return false;
     }
 
-    std::vector<std::uint8_t> body;
+    // Append self-encoding sections directly to the staged body. outBytes
+    // remains untouched until every later validation succeeds.
+    Writer output;
+    auto& body=output.bytes;
     if(!encodeSimulationSnapshotBaseBody(snapshot,body,error)) return false;
 
-    Writer civilizationExtension;
-    writeCivilizationSnapshotExtension(civilizationExtension,snapshot.world);
-    body.insert(body.end(),civilizationExtension.bytes.begin(),civilizationExtension.bytes.end());
+    writeCivilizationSnapshotExtension(output,snapshot.world);
 
-    Writer knowledgeExtension;
-    writeSocialKnowledgeSnapshotExtension(knowledgeExtension,snapshot.socialKnowledge);
-    body.insert(body.end(),knowledgeExtension.bytes.begin(),knowledgeExtension.bytes.end());
+    writeSocialKnowledgeSnapshotExtension(output,snapshot.socialKnowledge);
 
-    Writer environmentExtension;
-    writeEnvironmentalResidueSnapshotExtension(environmentExtension,snapshot.world.environmentalResidues);
-    body.insert(body.end(),environmentExtension.bytes.begin(),environmentExtension.bytes.end());
+    writeEnvironmentalResidueSnapshotExtension(output,snapshot.world.environmentalResidues);
 
-    Writer sanitationExtension;
-    writePrimitiveSanitationSnapshotExtension(
-        sanitationExtension,snapshot.world.primitiveSanitationSites);
-    body.insert(body.end(),sanitationExtension.bytes.begin(),sanitationExtension.bytes.end());
+    writePrimitiveSanitationSnapshotExtension(output,snapshot.world.primitiveSanitationSites);
 
-    Writer worldGenerationExtension;
-    writeWorldGenerationSnapshotExtension(worldGenerationExtension,snapshot.world);
-    body.insert(body.end(),worldGenerationExtension.bytes.begin(),worldGenerationExtension.bytes.end());
+    writeWorldGenerationSnapshotExtension(output,snapshot.world);
 
-    Writer rulesetExtension;
-    writeSimulationRulesetSnapshotExtension(rulesetExtension,snapshot.ruleset);
-    body.insert(body.end(),rulesetExtension.bytes.begin(),rulesetExtension.bytes.end());
+    writeSimulationRulesetSnapshotExtension(output,snapshot.ruleset);
 
     // Appended after the existing extension chain so pre-C4 snapshots remain
     // readable: decode treats this extension as optional and defaults health
     // state only when the marker is absent.
-    Writer healthExtension;
-    writeHealthSnapshotExtension(healthExtension,snapshot.world);
-    body.insert(body.end(),healthExtension.bytes.begin(),healthExtension.bytes.end());
+    writeHealthSnapshotExtension(output,snapshot.world);
 
     // Trade journey persistence is an optional tail extension. The base v8
     // body and every earlier extension remain byte-layout compatible.
-    Writer tradeJourneyExtension;
-    writeTradeJourneySnapshotExtension(tradeJourneyExtension,snapshot);
-    body.insert(
-        body.end(),
-        tradeJourneyExtension.bytes.begin(),
-        tradeJourneyExtension.bytes.end());
+    writeTradeJourneySnapshotExtension(output,snapshot);
 
     if(!validCognitiveCausalJournal(snapshot.cognitiveCausalJournal,snapshot.world,snapshot.acceptedCognitiveDecisions)){
         setError(error,"invalid cognitive causal journal");return false;
@@ -329,9 +312,7 @@ bool encodeSimulationSnapshot(
         writeEarthScenarioSnapshot(earthExtension,snapshot.world);
         body.insert(body.end(),earthExtension.bytes.begin(),earthExtension.bytes.end());
     }
-    Writer ecologyExtension;
-    writeNaturalEcology(ecologyExtension,snapshot.world);
-    body.insert(body.end(),ecologyExtension.bytes.begin(),ecologyExtension.bytes.end());
+    writeNaturalEcology(output,snapshot.world);
 
     // Only a genuinely in-flight goal link requires the extension. Legacy
     // and settled worlds keep byte-exact old v8 saves.
