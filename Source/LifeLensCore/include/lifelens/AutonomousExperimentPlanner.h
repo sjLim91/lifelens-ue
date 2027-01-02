@@ -389,6 +389,16 @@ inline AutonomousExperimentRevalidation revalidateAutonomousExperimentChoice(
        ||issued.contextFingerprint==0
        ||issued.contextFingerprint!=cognitiveRequestFingerprint(currentRequest))
         return AutonomousExperimentRevalidation::StaleContext;
+    // A Core-issued request binds world/population/generation lineage. Any
+    // supplied lineage must match the CURRENT World; the legacy all-zero
+    // buildCognitiveRequest view is accepted by the shared draft check.
+    if((currentRequest.worldSeed!=0
+        ||currentRequest.populationSeed!=0
+        ||currentRequest.generationVersion!=0)
+       &&(currentRequest.worldSeed!=world.seed
+          ||currentRequest.populationSeed!=world.populationSeed
+          ||currentRequest.generationVersion!=world.generationVersion))
+        return AutonomousExperimentRevalidation::StaleContext;
     // The selected plan must be an exact member of the ORIGINAL Core offer.
     // Recomputing a currently valid option must not authorize an option
     // that the original resident decision receipt never issued.

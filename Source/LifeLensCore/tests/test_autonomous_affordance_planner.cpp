@@ -101,6 +101,40 @@ int main()
     assert(replay.proposedSteps[0].physicalGoal==
            plan.proposedSteps[0].physicalGoal);
 
+    // A real Core-issued request (Simulation::observeCognitiveRequest) binds
+    // its world/population/generation lineage. Matching lineage is the same
+    // current world and must keep the plan valid; a foreign lineage is stale
+    // context and must be rejected, never silently normalized away.
+    auto bound=request;
+    bound.worldSeed=world.seed;
+    bound.populationSeed=world.populationSeed;
+    bound.generationVersion=world.generationVersion;
+    const auto boundPlan=draftAutonomousAffordancePlan(
+        world,relationships,bound,goal);
+    assert(boundPlan.status==AutonomousAffordancePlanStatus::CandidateOnly);
+    assert(boundPlan.reason==AutonomousAffordanceReason::None);
+    assert(boundPlan.proposedSteps.size()==1);
+    assert(boundPlan.proposedSteps[0].physicalGoal==Goal::Sleep);
+    assert(boundPlan.contextFingerprint==cognitiveRequestFingerprint(bound));
+    assert(boundPlan.contextFingerprint!=plan.contextFingerprint);
+    auto foreignLineage=bound;
+    foreignLineage.worldSeed=world.seed+1;
+    const auto foreignPlan=draftAutonomousAffordancePlan(
+        world,relationships,foreignLineage,goal);
+    assert(foreignPlan.status==AutonomousAffordancePlanStatus::RejectedContext);
+    assert(foreignPlan.reason==AutonomousAffordanceReason::StaleOrForgedContext);
+    assert(foreignPlan.proposedSteps.empty());
+    auto foreignPopulation=bound;
+    foreignPopulation.populationSeed=world.populationSeed+1;
+    assert(draftAutonomousAffordancePlan(
+        world,relationships,foreignPopulation,goal).status
+        ==AutonomousAffordancePlanStatus::RejectedContext);
+    auto foreignGeneration=bound;
+    foreignGeneration.generationVersion=world.generationVersion+1;
+    assert(draftAutonomousAffordancePlan(
+        world,relationships,foreignGeneration,goal).status
+        ==AutonomousAffordancePlanStatus::RejectedContext);
+
     // The Core may now supply bounded LOCAL proximity facts in one
     // resident's thought. They are informational, not direct execution
     // rights. Existing safe Need/Social goal drafting must still work.

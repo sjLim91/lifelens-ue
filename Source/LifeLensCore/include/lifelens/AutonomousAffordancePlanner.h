@@ -143,6 +143,26 @@ inline AutonomousAffordancePlan draftAutonomousAffordancePlan(
     // FULL original receipt remains associated with this candidate. Real
     // execution ALWAYS uses separate, current Core affordance checks.
     CognitiveRequest nonSensorContext=request;
+    // A real Core-issued request (Simulation::observeCognitiveRequest) binds
+    // its world/population/generation lineage in the request, but the
+    // rebuilt `authoritative` request (buildCognitiveRequest) omits it and
+    // the fingerprint hashes it. Any supplied lineage must match the CURRENT
+    // World; a foreign lineage stays rejected, never normalized away. A
+    // matching lineage (or the legacy all-zero view) is cleared on this
+    // read-only copy only, so the existing personal-context comparison is
+    // unchanged.
+    if(nonSensorContext.worldSeed!=0
+       ||nonSensorContext.populationSeed!=0
+       ||nonSensorContext.generationVersion!=0){
+        if(nonSensorContext.worldSeed!=world.seed
+           ||nonSensorContext.populationSeed!=world.populationSeed
+           ||nonSensorContext.generationVersion!=world.generationVersion)
+            return fail(AutonomousAffordancePlanStatus::RejectedContext,
+                        AutonomousAffordanceReason::StaleOrForgedContext);
+        nonSensorContext.worldSeed=0;
+        nonSensorContext.populationSeed=0;
+        nonSensorContext.generationVersion=0;
+    }
     nonSensorContext.localProximityObserved=false;
     nonSensorContext.localObserverPosition={};
     nonSensorContext.localRadiusCells=0;

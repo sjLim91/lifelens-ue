@@ -125,6 +125,49 @@ int main()
     assert(revalidateAutonomousExperimentChoice(
         world,relationships,request,goal,options,selected)
         ==AutonomousExperimentRevalidation::CurrentCandidate);
+    // A real Core-issued request (Simulation::observeCognitiveRequest) binds
+    // its world/population/generation lineage. Issuing and revalidating the
+    // SAME canonical request must work; a supplied lineage that differs from
+    // the current world is stale context, never normalized away.
+    auto boundRequest=request;
+    boundRequest.worldSeed=world.seed;
+    boundRequest.populationSeed=world.populationSeed;
+    boundRequest.generationVersion=world.generationVersion;
+    const auto boundGoal=trustGoal(boundRequest,22);
+    const auto boundOptions=composeAutonomousExperimentOptions(
+        world,relationships,boundRequest,boundGoal);
+    assert(boundOptions.status==AutonomousExperimentStatus::CandidatesOnly);
+    assert(boundOptions.alternatives.size()==2);
+    assert(boundOptions.issuedWorldSeed==world.seed);
+    assert(boundOptions.issuedPopulationSeed==world.populationSeed);
+    assert(boundOptions.issuedGenerationVersion==world.generationVersion);
+    assert(boundOptions.contextFingerprint
+        ==cognitiveRequestFingerprint(boundRequest));
+    assert(boundOptions.contextFingerprint!=options.contextFingerprint);
+    const auto boundSelected=boundOptions.alternatives.front();
+    assert(revalidateAutonomousExperimentChoice(
+        world,relationships,boundRequest,boundGoal,
+        boundOptions,boundSelected)
+        ==AutonomousExperimentRevalidation::CurrentCandidate);
+    auto foreignLineage=boundRequest;
+    foreignLineage.worldSeed=world.seed+1;
+    assert(composeAutonomousExperimentOptions(
+        world,relationships,foreignLineage,boundGoal).status
+        ==AutonomousExperimentStatus::RejectedContext);
+    assert(revalidateAutonomousExperimentChoice(
+        world,relationships,foreignLineage,boundGoal,
+        boundOptions,boundSelected)
+        ==AutonomousExperimentRevalidation::StaleContext);
+    auto foreignPopulation=boundRequest;
+    foreignPopulation.populationSeed=world.populationSeed+1;
+    assert(composeAutonomousExperimentOptions(
+        world,relationships,foreignPopulation,boundGoal).status
+        ==AutonomousExperimentStatus::RejectedContext);
+    auto foreignGeneration=boundRequest;
+    foreignGeneration.generationVersion=world.generationVersion+1;
+    assert(composeAutonomousExperimentOptions(
+        world,relationships,foreignGeneration,boundGoal).status
+        ==AutonomousExperimentStatus::RejectedContext);
     // Only a previously offered candidate may survive revalidation.
     // A valid current plan fabricated after the offer is NOT issued authority.
     auto unissued=options;
