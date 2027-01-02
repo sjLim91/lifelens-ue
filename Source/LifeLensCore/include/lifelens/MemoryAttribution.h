@@ -45,11 +45,15 @@ inline std::uint64_t memoryNumberBits(double number)
     std::memcpy(&bits,&number,sizeof(bits));
     return bits;
 }
+// Complete field-by-field equality of a saved MemoryRecord, including the
+// persisted confirmed-extraction batch size (gatheredQuantity). Two records
+// that differ only in that field are distinct records, not exact duplicates.
 inline bool sameMemoryRecord(const MemoryRecord& a,const MemoryRecord& b)
 {
     return a.who==b.who &&a.sourceCharacter==b.sourceCharacter
         &&a.what==b.what &&a.where==b.where &&a.minute==b.minute
         &&a.source==b.source &&a.witnessed==b.witnessed &&a.tags==b.tags
+        &&a.gatheredQuantity==b.gatheredQuantity
         &&memoryNumberBits(a.emotionValence)==memoryNumberBits(b.emotionValence)
         &&memoryNumberBits(a.emotionIntensity)==memoryNumberBits(b.emotionIntensity)
         &&memoryNumberBits(a.importance)==memoryNumberBits(b.importance)
@@ -75,6 +79,14 @@ inline std::uint64_t memoryRecordFingerprint(const MemoryRecord& m)
                       m.confidence,m.decayPerDay})integer(memoryNumberBits(value));
     string(m.what);string(m.where);integer(m.tags.size());
     for(const auto& tag:m.tags)string(tag);
+    // ResidentMind uses this fingerprint as the exact identity of a memory
+    // episode, so the persisted confirmed-extraction batch size belongs to
+    // it. A domain separator keeps every gatheredQuantity==0 record's hash
+    // (and existing evidence ids) unchanged.
+    if(m.gatheredQuantity!=0){
+        integer(0x4741544845515459ULL); // "GATHEQTY"
+        integer(static_cast<std::uint64_t>(m.gatheredQuantity));
+    }
     return hash;
 }
 

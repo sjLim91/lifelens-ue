@@ -51,6 +51,148 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
       assert.notDeepEqual(frames[1].near.hand,frames[2].near.hand);
     }
   });
+  test('D08 only active personal record study lowers the gaze; no tool, invented tablet or step',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',civilizationIntent:'Experiment',
+      civilizationExperiment:'ReadArtifactRecord',civilizationTechnique:'None',civilizationItem:'RawMaterial',
+      civilizationQuantity:0,hasTargetGrid:false,hasObjectTarget:false,objectId:'0',facilityId:'0',
+      facilityAction:'None',targetResidentId:'0',civilizationStorage:'0',artifactTool:null,
+      civilizationResourceNode:'15171401966717868459',contextActionToken:'4',durationTicks:7};
+    const r={id:'2',alive:true,hasPosition:true,gridX:446,gridY:-917,presentation:p,
+      civilization:{invention:{recordCount:1}}};
+    const read=v=>fieldResidentAction(v,446,-917);
+    assert.deepEqual(read(r),{pose:'readRecord',tool:null});
+    for(const delta of [{active:false},{phase:'Moving'},{kind:'Physical'},{civilizationIntent:'Idle'},
+      {contextActionToken:'0'},{contextActionToken:'18446744073709551616'},{civilizationResourceNode:'0'},
+      {durationTicks:0},{hasTargetGrid:true},{hasObjectTarget:true},{facilityId:'2'},{objectId:'1'},
+      {civilizationQuantity:1},{targetResidentId:'3'},{civilizationStorage:'5'},{artifactTool:{}},
+      {civilizationItem:'RecordTablet'},{civilizationTechnique:'SharpFlake'}]){
+      assert.notEqual(read({...r,presentation:{...p,...delta}}).pose,'readRecord');
+    }
+    for(const delta of [{hasPosition:false},{alive:false},{id:'0'},{gridX:445},{civilization:undefined},
+      {civilization:{invention:{recordCount:0}}}])assert.notEqual(read({...r,...delta}).pose,'readRecord');
+    const motion=new FieldResidentMotion();
+    const first=motion.frame(r,446,-917,300);
+    assert.equal(first.step,0);
+    assert.equal(first.breath,new FieldResidentMotion().frame({...r,presentation:undefined},446,-917,300).breath);
+    assert.ok(motion.frame(r,446,-917,700).step>0);
+    assert.equal(motion.frame({...r,presentation:{...p,contextActionToken:'0',durationTicks:0}},446,-917,800).pose,'idle');
+    assert.equal(motion.frame({...r,presentation:{...p,contextActionToken:'20'}},446,-917,1000).step,0);
+    for(let row=0;row<8;row++){
+      const pose=(action,phase)=>figureMotion({pose:action,row,phase,stage:'Adult',female:false,wrap:false});
+      const idle=pose('idle',0),start=pose('readRecord',0),follow=pose('readRecord',.36);
+      for(const side of ['near','far']){
+        assert.deepEqual(start[side].foot,idle[side].foot);
+        assert.deepEqual(follow[side].foot,start[side].foot);
+        assert.notDeepEqual(start[side].hand,idle[side].hand);
+      }
+      assert.notDeepEqual(start.head,follow.head);
+    }
+  });
+  test('D07 verified stationary friction ignition stops only the stale walking tail',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',
+      civilizationIntent:'Experiment',civilizationExperiment:'FrictionWood',
+      civilizationTechnique:'FireMaking',civilizationMaterial:'Wood',civilizationItem:'RawMaterial',
+      civilizationQuantity:0,contextActionToken:'123',civilizationResourceNode:'0',
+      civilizationStorage:'0',facilityAction:'None',facilityId:'0',targetResidentId:'0',
+      hasTargetGrid:false,hasObjectTarget:false,objectId:'0',artifactTool:null,
+      issuedMinute:2970,durationTicks:7};
+    const r={id:'3',alive:true,hasPosition:true,gridX:428,gridY:-912,sex:'Female',lifeStage:'Adult',ageYears:24};
+    const take=(motion,minute,ms,gridY=-912,presentation,extra={})=>
+      motion.frame({...r,gridY,presentation,...extra},428,gridY,ms,undefined,[],undefined,undefined,minute,undefined,1);
+    const start=(motion,dt=125)=>{
+      assert.equal(take(motion,2968,100,-911).pose,'idle');
+      assert.equal(take(motion,2969,100+dt).pose,'walk');
+      take(motion,2970,100+2*dt);
+      return 100+3*dt;
+    };
+    for(const dt of [125,500]){
+      const motion=new FieldResidentMotion(true),time=start(motion,dt);
+      for(const offset of [0,33,66,100]){
+        const frame=take(motion,2971,time+offset,-912,p);
+        assert.equal(frame.pose,'craft');
+        assert.equal(frame.ground,undefined);
+      }
+      assert.equal(take(motion,2972,time+dt,-912,{...p,contextActionToken:'0',durationTicks:0}).pose,'idle');
+    }
+    for(const delta of [{phase:'Moving'},{active:false},{contextActionToken:'0'},
+      {contextActionToken:'18446744073709551616'},{durationTicks:0},{civilizationTechnique:'None'},
+      {civilizationExperiment:'ShapeClay'},{civilizationMaterial:'Clay'},{facilityId:'2'},
+      {hasTargetGrid:true},{hasObjectTarget:true},{targetResidentId:'4'},{objectId:'2'},{artifactTool:{}},
+      {civilizationQuantity:1},{civilizationStorage:'2'},{civilizationResourceNode:'2'},{issuedMinute:2972}]){
+      const motion=new FieldResidentMotion(true),time=start(motion);
+      assert.equal(take(motion,2971,time,-912,{...p,...delta}).pose,'walk');
+    }
+    for(const nextMinute of [2970,2972,undefined]){
+      const motion=new FieldResidentMotion(true),time=start(motion);
+      assert.equal(take(motion,nextMinute,time,-912,p).pose,'walk');
+    }
+    const arriving=new FieldResidentMotion(true);
+    take(arriving,2970,100,-911);
+    assert.equal(take(arriving,2971,225,-912,p).pose,'walk');
+    const restored=new FieldResidentMotion(true);
+    assert.equal(take(restored,2971,100,-912,p).pose,'craft','normal stationary restore has no previous displacement');
+  });
+
+  test('D07 verified stationary FirePit ignition stops only the previous movement tail',()=>{
+    const p={kind:'Civilization',active:true,phase:'Interacting',
+      civilizationIntent:'Craft',civilizationTechnique:'FireMaking',facilityAction:'Ignite',
+      facilityKind:'FirePit',facilityId:'8',contextActionToken:'353',durationTicks:6,
+      civilizationMaterial:'Unknown',civilizationItem:'RawMaterial',civilizationQuantity:0,
+      civilizationResourceNode:'0',civilizationStorage:'0',artifactTool:null,
+      hasTargetGrid:true,targetGridX:405,targetGridY:-913,hasObjectTarget:false,
+      objectId:'0',targetResidentId:'0',issuedMinute:7635};
+    const pit={id:'8',kind:'FirePit',state:'Operational',active:true,lit:false,fuelUnits:2,gridX:405,gridY:-913};
+    const r={id:'3',alive:true,hasPosition:true,gridX:406,gridY:-912,sex:'Female',lifeStage:'Adult',ageYears:24};
+    const take=(motion,minute,time,gridX=406,presentation,world,extra={})=>
+      motion.frame({...r,gridX,presentation,...extra},gridX,-912,time,undefined,[],undefined,world,minute,undefined,1);
+    const field=(minute,extra={})=>({available:true,minute,facilities:[pit],...extra});
+    const start=(motion,dt)=>{
+      take(motion,7634,100,407);
+      assert.equal(take(motion,7635,100+dt).pose,'walk');
+      return 100+2*dt;
+    };
+    for(const dt of [125,500]){
+      const motion=new FieldResidentMotion(true),t=start(motion,dt);
+      for(const offset of [0,33,66,100]){
+        const result=take(motion,7636,t+offset,406,p,field(7636));
+        assert.equal(result.pose,'work');assert.equal(result.ground,undefined);assert.equal(result.facing,'NW');
+      }
+      const receipt=take(motion,7637,t+dt,406,{...p,contextActionToken:'0',durationTicks:0,facilityAction:'None'},field(7637));
+      assert.equal(receipt.pose,'idle');
+    }
+    for(const delta of [
+      {active:false},{phase:'Moving'},{contextActionToken:'0'},
+      {contextActionToken:'18446744073709551616'},{durationTicks:0},
+      {civilizationIntent:'Experiment'},{civilizationTechnique:'SimpleContainer'},
+      {facilityAction:'Fuel'},{facilityAction:'CollectCharcoal'},{facilityKind:'Furnace'},
+      {facilityId:'9'},{hasTargetGrid:false},{targetGridX:404},{targetGridX:405.5},{issuedMinute:7637},{issuedMinute:7635.5},{durationTicks:1.5},{hasObjectTarget:true},{objectId:'4'},{targetResidentId:'2'},{civilizationResourceNode:'2'},{civilizationStorage:'2'},{artifactTool:{}},{civilizationQuantity:1},
+    ]){
+      const motion=new FieldResidentMotion(true),t=start(motion,125);
+      assert.equal(take(motion,7636,t,406,{...p,...delta},field(7636)).pose,'walk');
+    }
+    for(const world of [
+      undefined,field(7636,{available:false}),field(7635),field(7637),
+      field(7636,{facilities:[]}),field(7636,{facilities:[{...pit,lit:true}]}),
+      field(7636,{facilities:[{...pit,fuelUnits:0}]}),
+      field(7636,{facilities:[{...pit,state:'Planned'}]}),
+      field(7636,{facilities:[{...pit,active:false}]}),
+      field(7636,{facilities:[{...pit,id:'4'}]}),
+      field(7636,{facilities:[{...pit,gridX:407}]}),
+    ]){
+      const motion=new FieldResidentMotion(true),t=start(motion,125);
+      assert.equal(take(motion,7636,t,406,p,world).pose,'walk');
+    }
+    for(const minute of [7635,7637,undefined]){
+      const motion=new FieldResidentMotion(true),t=start(motion,125);
+      assert.equal(take(motion,minute,t,406,p,field(minute)).pose,'walk');
+    }
+    const arrival=new FieldResidentMotion(true);
+    take(arrival,7635,100,407);
+    assert.equal(take(arrival,7636,225,406,p,field(7636)).pose,'walk');
+    const restored=new FieldResidentMotion(true);
+    assert.equal(take(restored,7636,100,406,p,field(7636)).pose,'work');
+  });
+
   test('D05 visual condition follows only observed mood, health and gestational parent stage',()=>{
     const r={alive:true,lifeStage:'Adult',emotion:{valence:.65},
       pregnancy:{role:'GestationalParent',stage:'ThirdTrimester'}};
@@ -481,6 +623,44 @@ export function fieldResidentF2bChecks({test,source,chunk,windowOf}){
     assert.equal(pose({hasObjectTarget:false,hasTargetGrid:false}),'eat','existing local consumption remains');
     assert.equal(pose({durationTicks:8,objectKind:'FutureKind'}),'eat','unknown target kind is not a demonstrated contradiction');
     assert.equal(pose({phase:'Moving'}),'idle');
+  });
+
+  test('D09 sleeping pose stops only for a contradicted resident bed target',()=>{
+    // Actual #1723 v8 restored Bed first/ongoing Use: m483/m484. A
+    // four-cell mismatch or explicitly wrong Fridge cannot be actual sleep;
+    // fixed Core cancels those Uses on the next tick. Same-site stale object
+    // reservation cache is a different (not proven) contract.
+    const base={active:true,kind:'Physical',phase:'Interacting',physicalGoal:'Sleep',
+      sleepContext:'Exposed',hasTargetGrid:true,targetGridX:1135,targetGridY:561,
+      hasObjectTarget:true,objectId:'501',objectKind:'Bed',durationTicks:396};
+    const actor={id:'3',alive:true,hasPosition:true,gridX:1135,gridY:561};
+    const bed={id:'501',kind:'Bed',gridX:1135,gridY:561,reservedById:'3'};
+    function expectPose(expected,changes={},actorChange={},objectChange={},available=true){
+      const res={...actor,...actorChange,presentation:{...base,...changes}};
+      const world={available,smartObjects:[{...bed,...objectChange}]};
+      assert.equal(fieldResidentAction(res,res.gridX,res.gridY,undefined,undefined,world).pose,expected);
+      assert.equal(new FieldResidentMotion(true).frame(res,res.gridX,res.gridY,510,
+        undefined,undefined,world).pose,expected);
+    }
+    for(const durationTicks of [396,395]){
+      expectPose('sleep',{durationTicks});
+      expectPose('idle',{durationTicks},{gridX:1139});
+      expectPose('idle',{durationTicks,objectKind:'Fridge'},{},{kind:'Fridge'});
+      expectPose('sleep',{durationTicks},{},{reservedById:'2'});
+      expectPose('sleep',{durationTicks},{},{reservedById:'0'});
+      expectPose('sleep',{durationTicks},{},{gridX:1139,kind:'Fridge'});
+      expectPose('sleep',{durationTicks},{},{},false);
+    }
+    // Existing natural outdoor/shelter and unknown legacy state keep their
+    // previous poses; the unobserved target must not invent a contradiction.
+    expectPose('sleep',{hasObjectTarget:false,objectKind:'Chair',emergencyFallback:true},
+      {gridX:1139},{},false);
+    expectPose('sleep',{hasObjectTarget:false,sleepContext:'Protected'},
+      {},{},false);
+    expectPose('sleep',{hasTargetGrid:false});
+    expectPose('sleep',{objectKind:'FutureKind'});
+    expectPose('idle',{phase:'Moving'});
+    expectPose('idle',{active:false});
   });
 
   test('F2b life stage uses actual Core stage with safe age fallback and no identity mutation',()=>{

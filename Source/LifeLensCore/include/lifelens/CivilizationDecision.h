@@ -401,6 +401,18 @@ inline int worldItemCount(const World& world,const Character& self,ItemKind kind
     return total;
 }
 
+inline int worldTechniqueOutputStock(const World& world,const Character& self,const TechniqueRecipe& recipe)
+{
+    if(!techniqueOutputHasStoneFlintVariants(recipe))
+        return worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+    std::int64_t total=techniqueOutputStock(self.civilization.inventory,recipe);
+    for(const auto& storage:world.storageSites){
+        total+=techniqueOutputStock(storage.inventory,recipe);
+        if(total>=std::numeric_limits<int>::max()) return std::numeric_limits<int>::max();
+    }
+    return static_cast<int>(total);
+}
+
 // Settlement logistics is shared infrastructure: committed projects and
 // restoration work may be supplied by a common stockpile rather than requiring
 // the same resident who gathered a material to remain its permanent carrier.
@@ -2765,7 +2777,7 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
             stockNeed=std::any_of(items.begin(),items.end(),isWearablePrimitiveWrap) ? 0.0 : 1.0;
         }else if(recipe.producesItem && recipe.outputQuantity>0){
             const int desired=desiredTechniqueOutputStock(technique);
-            const int available=worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+            const int available=worldTechniqueOutputStock(world,self,recipe);
             stockNeed=desired>0 ? clampCivilization01(static_cast<double>(std::max(0,desired-available))/static_cast<double>(desired)) : 0.0;
         }else{
             stockNeed=successfulUses<3 ? 1.0 : 0.0;
@@ -3452,13 +3464,24 @@ inline CivilizationExecutionResult executeCivilizationDecisionAtPosition(
         case CivilizationIntent::Gather: {
             ResourceNode* node=findCivilizationResource(world,decision.resourceNode);
             GridPos gatherTarget{};
+            // An explicit material belongs to the issued action. Unspecified
+            // legacy/direct requests still resolve the actual source material.
             if(!node
+               || (decision.material!=MaterialKind::Unknown && node->material!=decision.material)
                || !resolveCivilizationResourceAccessGridPosition(
                    world,decision.resourceNode,gatherTarget)
                || !civilizationExecutionNearTarget(
                    authoritativePosition,gatherTarget)) return result;
+            // A generated wood node can be harvested before its first
+            // ecology update (including the minute of materialization).
+            // Stamp the committed felling with the actual Core action time;
+            // failed/remote/depleted sources retain their prior state.
+            const bool stampsWoodMinute=node->material==MaterialKind::Wood && node->quantity>0;
+            const int previousEcologyMinute=node->ecologyMinute;
+            if(stampsWoodMinute) node->ecologyMinute=world.minute;
             result.event=gatherResource(self.civilization,*node,std::max(1,decision.quantity));
             result.executed=result.event.quantity>0;
+            if(stampsWoodMinute && !result.executed) node->ecologyMinute=previousEcologyMinute;
             result.success=result.executed;
             if(result.executed) self.civilization.gatheringSkill=clampCivilization01(self.civilization.gatheringSkill+0.0015*static_cast<double>(result.event.quantity));
             return result;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -118,11 +119,21 @@ inline ConstructedFacility* primitiveStorageProjectNear(
             static_cast<const World&>(world),anchor,maxDistance));
 }
 
+// Valid int stack quantities (and several residents' loads) can add up past
+// INT_MAX; saturate the unit total instead of overflowing signed int.
+inline int primitiveStorageAddUnits(int total,int added)
+{
+    if(added<=0) return total;
+    if(total>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    return total+added;
+}
+
 inline int primitiveStorageCarriedUnits(const Character& resident)
 {
     int total=0;
     for(const auto& stack:resident.civilization.inventory.stacks()){
-        total+=std::max(0,stack.quantity);
+        total=primitiveStorageAddUnits(total,std::max(0,stack.quantity));
     }
     return total;
 }
@@ -147,7 +158,9 @@ inline PrimitiveStorageNeedObservation observePrimitiveStorageNeed(
             for(const auto& candidate:world.characters){
                 if(candidate.id!=entry.first || !candidate.alive) continue;
                 ++result.localResidents;
-                result.localCarriedUnits+=primitiveStorageCarriedUnits(candidate);
+                result.localCarriedUnits=primitiveStorageAddUnits(
+                    result.localCarriedUnits,
+                    primitiveStorageCarriedUnits(candidate));
                 break;
             }
         }

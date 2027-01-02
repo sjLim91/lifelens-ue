@@ -642,6 +642,7 @@ export function startObserverEngine(): () => void {
       terrain,
       centerX,
       centerY,
+      snapshot.confirmedResidentDeaths,
     );
     threeWorldRenderer?.setSimulationMinute(
       Number(snapshot.overview.minute) || 0,

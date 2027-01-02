@@ -222,6 +222,164 @@ int main()
             CHECK(!probe.observeResidentCivilizationActivity(id).success);
         }
 
+        // Reproduce a genuinely issued water Retrieve, then compare only its
+        // saved route ownership at the existing deadline. These are controlled
+        // save boundaries, not naturally occurring expiry counts.
+        {
+            constexpr WorldSeed waterSeed=9123403;
+            constexpr StorageId waterDepot=991201;
+            auto rules=DefaultSimulationRuleset;
+            rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=0;
+            rules.needs.sleepPerMinute=rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+            Simulation source(waterSeed,0,CurrentWorldGenerationVersion,rules);
+            source.setupNewGame();
+            auto& world=source.world();
+            auto& actor=world.characters.front();
+            const auto resident=actor.id;
+            for(auto& c:world.characters) if(c.id!=resident){
+                c.alive=false;c.deathMinute=world.minute;
+            }
+            // Deplete actual generated patches; preserve their identity and
+            // maximum quantities so the input is a valid supported snapshot.
+            for(auto& node:world.resourceNodes){
+                Inventory consumed;node.harvest(node.quantity,consumed);
+                node.regenerationPerDay=0;
+            }
+            world.storageSites.clear();
+            while(actor.civilization.inventory.remove(ItemKind::RawMaterial,MaterialKind::Water,1)){}
+            while(actor.civilization.inventory.remove(ItemKind::SimpleContainer,MaterialKind::Unknown,1,true)){}
+            actor.needs={.01,.01,.01,.01,.95};
+            GridPos startCell{},depotCell{};
+            CHECK(source.runtimePosition(resident,startCell));
+            bool found=false;
+            for(auto d:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+                const GridPos p{startCell.x+4*d.x,startCell.y+4*d.y};
+                std::vector<GridPos> route;
+                if(coreGroundTraversable(world,p)&&buildCoreGroundRoute(world,startCell,p,1,route)
+                   &&route.size()>=2){depotCell=p;found=true;break;}
+            }
+            CHECK(found);
+            StorageSite storage;storage.id=waterDepot;storage.pos=depotCell;
+            storage.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,.5,1});
+            storage.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,.5,1});
+            world.storageSites.push_back(storage);
+            SimulationStateSnapshot issued;
+            bool active=false;
+            for(int i=0;i<20;++i){
+                source.step();
+                const auto p=source.observePendingContextAction(resident);
+                if(p.active&&p.civilizationIntent==CivilizationIntent::Retrieve){
+                    issued=source.captureSnapshot();active=true;break;
+                }
+            }
+            CHECK(active);
+            const auto& initial=issued.runtime.at(resident);
+            CHECK(initial.pendingContext.hasSpatialTarget&&sameGridPos(initial.pendingContext.targetPos,depotCell));
+            CHECK(initial.pendingContext.civilization.material==MaterialKind::Water);
+            CHECK(initial.pendingContext.civilization.storage==waterDepot);
+            const auto token=initial.pendingContext.token;
+            GridPos alternate{};
+            found=false;
+            for(auto d:{GridPos{1,0},GridPos{-1,0},GridPos{0,1},GridPos{0,-1}}){
+                const GridPos p{initial.pos.x+4*d.x,initial.pos.y+4*d.y};
+                std::vector<GridPos> route;
+                if(!sameGridPos(p,depotCell)&&coreGroundTraversable(issued.world,p)
+                   &&buildCoreGroundRoute(issued.world,initial.pos,p,1,route)&&!route.empty()){
+                    alternate=p;found=true;break;
+                }
+            }
+            CHECK(found);
+            const auto bytes=[&](const Simulation& sim){
+                std::vector<std::uint8_t> result;
+                if(!encodeSimulationSnapshot(sim.captureSnapshot(),result)) result.clear();
+                return result;
+            };
+            int violations=0;
+            for(int mode:{0,1,2})for(int owner:{0,1,2,3}){
+                auto input=issued;
+                auto& r=input.runtime.at(resident);
+                r.pendingContext.issuedMinute=input.world.minute-contextActionTimeoutMinutes(r.pendingContext.kind);
+                r.navigationHasTarget=true;r.navigationArrived=false;r.navigationRouteFailed=false;
+                r.navigationTarget=owner==1?alternate:depotCell;
+                r.navigationArrivalRadius=owner==2?0:1;r.navigationRouteIndex=0;
+                CHECK(buildCoreGroundRoute(input.world,r.pos,r.navigationTarget,r.navigationArrivalRadius,r.navigationRoute));
+                CHECK(!r.navigationRoute.empty());
+                r.plan.clear();r.actionIndex=0;
+                if(owner==3){r.goal=Goal::Drink;r.plan={{ActionType::EmergencyUse,0,3}};}
+                std::vector<std::uint8_t> frozen;SimulationStateSnapshot decoded;
+                CHECK(encodeSimulationSnapshot(input,frozen)&&decodeSimulationSnapshot(frozen,decoded));
+                Simulation live(waterSeed,0,CurrentWorldGenerationVersion,rules);
+                CHECK(live.restoreSnapshot(decoded));live.setExternalPhysicalExecution(mode!=0);
+                if(mode==2){CHECK(!live.completeExternalContextAction(resident,token,r.pos));}
+                else live.step();
+                const auto after=live.captureSnapshot();
+                const auto& out=after.runtime.at(resident);
+                CHECK(!out.pendingContext.active()&&sameGridPos(out.pos,r.pos));
+                const auto* actualDepot=findStorageById(after.world,waterDepot);
+                CHECK(actualDepot&&actualDepot->inventory.count(ItemKind::RawMaterial,MaterialKind::Water)==1);
+                const auto& inventory=after.world.characters.front().civilization.inventory;
+                CHECK(inventory.count(ItemKind::RawMaterial,MaterialKind::Water)==0);
+                const bool sameRoute=out.navigationRoute.size()==r.navigationRoute.size()
+                    &&std::equal(out.navigationRoute.begin(),out.navigationRoute.end(),r.navigationRoute.begin(),
+                        [](GridPos a,GridPos b){return sameGridPos(a,b);});
+                const bool samePlan=out.plan.size()==r.plan.size()
+                    &&std::equal(out.plan.begin(),out.plan.end(),r.plan.begin(),[](const Action& a,const Action& b){
+                        return a.type==b.type&&a.objectId==b.objectId&&a.remainingTicks==b.remainingTicks;
+                    })&&out.actionIndex==r.actionIndex&&out.goal==r.goal;
+                CHECK(samePlan);
+                const bool retained=out.navigationHasTarget&&sameGridPos(out.navigationTarget,r.navigationTarget)
+                    &&out.navigationArrivalRadius==r.navigationArrivalRadius&&sameRoute
+                    &&out.navigationRouteIndex==r.navigationRouteIndex;
+                const bool correct=owner==0?(!out.navigationHasTarget&&out.navigationRoute.empty()):retained;
+                if(!correct) ++violations;
+                const auto saved=bytes(live);CHECK(!saved.empty());
+                if(mode==2){
+                    CHECK(!live.completeExternalContextAction(resident,token,r.pos));
+                    CHECK(bytes(live)==saved);
+                }
+                Simulation same(waterSeed,0,CurrentWorldGenerationVersion,rules);
+                CHECK(decodeSimulationSnapshot(saved,decoded)&&same.restoreSnapshot(decoded));
+                CHECK(bytes(same)==saved);
+                live.step();same.step();
+                CHECK(!bytes(live).empty()&&bytes(live)==bytes(same));
+            }
+            // Last valid minute: actual contact can pay once, remote contact
+            // grants nothing, and an empty source grants neither water nor a
+            // container. Preserve these distinct existing settlement paths.
+            for(int lane:{0,1,2}){
+                auto input=issued;auto& r=input.runtime.at(resident);
+                r.pendingContext.issuedMinute=input.world.minute-119;
+                if(lane!=1){
+                    r.pos=depotCell;r.navigationRoute.clear();r.navigationRouteIndex=0;
+                    r.navigationHasTarget=true;r.navigationTarget=depotCell;r.navigationArrivalRadius=1;
+                    r.navigationArrived=true;r.navigationRouteFailed=false;
+                }
+                auto site=std::find_if(input.world.storageSites.begin(),input.world.storageSites.end(),
+                    [&](const StorageSite& s){return s.id==waterDepot;});
+                CHECK(site!=input.world.storageSites.end());
+                if(lane==2) CHECK(site->inventory.remove(ItemKind::RawMaterial,MaterialKind::Water,1));
+                std::vector<std::uint8_t> frozen;SimulationStateSnapshot decoded;
+                CHECK(encodeSimulationSnapshot(input,frozen)&&decodeSimulationSnapshot(frozen,decoded));
+                Simulation live(waterSeed,0,CurrentWorldGenerationVersion,rules);
+                CHECK(live.restoreSnapshot(decoded));live.setExternalPhysicalExecution(true);
+                CHECK(live.completeExternalContextAction(resident,token,r.pos)==(lane==0));
+                const auto after=live.captureSnapshot();
+                CHECK(after.runtime.at(resident).pendingContext.active()==(lane==1));
+                const auto* actualDepot=findStorageById(after.world,waterDepot);CHECK(actualDepot);
+                CHECK(actualDepot->inventory.count(ItemKind::RawMaterial,MaterialKind::Water)==(lane==1?1:0));
+                const auto& inventory=after.world.characters.front().civilization.inventory;
+                CHECK(inventory.count(ItemKind::RawMaterial,MaterialKind::Water)==(lane==0?1:0));
+                CHECK(inventory.count(ItemKind::SimpleContainer,MaterialKind::Clay)==(lane==0?1:0));
+                const auto saved=bytes(live);CHECK(!saved.empty());
+                CHECK(!live.completeExternalContextAction(resident,token,r.pos)&&bytes(live)==saved);
+                Simulation same(waterSeed,0,CurrentWorldGenerationVersion,rules);
+                CHECK(decodeSimulationSnapshot(saved,decoded)&&same.restoreSnapshot(decoded));
+                CHECK(bytes(same)==saved);
+            }
+            std::cout<<"issued Retrieve expiry ownership violations "<<violations<<"/12\n";
+            CHECK(violations==0);
+        }
+
         // A loaded construction trip may take its last valid step at 119,
         // then must release that route before any movement at 120.
         auto delivery=origin;
@@ -309,6 +467,75 @@ int main()
             CHECK(final.world.facilities.front().constructionWork==project.constructionWork);
             CHECK(st.world.characters.front().civilization.craftingSkill==final.world.characters.front().civilization.craftingSkill);
         }
+
+        // A planner-issued portable Drink has no destination. Compare only
+        // the actor's live step and carried stock; do not cancel ordinary
+        // expired self-owned Work or change the last permitted Work minute.
+        enum class DrinkCase { Issued, NoPlan, Completed, Spent, OldFourTicks, OtherStep, OtherGoal, WrongObject, NoWater, LastValid };
+        for(const auto arm : {DrinkCase::Issued,DrinkCase::NoPlan,DrinkCase::Completed,
+                DrinkCase::Spent,DrinkCase::OldFourTicks,DrinkCase::OtherStep,DrinkCase::OtherGoal,
+                DrinkCase::WrongObject,DrinkCase::NoWater,DrinkCase::LastValid}){
+            auto st=delivery;
+            auto& site=st.world.facilities.front();
+            for(auto& req:site.requirements) req.delivered=req.required;
+            site.state=FacilityState::UnderConstruction;
+            site.constructionWork=0.5;
+            st.world.objects.clear();
+            auto& actor=st.world.characters.front();
+            actor.civilization.inventory={};
+            actor.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,1.,1.});
+            actor.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,1,1.,1.});
+            auto& rt=st.runtime.at(id);
+            rt.pos=arm==DrinkCase::LastValid?contact:start;
+            rt.goal=Goal::Drink;
+            rt.plan=buildPlan(st.world,actor,Goal::Drink,rt.pos);
+            CHECK(rt.plan.size()==1 && rt.plan[0].type==ActionType::EmergencyUse);
+            CHECK(rt.plan[0].objectId==0 && rt.plan[0].remainingTicks==emergencyUseDurationTicks(Goal::Drink));
+            rt.actionIndex=0;
+            if(arm==DrinkCase::NoPlan) rt.plan.clear();
+            if(arm==DrinkCase::Completed) rt.actionIndex=rt.plan.size();
+            if(arm==DrinkCase::Spent) rt.plan[0].remainingTicks=0;
+            if(arm==DrinkCase::OldFourTicks) rt.plan[0].remainingTicks=4;
+            if(arm==DrinkCase::OtherStep) rt.plan[0].type=ActionType::Idle;
+            if(arm==DrinkCase::OtherGoal) rt.goal=Goal::Wash;
+            if(arm==DrinkCase::WrongObject) rt.plan[0].objectId=1;
+            if(arm==DrinkCase::NoWater) CHECK(consumePortableWater(actor.civilization.inventory));
+            rt.navigationRoute.clear();rt.navigationRouteIndex=0;rt.navigationTarget={};
+            rt.navigationHasTarget=false;rt.navigationArrivalRadius=0;rt.navigationArrived=false;rt.navigationRouteFailed=false;
+            auto& pending=rt.pendingContext;
+            pending.issuedMinute=st.world.minute-(arm==DrinkCase::LastValid?119:120);
+            pending.civilization.facilityAction=FacilityBuildAction::Work;
+            pending.civilization.material=MaterialKind::Unknown;
+            pending.civilization.quantity=0;pending.civilization.facilityWork=2.0;
+            for(const int mode : {0,1,2}){
+                // The non-owning controls concern autonomous navigation only.
+                if(mode!=0 && arm!=DrinkCase::Issued) continue;
+                Simulation sim(Seed,Population);
+                CHECK(sim.restoreSnapshot(st,&error));
+                if(mode) sim.setExternalPhysicalExecution(true);
+                if(mode==2) CHECK(!sim.completeExternalContextAction(id,pending.token,rt.pos));
+                else sim.step();
+                auto final=sim.captureSnapshot();
+                const auto& r=final.runtime.at(id);
+                if(arm==DrinkCase::LastValid){
+                    CHECK(final.world.facilities.front().constructionWork>site.constructionWork);
+                }else if(arm==DrinkCase::Issued){
+                    CHECK(!r.pendingContext.active() && !r.navigationHasTarget && sameGridPos(r.pos,rt.pos));
+                    CHECK(r.goal==Goal::Drink && r.actionIndex==0 && r.plan.size()==1);
+                    CHECK(r.plan[0].type==ActionType::EmergencyUse && r.plan[0].remainingTicks==rt.plan[0].remainingTicks);
+                    CHECK(final.world.facilities.front().constructionWork==site.constructionWork);
+                    CHECK(portableWaterCount(final.world.characters.front().civilization.inventory)==1);
+                    if(mode==0){
+                        sim.step();
+                        CHECK(portableWaterCount(sim.world().characters.front().civilization.inventory)==0);
+                    }
+                }else{
+                    CHECK(r.pendingContext.token==pending.token && r.navigationHasTarget && sameGridPos(r.navigationTarget,target));
+                    CHECK(final.world.facilities.front().constructionWork==site.constructionWork);
+                }
+            }
+        }
+
     }
 
 
@@ -500,6 +727,32 @@ int main()
     // another dry, materialized, obstacle-free bank cell instead of becoming
     // permanently unreachable.
     CHECK(checkedWaterNodeId != 0);
+    // Direct hydration and external completion use the same bank identity.
+    // A restored stale node position must not override generated authority.
+    {
+        World restored=first.world();
+        auto* source=findResourceById(restored,checkedWaterNodeId);
+        CHECK(source && naturalWaterNodeAtAccess(restored,firstWaterAccess)==source);
+        const auto oldPos=source->pos;
+        source->pos={oldPos.x+WorldChunkSpanGridCells*8,oldPos.y};
+        CHECK(naturalWaterNodeAtAccess(restored,firstWaterAccess)==source);
+        CHECK(!naturalWaterNodeAtAccess(restored,source->pos));
+        source->quantity=0;
+        CHECK(!naturalWaterNodeAtAccess(restored,firstWaterAccess));
+    }
+    {
+        World legacy(47,0,1);
+        const GridPos cell{4,5};
+        ResourceNode original{901,MaterialKind::Water,2,3,false,0,cell};
+        ResourceNode smaller=original; smaller.id=34;
+        ResourceNode depleted=original; depleted.id=2; depleted.quantity=0;
+        ResourceNode other=original; other.id=1; other.material=MaterialKind::Clay;
+        legacy.resourceNodes={original,depleted,other,smaller};
+        CHECK(naturalWaterNodeAtAccess(legacy,cell)==&legacy.resourceNodes.back());
+        legacy.resourceNodes.back().quantity=0;
+        CHECK(naturalWaterNodeAtAccess(legacy,cell)==&legacy.resourceNodes.front());
+        CHECK(!naturalWaterNodeAtAccess(legacy,{cell.x+1,cell.y}));
+    }
     ConstructedFacility waterBankBlocker;
     waterBankBlocker.id = 990001;
     waterBankBlocker.pos = firstWaterAccess;
@@ -512,6 +765,9 @@ int main()
         reroutedWaterAccess.x != firstWaterAccess.x
         || reroutedWaterAccess.y != firstWaterAccess.y);
     CHECK(chunkCoordForGrid(reroutedWaterAccess) == checkedWaterChunk);
+    CHECK(!naturalWaterNodeAtAccess(first.world(),firstWaterAccess));
+    CHECK(naturalWaterNodeAtAccess(first.world(),reroutedWaterAccess)
+          ==findResourceById(first.world(),checkedWaterNodeId));
     const HydrologyFacts reroutedWaterFacts =
         deriveHydrologyFacts(first.world().genesisIdentity(), checkedWaterChunk);
     CHECK(!surfaceWaterGroundContainsGrid(

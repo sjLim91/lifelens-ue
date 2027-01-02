@@ -156,7 +156,13 @@ inline int environmentAdjustedTravelTicks(const World& world,GridPos from,GridPo
         world.genesisIdentity(),chunkCoordForGrid(from),world.minute);
     const EnvironmentalConsequenceProfile consequence=deriveEnvironmentalConsequences(environment);
     const double multiplier=1.0+1.50*consequence.travelFriction01;
-    return std::max(baseTravel,static_cast<int>(std::ceil(static_cast<double>(baseTravel)*multiplier)));
+    // baseTravel can already be the saturated INT_MAX distance; scaling it in
+    // int (or converting the scaled double back) would overflow, so keep the
+    // ceiling in double and saturate.
+    const double adjusted=std::ceil(static_cast<double>(baseTravel)*multiplier);
+    if(adjusted>=static_cast<double>(std::numeric_limits<int>::max()))
+        return std::numeric_limits<int>::max();
+    return std::max(baseTravel,static_cast<int>(adjusted));
 }
 
 inline std::vector<Action> buildPlan(const World& w,Character& c,Goal g,GridPos from={}) {

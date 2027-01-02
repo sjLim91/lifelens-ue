@@ -23,6 +23,48 @@
 
 기존 M 인수와 연구/그래픽 후속 인수를 분리한다. 새로운 인수 상태는 통합 장부에 해당 ID·근거·선행 조건과 함께 기록하며, 자연 발생이나 물리 기기 검증을 요구하지 않는 항목에는 해당하지 않는 게이트를 강제하지 않는다. 기존 승인으로 보류된 항목은 활성 완료율의 실패로 취급하지 않는다. 장부 합계는 기존 M 호환 집계만 유지하고 R/G/하위 항목을 더하지 않는다.
 
+<a id="c04-chromium-jan01"></a>
+### C04 실제 Chromium 저장 검증 · 2027-01-01
+
+[#1845](https://github.com/sjLim91/lifelens-ue/pull/1845) · [계측](https://github.com/sjLim91/lifelens-ue/blob/4070a36f1e3e9b10433ebd934dc9f6b897179619/web/tests/runtime-resilience/c04-browser-save-memory.mjs) · [실행 명령·입력·개별 시각·SHA-256·첫 실패·측정 범위](https://github.com/sjLim91/lifelens-ue/blob/4070a36f1e3e9b10433ebd934dc9f6b897179619/docs/evidence/c04-browser-save-memory.json). main `2dc36ce9` 로컬 빌드와 [고정 공개판](https://github.com/sjLim91/lifelens-ue/actions/runs/53123491858/job/164503831123)의 앱 엔트리·Core 로더·WASM 해시 일치. [L11 공개 후](https://github.com/sjLim91/lifelens-ue/actions/runs/53126364229/job/164512773640) 동일 두 입력과 각 3시점의 12건도 기존 출력과 같았다. [#1845 병합 후 본선](https://github.com/sjLim91/lifelens-ue/commit/1a4f9888ea948d83cade6592141ec46b3d724f8d) [Preflight](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601625)·[Source](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601650)·[Web](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601648) 성공. 검증 파일 경로로 [자동 Preview](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601735)가 실행됐고 [Pages 9839f8be](https://github.com/sjLim91/lifelens-ue/commit/9839f8be68ec83060647b75cf81ff6304fbf8886)에서 [고정 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53129698404/job/164523176930) 통과. Core eecd9fd1 유지, 수동 배포 없음.
+
+- Linux Chromium 156, 390×844, 격리 디스크 프로필. 4,002,457B 통제·17,129B 소형을 교대 실행해 실제 앱 자동저장과 재기동 8/8에서 해당 커밋의 분·저장 시각·바이트 일치. 최초 비정지 측정은 m1000113과 다음 m1000296을 비교해 실패했다. 이후 실제 일시정지 버튼을 사용했다. 1B quota에서 실제 abort와 한국어 오류, 이전 정상본 보존, 제한 완화 후 다음 commit·오류 해제 및 재기동 2/2. 실제 reader로 18.06/19.29초 지연한 두 번 모두 대기 중 writer 하나, 이후 같은 4,006,144B에 새 저장 시각을 기록했다.
+- 대형 앱에서 일시정지 후 첫 주기 커밋까지의 표본 피크 중앙값은 JS heap 61.53 MB, CDP backing 29.28 MB, WASM 선형 용량 67.76 MB, 브라우저 프로세스 RSS 141.45 MB, 가장 큰 단일 renderer RSS 374.14 MB였다. 소형은 각각 11.54/3.73/17.04/141.51/239.58 MB. 합산하지 않는다. backing은 ArrayBuffer 단독 수치가 아니다. 앱 15ms 목표, 대형 V8 표본 간 최대 3.24초로 순간 피크를 놓칠 수 있다.
+- 별도 실제 모듈 16프로필×8회, 워밍 후 GC 한 번, 2ms 목표. 대형 읽기·복원·인코딩·일반 쓰기·CAS 프로필별 중앙값의 중앙은 20.52/70.88/52.55/46.65/48.65ms. 동일 입력 즉시·+1·+60분 48건에서 출력별 바이트 일치, 동시 CAS 하나만 성공, 오래된 원본·손상·반납 lease·두 번째 탭 거부. 구형 통제 원본은 재직렬화 시 4B 감소했고 RNG 312단어 일치와 확장 8→9를 확인했다. 원본과 재저장본의 동일성, 개선 효과, #1419 비공개 자연 원본, 실기기·Safari 및 전체 C04 인수는 주장하지 않는다.
+
+<a id="ledger-admission"></a>
+## 신규 제품 PR 배정 검사 (C14 · C-07/M11-08)
+
+[단일 실행 장부](AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md#2026-12-28-단일-실행-장부-운영-통합)의 사전 배정을 적용한다. 예시의 ID·브랜치·댓글 번호·경로는 실제 승인 범위로 바꾼다.
+
+1. 담당·세션·시각·기준 main 전체 SHA·관련 ID·우선순위·선행·범위·소유 파일·인수 조건을 확정한다. 저장소 소유자가 #1179에 등록할 때 다음 세 줄을 본문에 한 번씩 넣는다. 기존 배정과 목적·파일 충돌을 먼저 조정한다.
+
+   ```text
+   Ledger-ID: S03
+   Ledger-Branch: dot/example
+   Ledger-Files: web/src/example.ts, web/tests/example.mjs
+   ```
+
+2. 같은 내용을 공식 장부의 승인된 주 설계 행 **범위 칸**에 기록한다. 링크 뒤 소유 파일은 아래와 같이 저장소 상대 경로를 백틱으로 감싸고 쉼표와 공백으로 구분해 마침표로 끝낸다. 경로 패턴은 쓰지 않는다. 기존 문서 전용 절차로 main 반영을 확인하고 #1179에 착수 링크를 남긴다.
+
+   ```text
+   [배정: dot/example](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-123456789) 소유: `web/src/example.ts`, `web/tests/example.mjs`.
+   ```
+
+3. 같은 저장소의 고유 브랜치로 main에 제출한다. PR 설명에 독립 행 `Ledger-ID: S03` 하나를 넣는다. 주 ID는 활성·미인수여야 한다. 브랜치·링크 중복, 다른 저장소, 다른 이슈·작성자·댓글 필드, 이력이 있는 브랜치 재사용, 삭제·이름 변경 양쪽을 포함한 소유 밖 변경은 거절한다. 제품 PR에 장부 변경을 섞지 않는다. 범위 변경은 선등록을 고친 뒤 새 검사를 받는다. 기계 검사는 승인 원문과 실제 작업 의미를 대조하는 담당자의 검토를 대체하지 않는다.
+
+[검사기](../Tools/validate_ledger_admission.py)는 MAIN의 Core src/include, web src/public을 항상 포함한다. WASM·Clients·빌드·패키지·워크플로 및 미분류 경로도 등록이 필요하다. docs/tasks·문서와 명시된 테스트·검증 경로만 단독 면제한다. 배정 검사기·장부 파서·해당 회귀·Preflight·배정 워크플로 변경은 자체 승인할 수 없다. MAIN 이력 분류는 그대로 유지한다.
+
+**이행 범위** · 12/29 main `afe5999f62b4971c6e7925a3e7630ff28b0089f6`에서 열린 35건 중 main 제품 30건의 번호·브랜치·원본 SHA를 검사기에 고정했다. 기존 head 또는 그 후손이며 원본 변경의 경로·모드·결과 blob과 동일하거나 일부가 빠진 경우만 이행을 인정한다. #1629처럼 공통 조상이 여러 개면 각 diff의 합집합을 비교한다. 원본과 달라진 제품 변경은 기존 PR에서도 정식 등록이 필요하며 해당 기존 PR의 후속 등록 댓글을 허용한다. #1727은 설치 PR, #1147~1150은 다른 대상 브랜치다. 날짜·브랜치명만으로 예외를 주지 않는다. 기존 PR을 자동으로 재실행하지 않는다.
+
+[독립 검사](../.github/workflows/ledger-admission.yml)는 main의 pull_request_target에서 PR 생성·재개·동기화·본문 편집·검토 준비 시 실행한다. 읽기 전용으로 현재 main·PR·브랜치와 이벤트를 대조하고 head는 Git 객체로만 읽는다. 비교 기준이 뒤처진 PR도 최신 main 장부를 적용한다. 조회 실패·빈 diff·비정상 경로·링크 파일·검사 중 변경은 실패다. [Preflight](../.github/workflows/preflight.yml)는 `python -m unittest -v Tools.tests.test_ledger_admission`을 기존 검사에 추가한다. main 변경만으로 모든 열린 PR을 재검사하지 않으므로 병합 직전 최신 main과 head를 다시 확인하고 필요하면 정상 업데이트한다.
+
+**병합 강제 확인** · `GET /repos/sjLim91/lifelens-ue/branches/main`에서 protected와 required_status_checks, `GET /repos/sjLim91/lifelens-ue/rulesets` 및 관리자용 `branches/main/protection`을 확인한다. 12/29 보호 꺼짐·필수 목록과 rulesets 비어 있음·상세 조회 403. Actions 성공은 병합 차단 증거가 아니다. 저장소 관리자가 실제 PR에서 GitHub Actions의 `Ledger admission (trusted base)`가 해당 head 검사로 보고되는지 확인한 뒤 main에 이 검사만 요구하는 활성 규칙을 검토한다. 기존 PR의 누락 검사와 직접 push 영향, 같은 이름의 다른 검사 대체 가능성, 최신 기준과 실패 시 차단을 확인해야 한다. 대상 브랜치에만 결과가 붙으면 head 필수 검사로 지정하지 않는다. 별도 관리자 확인 없이 보호 설정은 바꾸지 않는다.
+
+**12/29 실제 시작 실패** · #1727 병합 후 [#1767 실행 52501525137](https://github.com/sjLim91/lifelens-ue/actions/runs/52501525137)의 Annotations에서 공개 저장소의 [기본 이벤트 차단](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution)을 확인했다. `gh api repos/sjLim91/lifelens-ue/actions/runs/52501525137`의 결론은 `startup_failure`, 같은 경로의 `/jobs`는 0개다. 커밋 check-runs에 이 실패가 없어도 workflow run 결론을 확인한다. `GET /repos/sjLim91/lifelens-ue/actions/policies?has_parents=true`와 `actions/permissions` 모두 403. 저장소 관리자의 Settings → Actions → Policies에서 해당 경로 한정 이벤트 허용 여부를 별도 검토해야 한다. 설정 변경이나 권한 확대는 하지 않았다. 정책 유지 시 별도 승인된 트리거 변경이 필요하다. 실행 가능해진 뒤 문서·신규 정상 등록·누락·검사 코드 변경을 실제 head와 대조하고, 그 후에만 main 필수 검사 가능 여부를 판단한다.
+
+**2027-01-01 재검증** · 위 시작 실패는 12/29 당시 기록이다. 기존 워크플로와 검사기 그대로 [#1785](https://github.com/sjLim91/lifelens-ue/actions/runs/53089035461/job/164396037781) 3파일 E07 댓글 8270917530, [#1771](https://github.com/sjLim91/lifelens-ue/actions/runs/53091281326/job/164403162578) 2파일 E11 댓글 8210060293의 실제 등록 통과를 확인했다. [#1775 후속 실행](https://github.com/sjLim91/lifelens-ue/actions/runs/53090959580/job/164402140125)은 기준·PR 정보·head 재대조에서 실패했다. 실행 복구의 원인은 미확인이다. main 보호와 필수 검사 목록은 여전히 비어 있다. 병합 전 해당 head의 모든 적용 실행과 각 로그의 base를 확인한다.
+
 ## 개발 단위 정밀화 인수 계약
 
 통합 장부의 시스템 소유 색인은 전체 ID를 정확히 한 번 분류해야 한다. 보강 행의 선행 ID는 존재해야 하며 새 행 사이에 순환 의존성을 만들지 않는다. 기존 기능의 후속 인수는 현행 실행점과 검증 범위부터 확인한다. 실제 PR에는 해당 ID, 현재 실행 경로/미지원, 고정 입력·대조·측정·실패 조건, CI/병합/배포 범위와 잔여 한계를 기록한다. 자연 결과/통제 fixture/검증 도구/문서만 변경을 분리한다. 정책 보류와 장기 확장 후보는 활성 완료의 실패나 임의 구현 승인으로 계산하지 않는다.

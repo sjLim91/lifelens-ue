@@ -276,10 +276,49 @@ static void requirePaidRetryAcquisitionTime() {
     std::cout<<"A-03 repeat paid reproduction="<<current.invention.ledger.back().minute
              <<" first learned preserved="<<technique.learnedMinute<<" replay=equal\n";
 }
+// S10: autonomous artifact proposal accounting must not wrap when separate
+// real stacks of one material add up past int max.
+static void requireLargeRawStockSummation() {
+    Character inventor=worker();
+    ArtifactTechnique known;
+    known.design=ArtifactDesign{{{MaterialKind::Flint,ArtifactShape::Edge,
+        ArtifactJoint::Integral,1}}};
+    known.origin=inventor.id;known.source=inventor.id;
+    known.provenance=ArtifactKnowledgeSource::Experiment;
+    known.learnedMinute=0;known.trials=1;known.successes=1;
+    assert(known.reproducible());
+    inventor.civilization.invention.techniques.push_back(known);
+
+    // Positive control: a small ordinary Flint stock proposes the reproducible
+    // cutting design.
+    raw(inventor,MaterialKind::Flint,1);
+    const auto small=proposeArtifact(inventor);
+    assert(small &&small->design.parts.front().material==MaterialKind::Flint
+        &&measureArtifact(small->design).cutting>0.0);
+
+    // Two real, non-mergeable stacks (different quality) whose exact total is
+    // 2,400,000,000 units: above int max yet far above every design cost.
+    Inventory large;
+    large.add({ItemKind::RawMaterial,MaterialKind::Flint,1200000000,0.30,1.0});
+    large.add({ItemKind::RawMaterial,MaterialKind::Flint,1200000000,0.90,1.0});
+    assert(large.stacks().size()==2);
+    std::int64_t wideTotal=0;
+    for(const auto& stack:large.stacks())wideTotal+=stack.quantity;
+    assert(wideTotal==2400000000LL);
+    inventor.civilization.inventory=std::move(large);
+    const auto abundant=proposeArtifact(inventor);
+    assert(abundant &&abundant->design.parts.size()==small->design.parts.size());
+    assert(abundant->design.parts.front().material==MaterialKind::Flint
+        &&abundant->design.parts.front().shape==small->design.parts.front().shape
+        &&abundant->design.parts.front().size==small->design.parts.front().size
+        &&abundant->score==small->score);
+    std::cout<<"PASS S10: overflowing raw material stack totals keep abundant artifact proposals\n";
+}
 int main() {
     requireUsableCarryDiscovery();
     requireWaterUseEvidenceHasLiquidCapacity();
     requirePaidRetryAcquisitionTime();
+    requireLargeRawStockSummation();
     const ArtifactDesign flint{{{MaterialKind::Flint,ArtifactShape::Edge,ArtifactJoint::Integral,1},
         {MaterialKind::Wood,ArtifactShape::Rod,ArtifactJoint::Bound,2},
         {MaterialKind::Fiber,ArtifactShape::Cord,ArtifactJoint::Bound,1}}};

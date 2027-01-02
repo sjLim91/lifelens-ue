@@ -7,6 +7,7 @@
 
 #include "Character.h"
 #include "Genetics.h"
+#include "FounderRandom.h"
 #include "Genealogy.h"
 #include "Household.h"
 #include "Pregnancy.h"
@@ -75,7 +76,8 @@ inline BirthOutcome performBirth(
     std::mt19937_64& rng,
     int currentMinute,
     double geneticVariation=0.08,
-    GenealogyBook* genealogy=nullptr)
+    GenealogyBook* genealogy=nullptr,
+    bool publishedV4=false)
 {
     BirthOutcome outcome;
     if(gestationalParent.id==0 || geneticPartner.id==0 || childId==0 ||
@@ -113,8 +115,11 @@ inline BirthOutcome performBirth(
     child.metabolism=newbornProfile.metabolismMultiplier;
     child.sleepTendency=newbornProfile.sleepTendencyMultiplier;
     child.parentIds={gestationalParent.id,geneticPartner.id};
-    child.genetics=inheritGenetics(
-        gestationalParent.genetics,geneticPartner.genetics,rng,geneticVariation);
+    child.genetics=publishedV4
+        ? inheritGenetics<FounderRandomV4::Normal>(
+            gestationalParent.genetics,geneticPartner.genetics,rng,geneticVariation)
+        : inheritGenetics(
+            gestationalParent.genetics,geneticPartner.genetics,rng,geneticVariation);
     child.civilization.character=childId;
     // A newborn starts without technique knowledge. Capacity develops from
     // inherited learning potential and later upbringing/practice rather than

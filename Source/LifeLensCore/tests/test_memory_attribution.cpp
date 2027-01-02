@@ -111,4 +111,31 @@ int main(){
         assert(sameMemoryRecord(exactRecords[i],facts.entries[i]));
     auto malformed=a;malformed.tags={"fact:not-an-id"};
     assert(memoryAttributionCategoryName(malformed)=="fact:not-an-id");
+
+    // gatheredQuantity is persisted in the snapshot as the confirmed extraction
+    // batch size. Two records that differ only there are distinct records:
+    // complete comparison, the exact-identity fingerprint used by the resident
+    // mind episode dedupe, and the duplicate audit must all keep them apart.
+    MemoryRecord gathered=a;
+    gathered.tags={"action_experience","Civilization:Gather:Wood","success"};
+    gathered.where="resource-node:42";
+    gathered.minute=700;
+    gathered.gatheredQuantity=1;
+    auto largerGather=gathered;
+    largerGather.gatheredQuantity=3;
+    assert(!sameMemoryRecord(gathered,largerGather));
+    assert(!sameMemoryRecord(largerGather,gathered));
+    assert(memoryRecordFingerprint(gathered)!=memoryRecordFingerprint(largerGather));
+    auto otherMinute=gathered;otherMinute.minute=701;
+    assert(memoryRecordFingerprint(gathered)!=memoryRecordFingerprint(otherMinute));
+    MemoryState gatheredMemory;
+    gatheredMemory.add(gathered);
+    gatheredMemory.add(largerGather);
+    const auto gatheredAudit=observeMemoryAttribution(gatheredMemory,1000);
+    assert(gatheredAudit.entries==2);
+    assert(gatheredAudit.exactDuplicates==0);
+    gatheredMemory.add(gathered);
+    const auto gatheredDuplicate=observeMemoryAttribution(gatheredMemory,1000);
+    assert(gatheredDuplicate.entries==3);
+    assert(gatheredDuplicate.exactDuplicates==1);
 }

@@ -68,11 +68,11 @@ bool closeDependentCareKin(
 }
 
 bool hasLivingBiologicalParent(
-    World& world,
+    const World& world,
     const Character& child)
 {
     for(CharacterId parentId:child.parentIds){
-        Character* parent=findContextCharacter(world,parentId);
+        const Character* parent=findObservedCharacter(world,parentId);
         if(parent!=nullptr && parent->alive) return true;
     }
     return false;
@@ -159,6 +159,22 @@ bool Simulation::completeExternalContextAction(
     return completed;
 }
 
+Simulation::CaregiverRole Simulation::existingCaregiverRole(
+    const World& world,const HouseholdBook& households,
+    const GenealogyBook& genealogy,const Character& actor,
+    const Character* child)
+{
+    // The same authorization is read from the live or incoming saved world.
+    if(!actor.alive || child==nullptr || !child->alive) return CaregiverRole::Ineligible;
+    if(isParentOf(actor,*child)) return CaregiverRole::BiologicalParent;
+    if(!lifeStageProfile(actor.lifeStage).canParent) return CaregiverRole::Ineligible;
+    const bool householdCaregiver=sameDependentCareHousehold(households,actor.id,child->id);
+    const bool kinCaregiver=closeDependentCareKin(genealogy,actor.id,child->id);
+    const bool orphanCommunityCaregiver=!hasLivingBiologicalParent(world,*child);
+    const bool fallbackCaregiver=householdCaregiver || kinCaregiver || orphanCommunityCaregiver;
+    return fallbackCaregiver ? CaregiverRole::ExistingFallback : CaregiverRole::Ineligible;
+}
+
 bool Simulation::completeContextAction(
     Character& actor,
     Runtime& runtime,
@@ -179,7 +195,29 @@ bool Simulation::completeContextAction(
             clearNavigation(other);
         other.pendingContext.clear();
     };
+    // A hunt token owns only the approach endpoint actually recorded on it:
+    // never a newer unrelated route, an independent physical plan or a route
+    // with a different arrival radius.
+    const auto clearOwnedHuntApproach=[&]{
+        if(pending.kind!=ContextActionKind::Civilization
+           ||pending.civilization.intent!=CivilizationIntent::Hunt
+           ||!pending.hasSpatialTarget ||!runtime.navigationHasTarget
+           ||!sameGridPos(runtime.navigationTarget,pending.targetPos)
+           ||!runtime.plan.empty() ||runtime.dependentEscort.active()
+           ||runtime.gatherProspect.active() ||runtime.tradeJourney.active)
+            return;
+        // An obstructed diagonal uses radius zero, unlike an ordinary
+        // adjacent hunt. A different radius can belong to another action.
+        const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
+            &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
+        if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
+            clearNavigation(runtime);
+    };
     if(contextActionExpired(pending,world_.minute)){
+        // Native, delegated-tick and explicit completion all retire the same
+        // expired hunt. A moving animal does not own a newer unrelated route:
+        // only the approach endpoint actually recorded on this token counts.
+        clearOwnedHuntApproach();
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
                 world_,pending.civilization.resourceNode);
@@ -190,6 +228,17 @@ bool Simulation::completeContextAction(
         finishCognitiveStep(actor.id,token,CognitiveStepResult::Expired,"action-expired");
         if(pending.kind==ContextActionKind::KnowledgeTeaching
            &&pending.knowledgeTeachingTechnique!=TechniqueId::None)
+            cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Retrieve)
+            // Only the original radius-one storage approach is owned by
+            // the expired retrieval, never another physical plan.
+            cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Gather
+                &&pending.gatherGoal.active())
+            // The original linked goal owns only its radius-one resource
+            // approach, not a separate physical commitment.
             cancelOwnedContext(runtime,1);
         else if(pending.kind==ContextActionKind::Parenting
                 &&pending.parentingAction==ParentingAction::Feed){
@@ -214,8 +263,8 @@ bool Simulation::completeContextAction(
         if(huntTarget.ambiguous){
             finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
                 "ambiguous-hunt-target");
+            clearOwnedHuntApproach();
             pending.clear();
-            clearNavigation(runtime);
             return false;
         }
     }
@@ -1012,31 +1061,9 @@ bool Simulation::completeContextAction(
 
         case ContextActionKind::Parenting: {
             Character* child=findContextCharacter(world_,pending.parentingTarget);
-            const bool biologicalParent =
-                child!=nullptr && isParentOf(actor,*child);
-            const bool eligibleFallbackAdult =
-                child!=nullptr
-                && !biologicalParent
-                && actor.alive
-                && child->alive
-                && lifeStageProfile(actor.lifeStage).canParent;
-            const bool householdCaregiver =
-                eligibleFallbackAdult
-                && sameDependentCareHousehold(
-                    households_,actor.id,child->id);
-            const bool kinCaregiver =
-                eligibleFallbackAdult
-                && closeDependentCareKin(
-                    genealogy_,actor.id,child->id);
-            const bool orphanCommunityCaregiver =
-                eligibleFallbackAdult
-                && !hasLivingBiologicalParent(world_,*child);
-            const bool fallbackCaregiver =
-                householdCaregiver
-                || kinCaregiver
-                || orphanCommunityCaregiver;
-            if(child==nullptr || !child->alive
-               || (!biologicalParent && !fallbackCaregiver)){
+            const auto role=existingCaregiverRole(world_,households_,genealogy_,actor,child);
+            const bool fallbackCaregiver=role==CaregiverRole::ExistingFallback;
+            if(role==CaregiverRole::Ineligible){
                 emitCoreContextOutcome(
                     actor,pending,pending.parentingTarget,
                     CoreContextOutcomeCode::ParentingRejected);
@@ -1072,6 +1099,16 @@ bool Simulation::completeContextAction(
                     pending.clear();
                     return false;
                 }
+            }
+
+            // The resolved contact is real (including an external executor's arrival),
+            // but a directly resting dependent did not participate in a play session.
+            if(pending.parentingAction==ParentingAction::Play
+               && requiresDirectCare(child->lifeStage) && childRuntime->second.dependentRest.active()){
+                runtime.pos=resolvedPosition;
+                emitCoreContextOutcome(actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                completed=true; // Settle the caregiver's attempt, not a success for the child.
+                break;
             }
 
             const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep

@@ -47,7 +47,7 @@ inline bool productionToolTechnique(TechniqueId t) {
 }
 inline int productionOutputStock(const Character& c,TechniqueId t) {
     const auto r=techniqueRecipe(t);
-    return c.civilization.inventory.count(r.outputKind,r.outputMaterial,r.outputMaterial==MaterialKind::Unknown);
+    return techniqueOutputStock(c.civilization.inventory,r);
 }
 inline int productionStepStock(const Character& c,const ResidentProductionStep& s) {
     return s.intent==CivilizationIntent::Gather

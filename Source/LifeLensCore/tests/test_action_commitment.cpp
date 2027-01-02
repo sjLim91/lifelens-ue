@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include "lifelens/Simulation.h"
@@ -56,6 +57,38 @@ void addDesignatedSanitationSite(
     sim.world().primitiveSanitationSites.push_back(site);
 }
 
+// K07: the proximity gate that decides a committed token has physically
+// reached its target. A GridPos coordinate is any valid int, so a runtime
+// position and a recorded target can sit on opposite i32 extremes; an int
+// distance wraps there and would settle the action at the resident's own
+// place. This is a coordinate-boundary contract check, not a claim about how
+// often such a position occurs naturally.
+void inspectActionTargetProximityGate()
+{
+    using Limits=std::numeric_limits<int>;
+    const int low=Limits::min();
+    const int high=Limits::max();
+
+    // A target two billion cells away is never an arrived action.
+    assert(!contextActionNearTarget({0,0},{low,0},1));
+    assert(!contextActionNearTarget({low,0},{0,0},1));
+    assert(!contextActionNearTarget({0,low},{0,0},1));
+    assert(!contextActionNearTarget({low,low},{0,0},1));
+    assert(!contextActionNearTarget({low,0},{high,0},1));
+    assert(!contextActionNearTarget({low,low},{high,high},1));
+    // Even the widest caller-supplied delta cannot span 2^31 cells.
+    assert(!contextActionNearTarget({0,0},{low,0},high));
+
+    // Representable distances keep their exact existing answer.
+    assert(contextActionNearTarget({5,5},{6,5},1));
+    assert(contextActionNearTarget({5,5},{5,5},1));
+    assert(contextActionNearTarget({5,5},{6,6},1));
+    assert(!contextActionNearTarget({5,5},{7,5},1));
+    assert(contextActionNearTarget({5,5},{5,5},0));
+    assert(!contextActionNearTarget({5,5},{6,5},0));
+    assert(contextActionNearTarget({0,0},{high,0},high));
+}
+
 bool waitForMovingPhysical(
     Simulation& sim,
     CharacterId id,
@@ -98,6 +131,8 @@ bool waitForInteractingPhysical(
 
 int main()
 {
+    inspectActionTargetProximityGate();
+
     SimulationRuleset rules=DefaultSimulationRuleset;
     rules.needs.hungerPerMinute=0.0;
     rules.needs.thirstPerMinute=0.0;

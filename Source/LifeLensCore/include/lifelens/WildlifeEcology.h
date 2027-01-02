@@ -824,7 +824,10 @@ inline WildlifeStepResult stepWildlifeDay(
             }else{
                 const double chance=fish?0.68:std::clamp(
                     0.15+0.68*state.habitat.forage01,0.0,0.90);
-                ate=wildlifeRoll(state,animal.id,targetDay,0x464f52414745ULL)<chance;
+                // A legacy saved center remains loadable even on dry ground;
+                // only actual freshwater contact can settle fish feeding.
+                ate=wildlifeRoll(state,animal.id,targetDay,0x464f52414745ULL)<chance
+                    && (!fish || surfaceWaterGroundContainsGrid(land.hydrology,animal.position));
             }
         }
         if(ate){
@@ -876,6 +879,10 @@ inline WildlifeStepResult stepWildlifeDay(
         if(wildlifeRoll(state,parent.id,targetDay,0x4249525448ULL)
             >=wildlifeBirthProbability(s)) continue;
         if(state.nextSerial==std::numeric_limits<std::uint32_t>::max()) continue;
+        // Legacy saves can retain centered fish without a freshwater body.
+        // Admit the actual newborn cell before assigning its persistent ID.
+        if(s==WildlifeSpecies::FreshwaterFish && !surfaceWaterGroundContainsGrid(
+                land.hydrology,surfaceWaterCenterGrid(land.hydrology))) continue;
         const auto newborn=wildlifeCreateAnimal(state,s,false,land);
         if(!newborn.alive)continue;
         state.animals.push_back(newborn);
@@ -1119,9 +1126,13 @@ inline int stepWildlifeHour(
         };
         if(behavior==WildlifeBehavior::Hunt || behavior==WildlifeBehavior::Flee) selectTarget(false);
         const int range=behavior==WildlifeBehavior::Flee?2:1;
-        if(behavior==WildlifeBehavior::Flee && nearest==0){
-            // The sign away from a co-located predator is (0,0), even in
-            // an open field. Resolve only this ambiguity using real threats.
+        if(behavior==WildlifeBehavior::Flee){
+            // Keep a successful straight retreat, even if its second step is
+            // blocked. Only try a safer side step when no progress was made.
+            if(nearest!=0 && wildlifeLandAdvance(land,animal,dx,dy,range)>0){
+                ++moved;
+                continue;
+            }
             std::vector<GridPos> threats;
             for(const auto& other:population.animals){
                 if(other.alive && (other.species==WildlifeSpecies::Wolf

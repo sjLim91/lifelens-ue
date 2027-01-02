@@ -117,4 +117,52 @@ test('late initial full observation is baseline, rather than old-event replay',(
  t2.observe([resident('a',{lifeHistory:[event('Engaged',101,['b']),event('Married',101,['b'])]}),resident('b')],101);
  assert.equal(t2.activeCues.length,1);assert.equal(t2.activeCues[0].type,'Married');
 });
+// The actual observer session confirms deaths separately from its living render list.
+// These bounded transport controls do not invent durable histories; real saved Core
+// death + prior rendered anchors are separately verified in Chromium.
+const compactDeath=(id,minute,more={})=>resident(id,{alive:false,deathMinute:minute,lifeHistory:undefined,...more});
+test('confirmed compact Death uses prior rendered anchor without a dead actor in the living list',()=>{
+ const t=timeline(),living=[resident('b')],receipt=compactDeath('a',101);
+ anchors.set('a',{x:0,y:0,z:0});t.observe([resident('a'),resident('b')],100);
+ t.captureDepartures(living,[receipt]);t.rebase(8,-4);anchors.delete('a');t.observe(living,101);
+ assert.equal(t.activeCues.length,1,'confirmed compact Death must not require full dead resident history');
+ const cue=t.activeCues[0];assert.equal(cue.type,'Death');assert.equal(cue.actorId,'a');assert.equal(cue.minute,101);assert.deepEqual(cue.actor,{x:8,y:0,z:-4});assert.equal(cue.target,undefined);assert.equal(receipt.lifeHistory,undefined);
+ t.captureDepartures(living,[receipt]);t.observe(living,101);assert.equal(t.activeCues.length,1);
+ // A later full history of the same actual death may carry a cause value.
+ const full=resident('a',{alive:false,deathMinute:101,lifeHistory:[{...event('Death',101),value:5}]});
+ t.captureDepartures([...living,full]);t.observe([...living,full],102);assert.equal(t.activeCues.length,1);
+ now=C.durationSeconds+1;t.update();assert.equal(t.activeCues.length,0);
+ t.observe([...living,full],103);assert.equal(t.activeCues.length,0,'late actual history does not resurrect an expired cue');
+ t.reset();t.captureDepartures(living,[receipt]);t.observe(living,101);assert.equal(t.activeCues.length,0,'reset/restore cannot replay prior death');
+ anchors.set('a',{x:0,y:0,z:0});
+});
+test('same-minute distinct compact deaths survive an empty living list and coalesce repeated receipt',()=>{
+ const t=timeline();anchors.set('a',{x:0,y:0,z:0});anchors.set('b',{x:1,y:0,z:0});
+ t.observe([resident('a'),resident('b')],100);const a=compactDeath('a',101),b=compactDeath('b',101);
+ t.captureDepartures([],[a,a,b]);anchors.delete('a');anchors.delete('b');t.observe([],101);
+ assert.deepEqual(t.activeCues.map(c=>[c.actorId,c.type,c.minute,c.actor]).sort((x,y)=>x[0].localeCompare(y[0])),[['a','Death',101,{x:0,y:0,z:0}],['b','Death',101,{x:1,y:0,z:0}]]);
+ t.observe([],102);assert.equal(t.activeCues.length,2);anchors.set('a',{x:0,y:0,z:0});anchors.set('b',{x:1,y:0,z:0});
+});
+test('compact Death refuses future, expired, invalid, contradictory, absent-anchor and initial replay',()=>{
+ for(const [receipt,minute,mode] of [
+  [compactDeath('a',102),101,'future'],[compactDeath('a',101),101+C.replayWindowMinutes+1,'expired'],[compactDeath('a',-1),101,'invalid'],[compactDeath('a',101,{alive:true}),101,'alive'],[compactDeath('a',101),101,'contradictory'],[compactDeath('a',101),101,'unknown-anchor'],[compactDeath('a',101),101,'initial'],[compactDeath('a',101),101,'invalid-observe'],
+ ]){
+  anchors.set('a',{x:0,y:0,z:0});const t=timeline();if(mode!=='initial')t.observe([resident('a'),resident('b')],100);
+  if(mode==='unknown-anchor')anchors.delete('a');
+  const live=mode==='contradictory'?[resident('a'),resident('b')]:[resident('b')];
+  t.captureDepartures(live,[receipt]);anchors.delete('a');
+  if(mode==='invalid-observe'){t.observe(live,NaN);t.observe(live,101)}else t.observe(live,minute);
+  assert.equal(t.activeCues.length,0,mode);t.observe(live,Math.max(minute,102));assert.equal(t.activeCues.length,0,mode+' does not later cue');
+ }
+ anchors.set('a',{x:0,y:0,z:0});
+});
+test('existing 3D event layer transports exact compact Death to its real visual geometry',()=>{
+ const l=new ResidentLifeEventLayer(resolve),camera=new THREE.PerspectiveCamera();camera.position.set(5,8,10);
+ anchors.set('a',{x:0,y:0,z:0});l.observe([resident('a'),resident('b')],100);
+ const receipt=compactDeath('a',101);l.captureDepartures([resident('b')],[receipt]);anchors.delete('a');l.observe([resident('b')],101);
+ l.update(camera,.2);assert.equal(l.presentation.activeCues.filter(c=>c.type==='Death'&&c.actorId==='a').length,1);
+ assert(l.group.children[0].visible&&l.group.children[0].geometry.drawRange.count>0);
+ l.clearActive();l.update(camera,.2);assert.equal(l.group.children[0].geometry.drawRange.count,0);
+ l.dispose();anchors.set('a',{x:0,y:0,z:0});
+});
 console.log(`Resident lifecycle: ${passed} tests passed`);

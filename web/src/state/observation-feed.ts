@@ -304,7 +304,7 @@ function familyEvents(
       ...residentFocus(resident),
       summary: `${residentDisplayName(resident.name)}의 관계가 새로운 단계로 들어감`,
       detail: after.partnerName
-        ? `파트너: ${after.partnerName}`
+        ? `파트너: ${formatResidentName(after.partnerName)}`
         : '새 파트너 관계',
       importance: 'high',
     });
@@ -320,7 +320,7 @@ function familyEvents(
       ...residentFocus(resident),
       summary: `${residentDisplayName(resident.name)}의 가족에 임신 변화가 생김`,
       detail: after.pregnancyPartnerName
-        ? `함께하는 사람: ${after.pregnancyPartnerName}`
+        ? `함께하는 사람: ${formatResidentName(after.pregnancyPartnerName)}`
         : undefined,
       importance: 'high',
     });

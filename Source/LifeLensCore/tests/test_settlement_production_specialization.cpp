@@ -1,4 +1,6 @@
+#include <cmath>
 #include <iostream>
+#include <limits>
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/SettlementProduction.h"
@@ -229,6 +231,59 @@ int main()
         applySettlementProductionSpecializationUtility(
             farm,smelt);
     CHECK(farmBoosted.utility>farmSmelt.utility);
+
+    // Valid saved resource nodes and storage stacks may each carry INT_MAX
+    // units (snapshot validation only requires non-negative quantities with
+    // maxQuantity>=quantity). The settlement's unit sums must saturate instead
+    // of wrapping negative and erasing its resource, reserve and ore signals.
+    auto fillCeilingWorld=[](World& target,int quantity){
+        target.characters.clear();
+        target.facilities.clear();
+        target.storageSites.clear();
+        target.resourceNodes.clear();
+        target.characters.push_back(resident(1,"Alone"));
+        StorageSite store;
+        store.id=1;
+        store.pos={0,0};
+        store.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::PlantFood,quantity,0.9,1.0});
+        store.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,quantity,0.9,1.0});
+        target.storageSites.push_back(store);
+        resource(target,100,MaterialKind::PlantFood,quantity,{3,0});
+        resource(target,101,MaterialKind::PlantFood,quantity,{4,0});
+        resource(target,200,MaterialKind::CopperOre,quantity,{5,0});
+        resource(target,201,MaterialKind::TinOre,quantity,{6,0});
+    };
+    World ceilingWorld(606502);
+    World boundedWorld(606502);
+    fillCeilingWorld(
+        ceilingWorld,std::numeric_limits<int>::max());
+    fillCeilingWorld(boundedWorld,1000);
+
+    CHECK(settlementNaturalResourceUnits(
+        ceilingWorld,{0,0},MaterialKind::PlantFood)==
+        std::numeric_limits<int>::max());
+    CHECK(settlementStoredUnitsNear(ceilingWorld,{0,0})==
+        std::numeric_limits<int>::max());
+
+    const SettlementPopulation ceilingPopulation{{1,{0,0}}};
+    const SettlementPopulation boundedPopulation{{1,{0,0}}};
+    const SettlementProductionNetworkObservation ceilingProduction=
+        observeSettlementProductionNetwork(
+            ceilingWorld,ceilingPopulation);
+    const SettlementProductionNetworkObservation boundedProduction=
+        observeSettlementProductionNetwork(
+            boundedWorld,boundedPopulation);
+    CHECK(ceilingProduction.settlements.size()==1);
+    CHECK(boundedProduction.settlements.size()==1);
+    const SettlementProductionProfile& ceilingProfile=
+        ceilingProduction.settlements.front();
+    const SettlementProductionProfile& boundedProfile=
+        boundedProduction.settlements.front();
+    CHECK(std::abs(ceilingProfile.food01-boundedProfile.food01)<1e-12);
+    CHECK(std::abs(ceilingProfile.metallurgy01-boundedProfile.metallurgy01)<1e-12);
+    CHECK(std::abs(ceilingProfile.logistics01-boundedProfile.logistics01)<1e-12);
 
     std::cout
         << "C6-F settlement resource and production specialization passed\n";

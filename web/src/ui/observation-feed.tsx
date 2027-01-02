@@ -53,12 +53,16 @@ function ObservationEventButton({
     );
   }
 
+  // The accessible name keeps the visible kind, time, summary and detail
+  // (aria-label replaces descendant text); compact rows render no detail.
+  const accessibleName = `${kindLabel(event.kind)} ${formatDay(event.minute)} ${event.summary}`
+    + `${!compact && event.detail ? ` ${event.detail}` : ''} 사건 현장 보기`;
   return (
     <button
       type="button"
       className={`observation-event observation-event-button ${compact ? 'compact' : ''}`}
       onClick={() => onFocus(event)}
-      aria-label={`${event.summary} 사건 현장 보기`}
+      aria-label={accessibleName}
     >
       {content}
     </button>

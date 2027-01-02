@@ -7,6 +7,7 @@
 #include <vector>
 #include "lifelens/ResidentMind.h"
 #include "lifelens/ResidentCivilizationOutcomeLearning.h"
+#include "lifelens/ResidentContextOutcomeLearning.h"
 #include "lifelens/ResidentSensedResourceAgency.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
@@ -121,6 +122,73 @@ static void verifyPaidCompositionRecall()
     assert(residentOptionalCuriosityMultiplier(unrelated,unpaidMinute+1)<1.0);
 }
 
+static void verifyLocalExchangeOutcomeEvidence()
+{
+    // Immediate local barter is a Core-executed exchange without a pending
+    // context token. Its registered exchange fact is the only provenance,
+    // and both physically present residents genuinely experienced it. The
+    // mind must treat that exact Core record as a verified personal action
+    // outcome instead of discarding it as an unverified lookalike.
+    World world(77);
+    world.minute=600;
+    Character actor;actor.id=1;actor.civilization.character=1;
+    actor.personality.curiosity=0.5;actor.personality.riskTolerance=0.5;
+    Character partner;partner.id=2;partner.civilization.character=2;
+    world.characters={actor,partner};
+    Character& trader=world.characters[0];
+    rememberVerifiedLocalExchangeExperience(trader,partner.id,world.minute,77);
+    assert(trader.memory.entries.size()==1);
+    const MemoryRecord localExchange=trader.memory.entries.front();
+    assert(localExchange.where=="core-local-exchange-fact:77");
+    assert(localExchange.who==partner.id
+           &&localExchange.source==MemorySource::DirectWitness
+           &&localExchange.witnessed);
+
+    const auto mind=observeResidentMind(trader,world.minute);
+    assert(mind.eligibleEpisodes==1 &&mind.summaries.size()==1);
+    assert(mind.summaries.front().domain=="person");
+    assert(mind.summaries.front().successes==1
+           &&mind.summaries.front().failures==0);
+    assert(mind.summaries.front().stance>0.0);
+    assert(mind.habit>0.0
+           &&mind.curiosity>actor.personality.curiosity
+           &&mind.riskTolerance>actor.personality.riskTolerance
+           &&mind.trust>0.5);
+    assert(residentOptionalCuriosityMultiplier(trader,world.minute)>1.0);
+
+    // A fabricated or mislabeled lookalike is not Core exchange evidence.
+    const auto forgedMind=[&](const MemoryRecord& memory){
+        Character forged;forged.id=1;forged.civilization.character=1;
+        forged.personality=actor.personality;
+        forged.memory.add(memory);
+        return observeResidentMind(forged,world.minute);
+    };
+    MemoryRecord wrongText=localExchange;
+    wrongText.what="물품 교환 완료";
+    assert(forgedMind(wrongText).habit==0.0);
+    MemoryRecord zeroFact=localExchange;
+    zeroFact.where="core-local-exchange-fact:0";
+    assert(forgedMind(zeroFact).habit==0.0);
+    MemoryRecord tokenText=localExchange;
+    tokenText.where="core-context-token:77";
+    assert(forgedMind(tokenText).habit==0.0);
+    MemoryRecord failureTag=localExchange;
+    failureTag.tags[2]="failure";
+    assert(forgedMind(failureTag).habit==0.0);
+
+    // The original pending-token CoreContext trade outcome still counts.
+    Character pending;pending.id=1;pending.civilization.character=1;
+    pending.personality.curiosity=0.5;pending.personality.riskTolerance=0.5;
+    rememberCoreContextExperience(pending,{
+        pending.id,partner.id,77,world.minute,
+        ContextActionKind::Trade,CoreContextOutcomeCode::TradeExchanged
+    });
+    assert(pending.memory.entries.size()==1);
+    assert(pending.memory.entries.front().where=="core-context-token:77");
+    assert(observeResidentMind(pending,world.minute).habit>0.0);
+    assert(residentOptionalCuriosityMultiplier(pending,world.minute)>1.0);
+}
+
 int main(int argc,char** argv)
 {
     if(argc>1){
@@ -167,6 +235,7 @@ int main(int argc,char** argv)
         return 0;
     }
     verifyPaidCompositionRecall();
+    verifyLocalExchangeOutcomeEvidence();
     World world(77);
     world.minute=480;
     Character actor;actor.id=1;actor.civilization.character=1;

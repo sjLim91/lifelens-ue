@@ -1,10 +1,23 @@
 import type { Resident, WorldObjectsPayload } from '../runtime/core-types';
 import { reservedConsumptionStage } from '../render/field-resident-actions';
-import { residentActionCue } from '../render/resident-action-context';
+import { residentActionCue, settledResidentCraftReceipt } from '../render/resident-action-context';
+import type { SettledResidentCraftReceipt } from '../render/resident-action-context';
 import { hasSettledPortableRepair } from '../render/resident-portable-repair';
 import { formatActivity } from './observer-format';
-import { formatMaterial } from '../localization/korean';
+import { KOREAN_ITEM_LABELS, formatItem, formatMaterial } from '../localization/korean';
 import { isGatheringPlantFood, settledResidentGatherReceipt } from './resident-experiences';
+
+// Only the receipt's own Core-settled item and count are named. Anything else
+// (raw material output, an unregistered item, a missing count) is a completion
+// without an invented quantity.
+function settledCraftReceiptText(receipt: SettledResidentCraftReceipt): string {
+  const { item, quantity } = receipt;
+  if (item !== 'RawMaterial' && Object.prototype.hasOwnProperty.call(KOREAN_ITEM_LABELS, item)
+    && Number.isSafeInteger(quantity) && quantity > 0) {
+    return `${formatItem(item)} ${quantity}개 제작 완료`;
+  }
+  return '제작 완료';
+}
 
 export function residentStatusText(
   resident: Resident,
@@ -45,6 +58,8 @@ export function residentStatusText(
   // settlement. Both describe the same paid, tokenless repair presentation.
   if (directive && (resident.activityLabel === 'Idle' || resident.activityLabel === 'Craft')
     && hasSettledPortableRepair(resident, directive)) return '수리 작업 종료';
+  const craftReceipt = settledResidentCraftReceipt(resident);
+  if (craftReceipt) return settledCraftReceiptText(craftReceipt);
   return formatActivity(resident.activityLabel);
 }
 

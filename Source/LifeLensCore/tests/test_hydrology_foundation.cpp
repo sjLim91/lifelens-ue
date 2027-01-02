@@ -1,6 +1,8 @@
 #include "lifelens/Hydrology.h"
 
 #include <cassert>
+#include <cstdint>
+#include <limits>
 #include <map>
 #include <utility>
 
@@ -183,6 +185,36 @@ int main()
     invalidOcean.surfaceWaterId = 1;
     invalidOcean.salinity = WaterSalinity::Fresh;
     assert(!validHydrologyFacts(invalidOcean));
+
+    // E04: valid chunk coordinates include the i32 limits. Cardinal neighbour
+    // checks and neighbour steps must widen to 64 bits or saturate instead of
+    // overflowing int and wrapping to the opposite coordinate limit.
+    const int minInt = std::numeric_limits<int>::min();
+    const int maxInt = std::numeric_limits<int>::max();
+    assert(!isCardinalNeighbour({maxInt,0},{minInt,0}));
+    assert(!isCardinalNeighbour({minInt,0},{maxInt,0}));
+    assert(!isCardinalNeighbour({0,maxInt},{0,minInt}));
+    assert(isCardinalNeighbour({maxInt,0},{maxInt-1,0}));
+    assert(isCardinalNeighbour({minInt,0},{minInt+1,0}));
+
+    const HydrologyFacts extremeLegacy =
+        deriveHydrologyFacts(legacyV1, {maxInt,0});
+    assert(extremeLegacy.coord.x == maxInt && extremeLegacy.coord.y == 0);
+    assert(validHydrologyFacts(extremeLegacy));
+    if(extremeLegacy.hasDownstream){
+        const long long dx =
+            static_cast<long long>(extremeLegacy.downstream.x) - maxInt;
+        const long long dy =
+            static_cast<long long>(extremeLegacy.downstream.y);
+        assert((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) == 1);
+    }
+    if(extremeLegacy.hasMarineNeighbour){
+        const long long dx =
+            static_cast<long long>(extremeLegacy.marineNeighbour.x) - maxInt;
+        const long long dy =
+            static_cast<long long>(extremeLegacy.marineNeighbour.y);
+        assert((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) == 1);
+    }
 
     return 0;
 }

@@ -476,7 +476,7 @@ function MobileObserverModal({
   if (!view) return null;
 
   const createWorld = (): void => {
-    if (!window.confirm('현재 세계를 종료하고 새 월드를 생성할까요?')) return;
+    if (controlsDisabled || !window.confirm('현재 세계를 종료하고 새 월드를 생성할까요?')) return;
     setSeedError(false);
     observerActions.createWorld('');
     onClose();
@@ -488,7 +488,7 @@ function MobileObserverModal({
       setSeedError(true);
       return;
     }
-    if (!window.confirm(`현재 세계를 종료하고 시드 #${trimmed}로 다시 시작할까요?`)) {
+    if (controlsDisabled || !window.confirm(`현재 세계를 종료하고 시드 #${trimmed}로 다시 시작할까요?`)) {
       return;
     }
 

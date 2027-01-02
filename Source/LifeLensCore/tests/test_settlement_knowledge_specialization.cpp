@@ -1,4 +1,6 @@
 #include <iostream>
+#include <limits>
+#include <vector>
 
 #include "lifelens/SettlementKnowledge.h"
 
@@ -177,6 +179,59 @@ int main()
     CHECK(camp.localProximity);
     CHECK(camp.teacherSettlement==0);
     CHECK(camp.learnerSettlement==0);
+
+    // A restored individual technique record may hold any validated non-negative
+    // successful-use count. Summing two such residents must not wrap negative
+    // and erase the settlement's practised-use strength.
+    {
+        World overflowWorld(606402);
+        overflowWorld.characters.clear();
+        overflowWorld.facilities.clear();
+        overflowWorld.storageSites.clear();
+
+        Character masterA=resident(1,"MasterA");
+        Character masterB=resident(2,"MasterB");
+        masterA.civilization.knowledge.learn(
+            TechniqueId::Cultivation,KnowledgeLevel::Mastered,0.99);
+        masterB.civilization.knowledge.learn(
+            TechniqueId::Cultivation,KnowledgeLevel::Mastered,0.99);
+        const auto setUses=[](Character& who,int uses){
+            auto& records=const_cast<std::vector<TechniqueKnowledge>&>(
+                who.civilization.knowledge.all());
+            for(auto& record:records){
+                if(record.technique==TechniqueId::Cultivation){
+                    record.successfulUses=uses;
+                }
+            }
+        };
+        setUses(masterA,std::numeric_limits<int>::max());
+        setUses(masterB,12);
+        overflowWorld.characters={masterA,masterB};
+
+        StorageSite camp;
+        camp.id=1;
+        camp.pos={0,0};
+        overflowWorld.storageSites.push_back(camp);
+        SettlementPopulation campPopulation{{1,{0,0}},{2,{1,0}}};
+
+        const SettlementKnowledgeNetworkObservation overflowKnowledge=
+            observeSettlementKnowledgeNetwork(
+                overflowWorld,campPopulation);
+        CHECK(overflowKnowledge.settlements.size()==1);
+        const SettlementKnowledgeProfile& campProfile=
+            overflowKnowledge.settlements.front();
+        const SettlementTechniqueProfile* campCultivation=nullptr;
+        for(const SettlementTechniqueProfile& technique:
+            campProfile.technologies){
+            if(technique.technique==TechniqueId::Cultivation){
+                campCultivation=&technique;
+            }
+        }
+        CHECK(campCultivation!=nullptr);
+        CHECK(campCultivation->successfulUses==std::numeric_limits<int>::max());
+        CHECK(campCultivation->strength01>0.90);
+        CHECK(campProfile.specialized);
+    }
 
     std::cout
         << "C6-E regional knowledge specialization and teaching locality passed\n";
