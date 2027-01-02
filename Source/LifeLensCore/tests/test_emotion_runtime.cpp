@@ -76,5 +76,41 @@ int main()
     assert(restored.world().characters.front().emotion.anxiety==
            simulation.world().characters.front().emotion.anxiety);
 
+    // Snapshot restore enforces finiteness, not trait range, so a restored
+    // resident can carry a finite out-of-range impulsiveness value. A single
+    // runaway temperament must not invert the emotional sign of a real failure
+    // outcome: failure always adds anger and anxiety and never adds relief.
+    Character outlier;
+    outlier.personality.impulsiveness=-2.0;
+    outlier.emotion.anger=0.40;
+    outlier.emotion.anxiety=0.10;
+    outlier.emotion.relief=0.10;
+    outlier.emotion.refreshSummary();
+    const double outlierAngerBefore=outlier.emotion.anger;
+    const double outlierAnxietyBefore=outlier.emotion.anxiety;
+    const double outlierReliefBefore=outlier.emotion.relief;
+    applyActionFailureEmotion(outlier,1);
+    assert(outlier.emotion.anger>outlierAngerBefore);
+    assert(outlier.emotion.anxiety>outlierAnxietyBefore);
+    assert(outlier.emotion.relief<outlierReliefBefore);
+
+    Simulation outlierSource(992);
+    outlierSource.setupDemo();
+    Character& outlierResident=outlierSource.world().characters.front();
+    outlierResident.personality.impulsiveness=-2.0;
+    outlierResident.emotion.anger=0.40;
+    outlierResident.emotion.anxiety=0.10;
+    outlierResident.emotion.relief=0.10;
+    outlierResident.emotion.refreshSummary();
+    const SimulationStateSnapshot outlierSnapshot=outlierSource.captureSnapshot();
+    Simulation outlierRestored(3);
+    assert(outlierRestored.restoreSnapshot(outlierSnapshot));
+    Character& restoredOutlier=outlierRestored.world().characters.front();
+    const double restoredOutlierAnger=restoredOutlier.emotion.anger;
+    const double restoredOutlierRelief=restoredOutlier.emotion.relief;
+    applyActionFailureEmotion(restoredOutlier,1);
+    assert(restoredOutlier.emotion.anger>restoredOutlierAnger);
+    assert(restoredOutlier.emotion.relief<restoredOutlierRelief);
+
     return 0;
 }

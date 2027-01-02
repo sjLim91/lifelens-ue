@@ -74,7 +74,8 @@ inline void applyActionFailureEmotion(Character& character,int consecutiveFailur
     delta.anxiety=0.020+0.050*repetition;
     delta.sadness=0.010*repetition;
     delta.relief=-0.025*repetition;
-    character.emotion.apply(delta,0.70+0.60*character.personality.impulsiveness);
+    const double impulsiveness=EmotionState::clamp01(character.personality.impulsiveness);
+    character.emotion.apply(delta,0.70+0.60*impulsiveness);
 }
 
 inline void applyCivilizationOutcomeEmotion(Character& character,bool success,bool discovery=false)
