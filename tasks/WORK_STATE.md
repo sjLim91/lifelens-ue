@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 15:35 KST — 최종 제품 본선/공개 검사 정상 종료
+
+- 제품 main b3a8cc3c [Core regression/결정론 및 365일](https://github.com/sjLim91/lifelens-ue/actions/runs/53258376221/job/164933532694) SUCCESS, Web53258376141/WASM53258376170/Preflight53258376214/Source53258376099/Runtime53258376128 SUCCESS. Pages89e48d09 [Preview](https://github.com/sjLim91/lifelens-ue/actions/runs/53258624104)·[실제 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53258716927/job/164932554093) PASS. 최신 문서 main f030ff80 Preflight/Source SUCCESS, #2045 인수 잔여표 동기화 됨. [최종 체크포인트](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8300965181).
+- 전체 공식 인수 선언1/127(K04), 제품 이력408/408, 89/127 연결. 일반 기존 대기열0; 기존 보류/검토 전용17 유지. 새 Pickle 후보가 들어오면 정확 범위/공식 검증/인수 가능성 순차 판단. 승인된 제품 개발은 Pickle만, Dot은 검토·검증·통합·배포·장부. K02/K03/K10의 실제 잔여와 기존 evidence 재사용은 각 행. 30분 통합 워치독 활성.
+
 ## 2027-01-02 15:30 KST — 전체 인수 재심사 후속
 
 - K04 공식 전체 인수 #2044 main e0d6cbb6, [Preflight accepted=1](https://github.com/sjLim91/lifelens-ue/actions/runs/53259712068/job/164935686456), [근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8300729453). #2043 충돌 기존 D14 등록 main cd2494ba, #1656 freshness HOLD 유지. 408 제품 변경·89/127 연결·전체 인수1/127, 기존 K01과 M 이력 별개.
