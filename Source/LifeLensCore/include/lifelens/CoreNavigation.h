@@ -35,10 +35,19 @@ inline bool sameGridPos(GridPos a, GridPos b)
     return a.x == b.x && a.y == b.y;
 }
 
+inline std::int64_t coreGridAxisDistance(int a, int b)
+{
+    const std::int64_t delta = static_cast<std::int64_t>(a) - b;
+    return delta < 0 ? -delta : delta;
+}
+
 inline bool gridWithinRadius(GridPos a, GridPos b, int radius)
 {
     const int r = std::max(0, radius);
-    return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)) <= r;
+    // Extreme valid coordinates overflow int subtraction and abs(INT_MIN).
+    return std::max(
+        coreGridAxisDistance(a.x, b.x),
+        coreGridAxisDistance(a.y, b.y)) <= r;
 }
 
 inline std::uint64_t gridRouteKey(GridPos p)
@@ -118,18 +127,19 @@ inline bool chooseTargetwardCoreGroundStep(
     std::vector<GridPos> candidates;
     candidates.reserve(2);
 
-    const int xDistance=target.x-current.x;
-    const int yDistance=target.y-current.y;
-    if(std::abs(xDistance)>radius){
+    // Direction must survive a target and current on opposite i32 extremes.
+    const std::int64_t xDistance=coreGridAxisDistance(target.x,current.x);
+    const std::int64_t yDistance=coreGridAxisDistance(target.y,current.y);
+    if(xDistance>radius){
         candidates.push_back({
-            current.x+(xDistance>0 ? 1 : -1),
+            current.x+(target.x>current.x ? 1 : -1),
             current.y
         });
     }
-    if(std::abs(yDistance)>radius){
+    if(yDistance>radius){
         candidates.push_back({
             current.x,
-            current.y+(yDistance>0 ? 1 : -1)
+            current.y+(target.y>current.y ? 1 : -1)
         });
     }
 
@@ -315,20 +325,36 @@ inline bool buildCoreGroundRoute(
             directDistance
                 / CoreNavigationContract::SearchMarginDistanceDivisor
                 + CoreNavigationContract::SearchMarginBaseCells));
-    const int minX = std::min(start.x, target.x) - margin;
-    const int maxX = std::max(start.x, target.x) + margin;
-    const int minY = std::min(start.y, target.y) - margin;
-    const int maxY = std::max(start.y, target.y) + margin;
+    // Search bounds stay representable when a valid coordinate sits at an i32
+    // extreme; the margin addition/subtraction itself would overflow int.
+    const auto clampToGrid=[](std::int64_t value){
+        return static_cast<int>(std::max<std::int64_t>(
+            std::numeric_limits<int>::min(),
+            std::min<std::int64_t>(std::numeric_limits<int>::max(), value)));
+    };
+    const int minX = clampToGrid(
+        static_cast<std::int64_t>(std::min(start.x, target.x)) - margin);
+    const int maxX = clampToGrid(
+        static_cast<std::int64_t>(std::max(start.x, target.x)) + margin);
+    const int minY = clampToGrid(
+        static_cast<std::int64_t>(std::min(start.y, target.y)) - margin);
+    const int maxY = clampToGrid(
+        static_cast<std::int64_t>(std::max(start.y, target.y)) + margin);
 
-    const int spanX = std::max(1, maxX - minX + 1);
-    const int spanY = std::max(1, maxY - minY + 1);
+    const std::int64_t spanX = std::max<std::int64_t>(
+        1, static_cast<std::int64_t>(maxX) - minX + 1);
+    const std::int64_t spanY = std::max<std::int64_t>(
+        1, static_cast<std::int64_t>(maxY) - minY + 1);
+    const long long boundedSpanX = std::min<long long>(
+        spanX, CoreNavigationContract::MaximumExpandedNodes);
+    const long long boundedSpanY = std::min<long long>(
+        spanY, CoreNavigationContract::MaximumExpandedNodes);
     const std::size_t maxExpanded = static_cast<std::size_t>(
         std::min(
             CoreNavigationContract::MaximumExpandedNodes,
             std::max(
                 CoreNavigationContract::MinimumExpandedNodes,
-                static_cast<long long>(spanX)
-                    * static_cast<long long>(spanY))));
+                boundedSpanX * boundedSpanY)));
 
     std::priority_queue<
         CoreGroundRouteNode,
@@ -388,15 +414,19 @@ inline bool buildCoreGroundRoute(
         const double currentElevation=bestIt->second.elevation;
 
         for(const GridPos delta : neighbours){
-            const GridPos next{
-                current.pos.x + delta.x,
-                current.pos.y + delta.y
-            };
+            const std::int64_t nextX =
+                static_cast<std::int64_t>(current.pos.x) + delta.x;
+            const std::int64_t nextY =
+                static_cast<std::int64_t>(current.pos.y) + delta.y;
 
-            if(next.x < minX || next.x > maxX
-               || next.y < minY || next.y > maxY){
+            if(nextX < minX || nextX > maxX
+               || nextY < minY || nextY > maxY){
                 continue;
             }
+            const GridPos next{
+                static_cast<int>(nextX),
+                static_cast<int>(nextY)
+            };
             if(!traversable(next)) continue;
 
             const std::uint64_t nextKey = gridRouteKey(next);
@@ -414,8 +444,10 @@ inline bool buildCoreGroundRoute(
             visit->second.score=tentative;
             visit->second.parent=currentKey;
 
-            const int dx = std::max(0, std::abs(next.x - target.x) - radius);
-            const int dy = std::max(0, std::abs(next.y - target.y) - radius);
+            const std::int64_t dx = std::max<std::int64_t>(
+                0, coreGridAxisDistance(next.x, target.x) - radius);
+            const std::int64_t dy = std::max<std::int64_t>(
+                0, coreGridAxisDistance(next.y, target.y) - radius);
             const double heuristic = static_cast<double>(dx + dy);
 
             open.push({

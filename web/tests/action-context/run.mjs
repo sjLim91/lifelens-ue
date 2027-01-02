@@ -1280,3 +1280,62 @@ testCase('Feed labels show an attempt, not a food, water or nursing result', () 
   assert.equal(residentActionCue(actor({ active: false, contextActionToken: '0' }), residents), null);
   assert.equal(residentActionCue(actor({ phase: 'Idle', contextActionToken: '0' }), residents), null);
 });
+
+testCase('settled technique craft receipts do not read as ongoing fabrication', () => {
+  // Exact post-execution receipt from Core's civilizationActive read model
+  // (Simulation.cpp) for a technique recipe (Civilization.h reproduceTechnique).
+  const digging = { active: true, kind: 'Civilization', phase: 'Interacting',
+    civilizationIntent: 'Craft', civilizationTechnique: 'DiggingStick',
+    civilizationItem: 'DiggingStick', civilizationMaterial: 'Wood', civilizationQuantity: 1,
+    civilizationStorage: '0', civilizationResourceNode: '0',
+    contextActionToken: '0', durationTicks: 0, issuedMinute: 1918,
+    hasTargetGrid: false, targetGridX: 0, targetGridY: 0, sanitationSiteId: '0' };
+  const actor = (presentation, extra = {}) => resident({ id: '4', alive: true, hasPosition: true,
+    gridX: 1, gridY: 2, activityLabel: 'Craft', presentation, ...extra });
+  const cue = (presentation, visuallyMoving = false, extra = {}) =>
+    residentActionCue(actor(presentation, extra), [], visuallyMoving);
+  assert.equal(cue(digging), null);
+  assert.equal(cue(digging, true), null);
+  assert.equal(residentStatusText(actor(digging), []), '굴착 막대 1개 제작 완료');
+  assert.doesNotMatch(residentStatusText(actor(digging), []), /진행 중|이동 중/u);
+
+  // A settled facility craft carries a technique without a produced item.
+  const fuel = { ...digging, civilizationTechnique: 'FireMaking', civilizationItem: 'RawMaterial',
+    civilizationMaterial: 'Wood', civilizationQuantity: 2, facilityAction: 'Fuel',
+    facilityId: '11', facilityKind: 'FirePit', hasTargetGrid: true, targetGridX: 10, targetGridY: 20 };
+  assert.equal(cue(fuel), null);
+  assert.equal(residentStatusText(actor(fuel), []), '제작 완료');
+  const work = { ...digging, civilizationTechnique: 'Cultivation', civilizationItem: 'RawMaterial',
+    civilizationMaterial: 'Unknown', civilizationQuantity: 0, facilityAction: 'Work',
+    facilityId: '8', facilityKind: 'CultivatedPlot', hasTargetGrid: true, targetGridX: -577, targetGridY: -1023 };
+  assert.equal(cue(work), null);
+  assert.equal(residentStatusText(actor(work), []), '제작 완료');
+  // A zero count is never turned into a produced quantity.
+  const emptyCount = { ...digging, civilizationQuantity: 0 };
+  assert.equal(cue(emptyCount), null);
+  assert.equal(residentStatusText(actor(emptyCount), []), '제작 완료');
+  const bronze = { ...digging, civilizationTechnique: 'BronzeAlloying', civilizationItem: 'RawMaterial',
+    civilizationMaterial: 'Bronze', civilizationQuantity: 3 };
+  assert.equal(cue(bronze), null);
+  assert.equal(residentStatusText(actor(bronze), []), '제작 완료');
+
+  // A receipt needs the Core-issued minute; shapes without one keep their
+  // existing pending treatment.
+  for (const issuedMinute of [-1, NaN, 1.5, undefined]) {
+    assert.equal(cue({ ...digging, issuedMinute })?.text, '제작 · 나무 · 진행 중');
+    assert.equal(residentStatusText(actor({ ...digging, issuedMinute }), []), '제작 · 나무 · 진행 중');
+  }
+  // Technique-less and pending shapes are not settled receipts.
+  for (const civilizationTechnique of ['None', 'Unknown', '', undefined]) {
+    assert.equal(cue({ ...digging, civilizationTechnique })?.text, '제작 · 나무 · 진행 중');
+  }
+  assert.equal(cue({ ...digging, contextActionToken: '57', durationTicks: 4 })?.text, '제작 · 나무 · 진행 중');
+  assert.equal(cue({ ...digging, contextActionToken: '57', durationTicks: 4, phase: 'Moving' })?.text,
+    '제작 · 나무 · 이동 중');
+  assert.equal(cue({ ...digging, durationTicks: 4 })?.text, '제작 · 나무 · 진행 중');
+  assert.equal(cue(digging, false, { alive: false })?.text, '제작 · 나무 · 진행 중');
+  assert.equal(residentStatusText(actor(digging, { alive: false }), []), '제작 · 나무 · 진행 중');
+  const resting = actor({ ...digging, active: false, phase: 'Idle' }, { activityLabel: 'Idle' });
+  assert.equal(residentActionCue(resting, []), null);
+  assert.equal(residentStatusText(resting, []), '대기');
+});

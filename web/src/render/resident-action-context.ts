@@ -172,6 +172,36 @@ function pendingArtifactExperimentLabel(directive: ResidentPresentationDirective
   }
 }
 
+export interface SettledResidentCraftReceipt {
+  minute: number;
+  item: string;
+  quantity: number;
+}
+
+/**
+ * Core keeps a post-execution Craft receipt in its civilization read model:
+ * token '0', zero duration and the minute it was issued (Simulation.cpp
+ * civilizationActive). Technique recipes (e.g. DiggingStick) carry no facility
+ * target, so they are settled work rather than an ongoing fabrication command.
+ * Technique-less shapes keep their own repair, delivery and failure handling.
+ */
+export function settledResidentCraftReceipt(resident: Resident): SettledResidentCraftReceipt | undefined {
+  const action = resident.presentation;
+  if (resident.alive !== true || action?.active !== true
+    || action.kind !== 'Civilization' || action.phase !== 'Interacting'
+    || action.civilizationIntent !== 'Craft'
+    || action.contextActionToken !== '0' || action.durationTicks !== 0
+    || typeof action.issuedMinute !== 'number' || !Number.isSafeInteger(action.issuedMinute)
+    || action.issuedMinute < 0
+    || typeof action.civilizationTechnique !== 'string' || action.civilizationTechnique === ''
+    || action.civilizationTechnique === 'None' || action.civilizationTechnique === 'Unknown') return undefined;
+  return {
+    minute: action.issuedMinute,
+    item: action.civilizationItem ?? '',
+    quantity: typeof action.civilizationQuantity === 'number' ? action.civilizationQuantity : Number.NaN,
+  };
+}
+
 function physicalAction(goal: string | undefined): string {
   switch (goal) {
     case 'Eat': return '식사';
@@ -296,6 +326,9 @@ export function residentActionCue(
   // That record does not authorize a live action cue.
   if (directive.kind === 'Civilization' && directive.civilizationIntent === 'Gather'
     && directive.contextActionToken === '0') return null;
+  // A settled technique craft keeps the same Interacting-shaped receipt. It is
+  // finished work, never an ongoing fabrication command.
+  if (settledResidentCraftReceipt(resident)) return null;
 
   const corePhase = directive.phase ?? 'Idle';
   // Core may reach the authoritative target between observer snapshots while

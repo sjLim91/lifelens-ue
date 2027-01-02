@@ -94,6 +94,43 @@ static void verifyMixedPreyOnRealStreamBanks()
     }
 }
 
+static void verifyHourlyMixedPreyOnRealStreamBanks()
+{
+    const auto world=makeWorldGenesisIdentity(77,0,4);
+    const auto state=startWildlifePopulation(world,deriveWildlifeHabitat(world,{25,32}));
+    const GridPos origin{815,1039},across{817,1039},dry{815,1036};
+    const auto land=wildlifeLandAdmission(state);
+    assert(land.allows(origin) && land.allows(across) && !land.allows({816,1039}));
+    assert(wildlifeLandStepAllowed(land,origin,{815,1038}));
+    for(const auto species:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+        auto seeded=state;
+        auto predator=wildlifeCreateAnimal(seeded,species,true);
+        predator.position=origin;predator.hunger01=.6;
+        auto blocked=wildlifeCreateAnimal(seeded,WildlifeSpecies::Hare,true);
+        auto reachable=wildlifeCreateAnimal(seeded,WildlifeSpecies::Deer,true);
+        blocked.position=across;
+        const auto oneHour=[&](bool includeBlocked,GridPos alternate,bool includeAlternate){
+            auto pop=seeded;
+            pop.animals={predator};
+            if(includeBlocked)pop.animals.push_back(blocked);
+            if(includeAlternate){reachable.position=alternate;pop.animals.push_back(reachable);}
+            auto replay=pop;
+            auto count=pop.animals.size();
+            stepWildlifeHour(pop,1);stepWildlifeHour(replay,1);
+            samePopulation(pop,replay);
+            assert(pop.animals.size()==count);
+            assert(pop.animals.front().ageDays==predator.ageDays);
+            assert(pop.animals.front().hunger01==predator.hunger01);
+            return pop.animals.front().position;
+        };
+        assert(gridDistance(oneHour(true,dry,false),origin)==0);
+        assert(gridDistance(oneHour(false,dry,true),{815,1038})==0);
+        assert(gridDistance(oneHour(true,dry,true),{815,1038})==0);
+        assert(gridDistance(oneHour(true,{815,1024},true),origin)==0);
+        assert(gridDistance(oneHour(true,origin,true),origin)==0);
+    }
+}
+
 static void verifyMixedHerbivoreForageOnRealStreamBanks()
 {
     const auto id=makeWorldGenesisIdentity(77,0,4);
@@ -155,6 +192,50 @@ static void verifyMixedHerbivoreForageOnRealStreamBanks()
     }
 }
 
+static void verifyBlockedPredatorRetreatOnStreamBank()
+{
+    const auto id=makeWorldGenesisIdentity(77,0,4);
+    const auto initial=startWildlifePopulation(id,deriveWildlifeHabitat(id,{25,32}));
+    const auto land=wildlifeLandAdmission(initial);
+    const GridPos bank{815,1039},inland{814,1039},water{816,1039};
+    assert(land.allows(bank)&&land.allows(inland)&&!land.allows(water));
+    for(const auto grazer:{WildlifeSpecies::Hare,WildlifeSpecies::Deer}){
+        for(const auto hunter:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+            for(bool firstStepBlocked:{true,false}){
+                auto pop=initial;
+                auto prey=wildlifeCreateAnimal(pop,grazer,true);
+                auto enemy=wildlifeCreateAnimal(pop,hunter,true);
+                prey.position=firstStepBlocked ? bank : inland;
+                enemy.position={prey.position.x-1,prey.position.y};
+                assert(land.allows(enemy.position));
+                pop.animals={prey,enemy};
+                assert(wildlifeBehavior(pop,pop.animals.front())==WildlifeBehavior::Flee);
+                const std::vector<GridPos> threats{enemy.position};
+                auto expected=bank;
+                if(firstStepBlocked){
+                    expected=prey.position;
+                    for(int i=0;i<2;++i){
+                        const auto next=wildlifeRetreatStep(land,expected,threats);
+                        if(next.x==expected.x &&next.y==expected.y)break;
+                        assert(wildlifeLandStepAllowed(land,expected,next));
+                        assert(wildlifeNearestResidentDistance(next,threats)
+                               >wildlifeNearestResidentDistance(expected,threats));
+                        expected=next;
+                    }
+                    assert(expected.x!=prey.position.x ||expected.y!=prey.position.y);
+                }
+                auto repeat=pop;
+                stepWildlifeHour(pop,1);stepWildlifeHour(repeat,1);
+                samePopulation(pop,repeat);
+                const auto& after=pop.animals.front();
+                assert(after.position.x==expected.x &&after.position.y==expected.y);
+                assert(after.alive &&after.id==prey.id &&after.hunger01==prey.hunger01
+                       &&after.ageDays==prey.ageDays);
+            }
+        }
+    }
+}
+
 static void verifySameCellPredatorEscape()
 {
     const auto id=makeWorldGenesisIdentity(77,0,4);
@@ -205,11 +286,45 @@ static void verifySameCellPredatorEscape()
     }
 }
 
+// Legacy position lookup is only for a real browsing species. Keep the
+// independently tested plant stock, finite debit, and same-hour position.
+static void verifyPredatorSkipsInediblePlantSearch()
+{
+    WorldGenesisIdentity id=makeWorldGenesisIdentity(77,0,4);
+    const ChunkCoord habitat{26,27};
+    auto population=startWildlifePopulation(id,deriveWildlifeHabitat(id,habitat),0);
+    const auto land=wildlifeLandAdmission(population);
+    const GridPos patch{846,870};
+    assert(land.allows(patch));
+    std::vector<ResourceNode> stock{{109,MaterialKind::PlantFood,5,5,true,1,{0,0},{},0,0.0,0.0}};
+    unsigned probes=0;
+    const WildlifePlantPosition actual=[&](const ResourceNode& node){
+        assert(node.id==109);++probes;return patch;
+    };
+    for(const auto species:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger,WildlifeSpecies::FreshwaterFish}){
+        auto animal=wildlifeCreateAnimal(population,species,true);
+        animal.position=patch;animal.hunger01=0.5;
+        assert(!wildlifeApproachPlants(population,animal,stock,60,{},land,&actual));
+        assert(wildlifeConsumePlants(population,animal,stock,1440,land,&actual)==0);
+        assert(animal.position.x==patch.x && animal.position.y==patch.y);
+        assert(probes==0 && stock.front().quantity==5);
+    }
+    auto deer=wildlifeCreateAnimal(population,WildlifeSpecies::Deer,true);
+    deer.position=patch;
+    assert(wildlifeConsumePlants(population,deer,stock,1440,land,&actual)==3);
+    assert(wildlifeConsumePlants(population,deer,stock,1440,land,&actual)==2);
+    assert(wildlifeConsumePlants(population,deer,stock,1440,land,&actual)==0);
+    assert(probes>0 && stock.front().quantity==0);
+}
+
 int main()
 {
+    verifyPredatorSkipsInediblePlantSearch();
     verifySameCellPredatorEscape();
+    verifyBlockedPredatorRetreatOnStreamBank();
     verifyMixedHerbivoreForageOnRealStreamBanks();
     verifyMixedPreyOnRealStreamBanks();
+    verifyHourlyMixedPreyOnRealStreamBanks();
     const auto identity=makeWorldGenesisIdentity(1,0,3);
     const auto alternativePopulationSeed=makeWorldGenesisIdentity(
         1,999999,3);

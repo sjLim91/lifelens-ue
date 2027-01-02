@@ -1,5 +1,6 @@
 #include <cassert>
 #include <cmath>
+#include <limits>
 #include <vector>
 #include "lifelens/WaterSourceExperience.h"
 #include "lifelens/UtilityAI.h"
@@ -74,5 +75,23 @@ int main()
     second.needs.thirst=0.60;
     assert(std::abs(scoreGoal(world,first,Goal::Drink)
                     -scoreGoal(world,second,Goal::Drink))<1e-12);
+
+    // P03: valid extreme grid coordinates must not wrap the travel distance
+    // into a negative or tiny value that makes a distant source look closer.
+    const std::vector<ExperiencedWaterAccess> extremeMin={
+        {100,{3,0}},{200,{std::numeric_limits<int>::min(),0}}};
+    assert(chooseExperiencedWaterAccess(second,{0,0},500,extremeMin,target));
+    assert(target.x==3 && target.y==0);
+
+    const std::vector<ExperiencedWaterAccess> extremeMax={
+        {100,{1,0}},{200,{std::numeric_limits<int>::max(),0}}};
+    assert(chooseExperiencedWaterAccess(second,{-1,0},500,extremeMax,target));
+    assert(target.x==1 && target.y==0);
+
+    const std::vector<ExperiencedWaterAccess> bothAxes={
+        {100,{std::numeric_limits<int>::max(),std::numeric_limits<int>::max()}},
+        {200,{2,0}}};
+    assert(chooseExperiencedWaterAccess(second,{0,0},500,bothAxes,target));
+    assert(target.x==2 && target.y==0);
     return 0;
 }

@@ -1,0 +1,31 @@
+name: LifeLens Ledger Admission
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+jobs:
+  admission:
+    name: Ledger admission (trusted base)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out only the target commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            Tools/validate_masterplan_tracking.py
+            Tools/validate_ledger_admission.py
+            docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md
+          sparse-checkout-cone-mode: false
+      - name: Verify live PR against main without checking out its head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I Tools/validate_ledger_admission.py

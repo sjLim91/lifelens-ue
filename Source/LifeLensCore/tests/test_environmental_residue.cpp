@@ -1,4 +1,5 @@
 #include <cassert>
+#include <climits>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -50,6 +51,41 @@ static void verifySameMinutePitContainment()
         primitiveSanitationResidueRadiusTiles(sites.front().kind));
     assert(field.all().size()==1 && merged.id==after.id && merged.createdMinute==after.createdMinute);
     assert(merged.amount==after.amount+1.0 && merged.sourceCharacter==3);
+}
+
+static void verifyInvalidAndEarlierMinuteTimestamps()
+{
+    // advanceToMinute already treats negative/earlier time as a no-op. The
+    // mutators must not persist a record that fails validEnvironmentalResidueRecord
+    // (createdMinute<0 or lastUpdatedMinute<createdMinute) or that later
+    // subtracts across the signed int limit on a forward step.
+    EnvironmentalResidueField negative;
+    const auto& created=negative.deposit(
+        EnvironmentalResidueKind::HumanWaste,{5,-3},1,-5,1.0,0.4,3);
+    assert(created.createdMinute==0 && created.lastUpdatedMinute==0);
+    assert(validEnvironmentalResidueRecord(created));
+    EnvironmentalResidueField restoredNegative;
+    assert(restoredNegative.restoreState(negative.all()));
+    negative.advanceToMinute(INT_MAX);
+    assert(negative.all().empty());
+
+    EnvironmentalResidueField backwards;
+    backwards.deposit(EnvironmentalResidueKind::HumanWaste,{5,-3},1,480,1.0,0.4,3);
+    const auto& merged=backwards.deposit(
+        EnvironmentalResidueKind::HumanWaste,{5,-3},2,400,1.0,0.4,3);
+    assert(merged.createdMinute==480 && merged.lastUpdatedMinute==480);
+    assert(validEnvironmentalResidueRecord(merged));
+    assert(merged.amount>1.0 && merged.sourceCharacter==2);
+    assert(backwards.containHumanWasteAt({5,-3},400,0.5,1));
+    assert(backwards.containHumanWasteAt({5,-3},-7,0.5,1));
+    assert(backwards.all().front().createdMinute==480);
+    assert(backwards.all().front().lastUpdatedMinute==480);
+    assert(validEnvironmentalResidueRecord(backwards.all().front()));
+    EnvironmentalResidueField restoredBackwards;
+    assert(restoredBackwards.restoreState(backwards.all()));
+    backwards.advanceToMinute(481);
+    assert(backwards.all().front().lastUpdatedMinute==481);
+    assert(validEnvironmentalResidueRecord(backwards.all().front()));
 }
 
 static std::vector<std::uint8_t> residueSnapshotBytes(const Simulation& simulation)
@@ -192,6 +228,7 @@ int main()
 {
     verifySimulationSameMinutePitContainment();
     verifySameMinutePitContainment();
+    verifyInvalidAndEarlierMinuteTimestamps();
     // Domain accumulation / decay / observation contract.
     EnvironmentalResidueField field;
     const GridPos site{6,-2};

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 #include "Needs.h"
 
@@ -177,6 +178,14 @@ inline std::uint64_t healthMix64(std::uint64_t value)
     return value^(value>>31);
 }
 
+// Cumulative episode counters are persisted signed ints (validHealthState
+// accepts every nonnegative i32). A saturated counter must stay at INT_MAX
+// instead of overflowing int and wrapping negative on the next episode.
+inline void incrementBoundedEpisodeCounter(int& counter)
+{
+    if(counter<std::numeric_limits<int>::max()) ++counter;
+}
+
 inline double deprivationFatalChance(const DailyHealthInputs& input)
 {
     // Needs are sampled once per day. Only the extreme end of Hunger/Thirst
@@ -260,7 +269,9 @@ inline DailyHealthOutcome advanceHealthOneDay(
 
     const double exposureDose=
         contaminationDose+state.pendingWaterContaminationDose;
-    if(exposureDose>0.015){
+    // Drinking already recorded its actual exposure minute. Settling that
+    // pending dose is not another exposure without a current local dose.
+    if(contaminationDose>0.0 && exposureDose>0.015){
         state.lastExposureMinute=std::max(state.lastExposureMinute,currentMinute);
     }
     state.pathogenLoad=healthClamp01(
@@ -294,7 +305,7 @@ inline DailyHealthOutcome advanceHealthOneDay(
 
     const bool isIll=state.illnessSeverity>=0.18;
     if(!illnessEpisodeActive && !wasIll && isIll){
-        ++state.infectionEpisodes;
+        incrementBoundedEpisodeCounter(state.infectionEpisodes);
         state.lastIllnessMinute=currentMinute;
         outcome.becameIll=true;
     }
@@ -305,7 +316,7 @@ inline DailyHealthOutcome advanceHealthOneDay(
     const bool unresolvedIllnessEpisode=
         state.infectionEpisodes>state.recoveryEpisodes;
     if(unresolvedIllnessEpisode && state.illnessSeverity<0.08){
-        ++state.recoveryEpisodes;
+        incrementBoundedEpisodeCounter(state.recoveryEpisodes);
         state.lastRecoveryMinute=currentMinute;
         outcome.recovered=true;
         // Surviving an episode raises pathogen resilience and practical care
@@ -358,7 +369,7 @@ inline DailyHealthOutcome advanceHealthOneDay(
             +0.10*thermalStress;
         state.injurySeverity=healthClamp01(
             state.injurySeverity+injury);
-        ++state.accidentEpisodes;
+        incrementBoundedEpisodeCounter(state.accidentEpisodes);
         state.lastAccidentMinute=currentMinute;
         outcome.accidentOccurred=true;
     }else{

@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -50,6 +52,26 @@ static bool sameCivilization(const IndividualCivilizationState& a,const Individu
            x.successfulUses!=y.successfulUses) return false;
     }
     return true;
+}
+
+static std::vector<std::uint8_t> serializedStackRecord(
+    ItemKind kind,MaterialKind material,int quantity,double quality,double durability)
+{
+    std::vector<std::uint8_t> bytes;
+    const auto appendU32=[&](std::uint32_t value){
+        for(int i=0;i<4;++i) bytes.push_back(std::uint8_t(value>>(8*i)));
+    };
+    const auto appendReal=[&](double value){
+        std::uint64_t bits=0;
+        std::memcpy(&bits,&value,sizeof(bits));
+        for(int i=0;i<8;++i) bytes.push_back(std::uint8_t(bits>>(8*i)));
+    };
+    appendU32(static_cast<std::uint32_t>(kind));
+    appendU32(static_cast<std::uint32_t>(material));
+    appendU32(static_cast<std::uint32_t>(quantity));
+    appendReal(quality);
+    appendReal(durability);
+    return bytes;
 }
 
 static bool sameCivilizationWorld(const World& a,const World& b)
@@ -152,6 +174,54 @@ int main()
     CHECK(encodeSimulationSnapshot(source.captureSnapshot(),futureA,&error));
     CHECK(encodeSimulationSnapshot(continuation.captureSnapshot(),futureB,&error));
     CHECK(futureA==futureB);
+
+    // A canonical Inventory never persists two stacks that add() would merge.
+    // A malformed save with duplicate mergeable stack records must be rejected
+    // instead of merged; three large duplicates overflow stack.quantity while
+    // merging and wrap back to a positive total that validation accepts.
+    SimulationStateSnapshot single=snapshot;
+    single.world.characters[0].civilization.inventory=Inventory{};
+    single.world.characters[0].civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::PlantFood,7,0.5,1.0});
+    std::vector<std::uint8_t> singleBytes;
+    CHECK(encodeSimulationSnapshot(single,singleBytes,&error));
+    const std::vector<std::uint8_t> smallRecord=serializedStackRecord(
+        ItemKind::RawMaterial,MaterialKind::PlantFood,7,0.5,1.0);
+    const auto found=std::search(
+        singleBytes.begin(),singleBytes.end(),smallRecord.begin(),smallRecord.end());
+    CHECK(found!=singleBytes.end());
+    CHECK(std::search(found+1,singleBytes.end(),smallRecord.begin(),smallRecord.end())
+        ==singleBytes.end());
+    const std::size_t recordPos=static_cast<std::size_t>(found-singleBytes.begin());
+    CHECK(recordPos>=4);
+    CHECK(recordPos>=4 && singleBytes[recordPos-4]==1
+        && singleBytes[recordPos-3]==0 && singleBytes[recordPos-2]==0
+        && singleBytes[recordPos-1]==0);
+    const auto duplicateSnapshot=[&](const std::vector<std::uint8_t>& repeatedRecords,
+                                     std::uint32_t repeatedCount){
+        std::vector<std::uint8_t> crafted(
+            singleBytes.begin(),singleBytes.begin()+recordPos-4);
+        for(int i=0;i<4;++i)
+            crafted.push_back(std::uint8_t(repeatedCount>>(8*i)));
+        crafted.insert(crafted.end(),repeatedRecords.begin(),repeatedRecords.end());
+        crafted.insert(crafted.end(),singleBytes.begin()+recordPos+smallRecord.size(),
+            singleBytes.end());
+        return crafted;
+    };
+    std::vector<std::uint8_t> twoSmall;
+    twoSmall.insert(twoSmall.end(),smallRecord.begin(),smallRecord.end());
+    twoSmall.insert(twoSmall.end(),smallRecord.begin(),smallRecord.end());
+    SimulationStateSnapshot duplicateDecoded;
+    CHECK(!decodeSimulationSnapshot(
+        duplicateSnapshot(twoSmall,2),duplicateDecoded,&error));
+    CHECK(!error.empty());
+    std::vector<std::uint8_t> threeLarge;
+    const std::vector<std::uint8_t> largeRecord=serializedStackRecord(
+        ItemKind::RawMaterial,MaterialKind::PlantFood,2000000000,0.5,1.0);
+    for(int i=0;i<3;++i) threeLarge.insert(threeLarge.end(),largeRecord.begin(),largeRecord.end());
+    CHECK(!decodeSimulationSnapshot(
+        duplicateSnapshot(threeLarge,3),duplicateDecoded,&error));
+    CHECK(!error.empty());
 
     std::cout << "civilization runtime snapshot persistence passed\n";
     return 0;

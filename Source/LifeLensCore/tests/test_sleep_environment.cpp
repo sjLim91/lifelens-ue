@@ -132,8 +132,71 @@ static void inspectActualSleepVision(){
  }
 }
 
+// A genuine legacy Bed plan: tell a paid final minute from an urgent wake.
+static void inspectInterruptedBedReceipt()
+{
+    constexpr CharacterId actor=3,other=2;
+    constexpr ObjectId bed=501;
+    Simulation origin(874213954,0,CurrentWorldGenerationVersion);
+    origin.setupNewGame();
+    for(auto& c:origin.world().characters){
+        c.needs={.31,.25,c.id==actor?.96:.15,.16,.18};
+    }
+    GridPos pos{};assert(origin.runtimePosition(actor,pos));
+    origin.world().objects.push_back({bed,objectKindFor(Goal::Sleep),pos,std::nullopt,
+        facilityUseEffectPerTick(Goal::Sleep),facilityUseDurationTicks(Goal::Sleep)});
+    const auto ready=[&]{
+        const auto state=origin.captureSnapshot();const auto& r=state.runtime.at(actor);
+        return r.goal==Goal::Sleep && r.actionIndex<r.plan.size()
+            && r.plan[r.actionIndex].type==ActionType::Use && r.plan[r.actionIndex].objectId==bed
+            && state.world.objects.front().reservedBy==actor;
+    };
+    for(int i=0;i<20&&!ready();++i)origin.step();
+    assert(ready());
+    for(int lane=0;lane<9;++lane){
+        auto state=origin.captureSnapshot();
+        auto& c=*std::find_if(state.world.characters.begin(),state.world.characters.end(),
+            [](const auto& person){return person.id==actor;});
+        const std::string name=c.name;
+        const bool paid=lane<2,legacy=lane==7,unrelated=lane==8;
+        c.needs.sleep=lane==0||lane==6?.119:.50;
+        if(paid){auto& r=state.runtime.at(actor);r.plan[r.actionIndex].remainingTicks=1;}
+        else (lane==3?c.needs.hunger:lane==4?c.needs.thirst:c.needs.bladder)=.84;
+        if(lane==5)state.world.objects.front().reservedBy=other;
+        Simulation run(1),replay(2);assert(run.restoreSnapshot(state));
+        const auto observed=[&](const Simulation& sim,const std::string& event){
+            return std::count_if(sim.logs().begin(),sim.logs().end(),
+                [&](const auto& line){return line.find(name+" "+event)!=std::string::npos;});
+        };
+        const auto completed=observed(run,"completed Sleep"),woken=observed(run,"woke from Sleep");
+        run.step();
+        auto mid=run.captureSnapshot();auto& r=mid.runtime.at(actor);
+        assert(r.actionIndex>0&&r.actionIndex<r.plan.size()&&r.plan[r.actionIndex].type==ActionType::Release);
+        assert(observed(run,"completed Sleep")==completed);
+        assert(observed(run,"woke from Sleep")==woken+!paid);
+        const auto& after=*std::find_if(mid.world.characters.begin(),mid.world.characters.end(),
+            [](const auto& person){return person.id==actor;});
+        assert((after.needs.sleep<c.needs.sleep)==paid);
+        if(legacy)r.plan[r.actionIndex-1].remainingTicks=0; // Old saves erased the cause.
+        if(unrelated){ // A previous Use for a different, valid object is not this receipt.
+            auto second=mid.world.objects.front();second.id=bed+1;second.reservedBy.reset();
+            mid.world.objects.push_back(second);r.plan[r.actionIndex-1].objectId=second.id;
+        }
+        if(legacy||unrelated)assert(run.restoreSnapshot(mid));
+        std::vector<std::uint8_t> saved;SimulationStateSnapshot disk;
+        assert(encodeSimulationSnapshot(mid,saved)&&decodeSimulationSnapshot(saved,disk)&&replay.restoreSnapshot(disk));
+        run.step();replay.step();
+        assert(observed(run,"completed Sleep")==completed+(paid||legacy||unrelated));
+        assert(observed(replay,"completed Sleep")==observed(run,"completed Sleep"));
+        assert(bytes(run)==bytes(replay));
+        if(lane==5)assert(run.world().objects.front().reservedBy==other);
+        else assert(!run.world().objects.front().reservedBy);
+    }
+}
+
 int main()
 {
+    inspectInterruptedBedReceipt();
     inspectActualSleepVision();
     DynamicEnvironmentObservation clear; clear.airTemperatureC=19;
     auto dry=evaluateSleepEnvironment(clear,deriveEnvironmentalConsequences(clear),false);

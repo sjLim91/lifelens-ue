@@ -18,7 +18,7 @@ try {
     writeFileSync(join(temporary, `${name}.js`), output);
   }
   const { WorldSession } = await import(pathToFileURL(join(temporary, 'world-session.js')));
-  const { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
+  const { readAdjacentTerrainWindow, readContainedTerrainWindow, readExpandedTerrainWindow, readRecenteredTerrainWindow } = await import(pathToFileURL(join(temporary, 'terrain-window-edge.js')));
   const { ResidentContinuity } = await import(pathToFileURL(join(temporary, 'resident-continuity.js')));
   const { OBSERVER_RUNTIME_CONTRACT } = await import(pathToFileURL(join(temporary, 'lifelens-contract.js')));
   const { captureFastForwardState, buildFastForwardSummary } = await import(pathToFileURL(join(temporary, 'fast-forward.js')));
@@ -517,16 +517,18 @@ try {
         chunks:Array.from({length:(2*r+1)**2},(_,i)=>({x:x-r+i%(2*r+1),y:y-r+Math.floor(i/(2*r+1))})) };
     }
     function tail(x,y,r){return {available:true,centerChunkX:x,centerChunkY:y,radiusChunks:r,humanTraces:{total:0,entries:[]},wildlife:{available:true}};}
-    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    for(const r of [10,12,16]) for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
       const old=grid(-3,2,r),cx=-3+dx,cy=2+dy;
-      let dynamicReads=0;const calls=[];
-      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);return grid(x,y,size);},
+      let dynamicReads=0;const calls=[],keys=[];
+      const result=readAdjacentTerrainWindow(old,cx,cy,r,(x,y,size)=>{calls.push(size);keys.push(x+":"+y);return grid(x,y,size);},
         (x,y,size)=>{dynamicReads++;return tail(x,y,size);});
       assert.deepEqual(result,{...grid(cx,cy,r),...tail(cx,cy,r)});
       assert.equal(result.chunks.find(c=>c.x===-3&&c.y===2),old.chunks[r*(2*r+1)+r]);
       assert.equal(dynamicReads,1);
       assert(calls.every(n=>n===0||n===1));
-      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1),0),2*r+1);
+      assert.equal(new Set(keys).size,keys.length,'shared diagonal corner must be read once');
+      assert.equal(calls.reduce((sum,n)=>sum+(2*n+1)**2,0),dx&&dy?4*r+1:2*r+1,
+        'Core must serialize only truly entering chunks');
     }
     for (const mode of ['split', 'corrupt', 'legacy']) {
       const { session, core }=fixture(mode!=='legacy');
@@ -544,7 +546,8 @@ try {
       assert.equal(result.radiusChunks,11);
       assert.deepEqual(result.chunks,grid(9,0,11).chunks);
       if(mode==='split') assert.ok(staticRadii.length>1&&staticRadii.every(r=>r<=1));
-      else if(mode==='corrupt') assert.deepEqual(staticRadii,[1,11]);
+      else if(mode==='corrupt') assert.deepEqual(staticRadii,[0,11],
+        'invalid first singleton must immediately fall back to the exact full window');
       else assert.deepEqual(staticRadii,[11]);
     }
     const old=grid(0,0,10);
@@ -575,6 +578,10 @@ try {
         },tail);
         assert.deepEqual(result,{...grid(x,y,radius),...tail(x,y,radius)});
         assert.ok(reads.length > 0 && reads.every(r=>r<=1));
+        if (dx===0 && dy===0) {
+          assert.equal(reads.reduce((sum,r)=>sum+(2*r+1)**2,0),(2*radius+1)**2-(2*radius-1)**2,
+            'one-cell growth strips must not serialize any unused neighboring chunks');
+        }
         for (const c of inner.chunks) {
           const index=(c.y-y+radius)*(2*radius+1)+c.x-x+radius;
           assert.equal(result.chunks[index],c,'overlapping cells reuse the same immutable records');
@@ -589,7 +596,11 @@ try {
     assert.equal(readExpandedTerrainWindow(old,0,0,11,()=>null,tail),null);
     assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,()=>null),null);
     assert.equal(readExpandedTerrainWindow(old,0,0,11,grid,(x,y,r)=>tail(x+1,y,r)),null);
-    assert.equal(readAdjacentTerrainWindow(old,1,1,10,nope,nope),null);
+    assert.equal(readAdjacentTerrainWindow(old,2,2,10,nope,nope),null);
+    let seen=0;
+    assert.equal(readAdjacentTerrainWindow(old,1,1,10,(cx,cy,r)=>{
+      seen++;return grid(cx,cy,r,seen===20?'wrong-seed':'7');},nope),null);
+    assert.equal(seen,20,'stop before combining invalid in-progress diagonal or reading dynamic state');
     assert.equal(readAdjacentTerrainWindow(old,2,0,10,nope,nope),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,11,nope,nope),null);
     const bad={...old,chunks:[...old.chunks].reverse()};
@@ -600,6 +611,102 @@ try {
     assert.equal(readAdjacentTerrainWindow(old,1,0,10,()=>null,tail),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,10,grid,()=>null),null);
     assert.equal(readAdjacentTerrainWindow(old,1,0,10,grid,(x,y,r)=>tail(x+1,y,r)),null);
+  }
+  {
+    // Normal product path: a fast-forward captures the prior viewport, runs
+    // actual Core time, then recenters on residents. The fixture isolates the
+    // observation contract; the separately measured public seed moved from
+    // (31,-31) to (30,-36), i.e. the same (-1,-5) recenter at radius 10.
+    const grid=(x,y,r,seed)=>({available:true,worldSeed:seed,centerChunkX:x,centerChunkY:y,radiusChunks:r,
+      chunks:Array.from({length:(2*r+1)**2},(_,i)=>({x:x-r+i%(2*r+1),y:y-r+Math.floor(i/(2*r+1)),seed}))});
+    const tail=(x,y,r,minute)=>({available:true,centerChunkX:x,centerChunkY:y,radiusChunks:r,
+      humanTraces:{total:0,entries:[],minute},wildlife:{available:true,minute}});
+    for(const mode of ['recenter','ordinary','legacy','corruptStatic','corruptDynamic','large','budget']){
+      const {session,core}=fixture(mode!=='legacy');
+      const staticReads=[],dynamicReads=[];
+      let fault=false;
+      const observation=(x,y,r,seed=core.worldOverview().worldSeed)=>({
+        ...grid(x,y,r,seed),...tail(x,y,r,core.worldOverview().minute),
+      });
+      core.terrainWindow=(x,y,r)=>{
+        staticReads.push({x,y,r});
+        return observation(x,y,r,fault&&mode==='corruptStatic'&&r===0?'other':core.worldOverview().worldSeed);
+      };
+      core.humanTracesWindow=(x,y,r)=>{
+        dynamicReads.push({x,y,r});
+        return tail(fault&&mode==='corruptDynamic'?x+1:x,y,r,core.worldOverview().minute);
+      };
+      session.refresh(true);
+      // Three new windows evict the starting (0,0) window from the existing
+      // three-window cache, so this is an actual recenter miss, not a revisit.
+      const steps=mode==='large'?[[0,3],[1,1],[0,2]]:
+        mode==='budget'?[[0,3],[2,1],[3,1]]:[[0,2],[1,1],[0,2]];
+      for(const [dx,dy] of steps){session.moveObserver(dx,dy);session.refresh(true);}
+      const old=session.refresh(true).terrain;
+      assert.equal(old.radiusChunks,10);
+      const ox=mode==='budget'?5:1,oy=mode==='large'?6:5;
+      assert.deepEqual([old.centerChunkX,old.centerChunkY],[ox,oy]);
+      session.runMinutes(1440);
+      fault=true;staticReads.length=0;dynamicReads.length=0;
+      if(mode==='ordinary')session.moveObserver(-ox,-oy);
+      else session.recenterToResidents();
+      const current=session.refresh(true).terrain;
+      assert.deepEqual(current,observation(0,0,10));
+      assert.equal(current.humanTraces.minute,1920);
+      assert.equal(current.wildlife.minute,1920);
+      const radii=staticReads.map(c=>c.r);
+      if(mode==='recenter'){
+        assert.deepEqual(radii,Array(121).fill(0),'actual recenter reuses exactly the immutable overlap, not the full 441');
+        assert.equal(new Set(staticReads.map(c=>c.x+':'+c.y)).size,121);
+        assert.deepEqual(dynamicReads,[{x:0,y:0,r:10}]);
+        for(const chunk of current.chunks){
+          const sx=chunk.x-ox+10,sy=chunk.y-oy+10;
+          if(sx>=0&&sy>=0&&sx<21&&sy<21)assert.equal(chunk,old.chunks[sy*21+sx]);
+        }
+        fault=false;staticReads.length=0;dynamicReads.length=0;
+        session.createWorld('8');
+        const replacement=session.refresh(true).terrain;
+        assert.deepEqual(staticReads,[{x:0,y:0,r:10}]);
+        assert.equal(dynamicReads.length,0,'new world must not reuse old static records');
+        assert.notEqual(replacement.worldSeed,current.worldSeed);
+        assert.notEqual(replacement.chunks,current.chunks);
+      }else if(mode==='corruptStatic'){
+        assert.deepEqual(radii,[0,10],'wrong first entering seed must fall back to full read');
+        assert.equal(dynamicReads.length,0);
+      }else if(mode==='corruptDynamic'){
+        assert.deepEqual(radii,[...Array(121).fill(0),10],'failed final dynamic read must reject partial window');
+        assert.deepEqual(dynamicReads,[{x:0,y:0,r:10}]);
+      }else{
+        assert.deepEqual(radii,[10],mode+' keeps full fallback');
+        assert.equal(dynamicReads.length,0);
+      }
+    }
+    for(const [r,dx,dy] of [[8,2,0],[10,-1,-5],[12,-2,2],[16,0,2]]){
+      const old=grid(-3,2,r,'7'),cx=-3+dx,cy=2+dy,n=2*r+1,seen=[];
+      let dynamic=0;
+      const result=readRecenteredTerrainWindow(old,cx,cy,r,(x,y,rr)=>{
+        assert.equal(rr,0);seen.push(x+':'+y);return grid(x,y,rr,'7');
+      },(x,y,rr)=>{dynamic++;return tail(x,y,rr,1920);});
+      assert.deepEqual(result,{...grid(cx,cy,r,'7'),...tail(cx,cy,r,1920)});
+      assert.equal(seen.length,n*n-(n-Math.abs(dx))*(n-Math.abs(dy)));
+      assert.equal(new Set(seen).size,seen.length);
+      assert.equal(dynamic,1);
+    }
+    const old=grid(0,0,10,'7'),nope=()=>{throw Error('ineligible recenter should not query');};
+    for(const [x,y,r] of [[0,0,10],[1,0,10],[6,0,10],[5,5,10],[2,0,11],[3.5,0,10],[2**31-1,0,10]]){
+      assert.equal(readRecenteredTerrainWindow(old,x,y,r,nope,nope),null);
+    }
+    const unsafe=grid(2**31-2,0,10,'7');
+    assert.equal(readRecenteredTerrainWindow(unsafe,2**31-4,0,10,nope,nope),null);
+    const small=grid(0,0,8,'7');
+    assert.equal(readRecenteredTerrainWindow(small,4,4,8,nope,nope),null,'bounded proportion');
+    assert.equal(readRecenteredTerrainWindow({...old,chunks:[...old.chunks].reverse()},2,0,10,nope,nope),null);
+    assert.equal(readRecenteredTerrainWindow({...old,worldSeed:''},2,0,10,nope,nope),null);
+    for(const broken of [
+      (x,y,r)=>null,(x,y,r)=>grid(x+1,y,r,'7'),(x,y,r)=>grid(x,y,r,'other'),
+      (x,y,r)=>({...grid(x,y,r,'7'),chunks:[]}), (x,y,r)=>grid(x,y,r+1,'7'),
+    ])assert.equal(readRecenteredTerrainWindow(old,2,0,10,broken,nope),null);
+    assert.equal(readRecenteredTerrainWindow(old,2,0,10,(x,y,r)=>grid(x,y,r,'7'),()=>null),null);
   }
   console.log('PASS world session: bounded cadence, fresh history, death summary, terrain reuse, unavailable rejection/retry');
 } finally {

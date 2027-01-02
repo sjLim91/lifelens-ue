@@ -21,7 +21,7 @@ function LegacyCausalTimelineContents({ resident, residents }: {
     const target = residents.find(r => r.id === id);
     return target ? formatResidentName(target.name) : '상대 미확인';
   };
-  return <div aria-label="생각과 실제 행동 기록">
+  return <div role="region" aria-label="생각과 실제 행동 기록">
     {thought ? <div className="causal-record">
       <time>{formatDay(thought.minute)}</time>
       <ol>
@@ -91,7 +91,7 @@ function ConnectedCausalTimeline(props: { resident: Resident; residents: Residen
     const target = props.residents.find(r => r.id === id);
     return target ? formatResidentName(target.name) : '상대 미확인';
   };
-  return <div aria-label="생각과 실제 행동 기록">
+  return <div role="region" aria-label="생각과 실제 행동 기록">
     {!journal.records.length && <p className="hint">아직 Core에 기록된 판단 제안이 없습니다. 제안 승인만으로 행동이나 성공을 만들지 않습니다.</p>}
     {journal.records.map(record => <article className="causal-record" key={record.id}>
       <time>{formatDay(record.observedMinute)} · 판단 #{record.id}</time>

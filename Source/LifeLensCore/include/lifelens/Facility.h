@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <vector>
@@ -238,15 +239,25 @@ inline double facilityEffectiveness01(const ConstructedFacility& facility)
     return std::clamp(facility.durability,0.0,1.0);
 }
 
+// Durable facility counters are persisted and validated as non-negative ints
+// only, so every admitted value (up to INT_MAX) must stay representable after
+// one more unit of real gameplay. A wrapping increment would turn a loadable
+// facility negative and the next load would reject the whole snapshot.
+inline void addBoundedFacilityUnits(int& units,int added)
+{
+    if(added<=0) return;
+    units=units>std::numeric_limits<int>::max()-added
+        ? std::numeric_limits<int>::max()
+        : units+added;
+}
+
 inline bool recordFacilityUse(
     ConstructedFacility& facility,
     CharacterId user,
     int minute)
 {
     if(user==0 || !facilityOperationalAndActive(facility)) return false;
-    if(facility.usageCount<std::numeric_limits<int>::max()){
-        ++facility.usageCount;
-    }
+    addBoundedFacilityUnits(facility.usageCount,1);
     facility.lastUsedMinute=std::max(
         facility.completedMinute,
         std::max(0,minute));
@@ -616,7 +627,7 @@ inline int addFirePitWoodFuel(
     const int added = std::min(requested,available);
     if(added <= 0) return 0;
     if(!source.remove(ItemKind::RawMaterial,MaterialKind::Wood,added)) return 0;
-    facility.fuelUnits += added;
+    addBoundedFacilityUnits(facility.fuelUnits,added);
     return added;
 }
 
@@ -655,7 +666,7 @@ inline void advanceFirePitOneMinute(ConstructedFacility& facility,int minute)
 
     if(facility.fuelUnits > 0){
         --facility.fuelUnits;
-        ++facility.charcoalUnits;
+        addBoundedFacilityUnits(facility.charcoalUnits,1);
     }
     if(facility.fuelUnits > 0){
         facility.burnMinutesRemaining = PrimitiveFireBurnMinutesPerWoodUnit;
@@ -861,7 +872,8 @@ inline void advanceFurnaceOneMinute(ConstructedFacility& facility,int minute)
     if(facility.oreUnits > 0 && facility.fuelUnits > 0){
         --facility.oreUnits;
         --facility.fuelUnits;
-        facility.metalUnits+=std::max(1,facility.furnaceOutputPerCharge);
+        addBoundedFacilityUnits(
+            facility.metalUnits,std::max(1,facility.furnaceOutputPerCharge));
     }
     if(facility.oreUnits > 0 && facility.fuelUnits > 0){
         facility.burnMinutesRemaining = PrimitiveFurnaceSmeltMinutesPerCopperUnit;
@@ -929,6 +941,16 @@ inline int collectFurnaceBronze(
 
 inline bool validConstructedFacility(const ConstructedFacility& facility)
 {
+    // Every range check below is an ordered comparison; a NaN would make all
+    // of them silently false and let a corrupted snapshot keep a facility
+    // whose durability/work/cultivation comparisons can never fail again.
+    if(!std::isfinite(facility.constructionWork)
+       || !std::isfinite(facility.requiredWork)
+       || !std::isfinite(facility.durability)
+       || !std::isfinite(facility.heatLevel)
+       || !std::isfinite(facility.cropGrowth01)
+       || !std::isfinite(facility.cropMoisture01)
+       || !std::isfinite(facility.cropCare01)) return false;
     if(!validBuildingProgress(facility)) return false;
     if(facility.id == 0 || !validFacilityKind(facility.kind) || !validFacilityState(facility.state)
        || facility.initiatedBy == 0 || facility.startedMinute < 0

@@ -296,6 +296,30 @@ int main()
     std::vector<std::uint8_t> bytes;
     std::string error;
     CHECK(encodeSimulationSnapshot(snapshot,bytes,&error));
+    // A valid ecology extension may list the same resource IDs in a different
+    // order from the base world. Normalizing it must preserve each ID's state.
+    {
+        const std::string magic="LLECOL01";
+        auto sample=snapshot;
+        CHECK(sample.world.resourceNodes.size()>=2 && sample.world.minute>0);
+        sample.world.resourceNodes[0].ecologyMinute=0;
+        sample.world.resourceNodes[1].ecologyMinute=sample.world.minute;
+        std::vector<std::uint8_t> original;
+        CHECK(encodeSimulationSnapshot(sample,original,&error));
+        auto alternate=original;
+        const auto start=std::search(alternate.begin(),alternate.end(),magic.begin(),magic.end());
+        CHECK(start!=alternate.end());
+        const std::size_t first=static_cast<std::size_t>(start-alternate.begin())+magic.size()+8;
+        const auto entrySize=[](const ResourceNode& node){return 32u+24u*node.trees.size();};
+        const auto second=first+entrySize(sample.world.resourceNodes[0]);
+        const auto after=second+entrySize(sample.world.resourceNodes[1]);
+        CHECK(after<=alternate.size());
+        std::rotate(alternate.begin()+first,alternate.begin()+second,alternate.begin()+after);
+        SimulationStateSnapshot shuffled;
+        std::vector<std::uint8_t> canonical;
+        CHECK(decodeSimulationSnapshot(alternate,shuffled,&error));
+        CHECK(encodeSimulationSnapshot(shuffled,canonical,&error) && canonical==original);
+    }
 #if defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
     CHECK(portableRngRestore(bytes));
 #endif

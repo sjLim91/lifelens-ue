@@ -1,6 +1,8 @@
 #include <cmath>
 #include <iostream>
+#include <limits>
 
+#include "lifelens/Aging.h"
 #include "lifelens/LifeCycle.h"
 
 using namespace lifelens;
@@ -104,6 +106,37 @@ int main()
     CHECK(lifeStageForAgeYears(25)==LifeStage::Adult);
     CHECK(lifeStageForAgeYears(45)==LifeStage::MiddleAge);
     CHECK(lifeStageForAgeYears(65)==LifeStage::Elderly);
+
+    // A founder born before minute 0 (negative birthMinute) observed near the
+    // end of the int minute range must not overflow into a negative age or
+    // regress to a child stage/aging ceiling.
+    const int endMinute=std::numeric_limits<int>::max();
+    Character agedFounder;
+    agedFounder.id=101;
+    agedFounder.hasBirthMinute=true;
+    agedFounder.birthMinute=-15768000;
+    agedFounder.lifeStage=LifeStage::Adult;
+    const GrowthSnapshot extremeGrowth=observeGrowth(agedFounder,endMinute);
+    CHECK(extremeGrowth.ageYears==4115);
+    CHECK(extremeGrowth.stage==LifeStage::Elderly);
+    const AgingSnapshot extremeAging=observeAging(agedFounder,endMinute);
+    CHECK(extremeAging.ageYears==4115);
+    CHECK(extremeAging.stage==LifeStage::Elderly);
+    CHECK(extremeAging.target.workCapacity==0.0);
+    CHECK(extremeAging.target.reproductivePotential==0.0);
+
+    // The same late minute must still record crossed lifecycle stages.
+    Character lateChild;
+    lateChild.id=102;
+    lateChild.hasBirthMinute=true;
+    lateChild.birthMinute=endMinute-14*LifeMinutesPerYear;
+    lateChild.lifeStage=LifeStage::Baby;
+    const GrowthSnapshot lateGrowth=advanceCharacterGrowth(lateChild,endMinute);
+    CHECK(lateGrowth.changed);
+    CHECK(lateGrowth.ageYears==14);
+    CHECK(lateChild.lifeStage==LifeStage::Teen);
+    CHECK(lateChild.lifeHistory.size()==3);
+    CHECK(lateChild.lifeHistory.back().value==static_cast<int>(LifeStage::Teen));
 
     return 0;
 }

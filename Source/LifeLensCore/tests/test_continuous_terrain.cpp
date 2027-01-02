@@ -103,5 +103,21 @@ int main()
     }
     assert(foundDifference);
 
+    // V4 terrain must keep the published Web evaluation on every platform.
+    // Native std::pow(t,3.0) (glibc) differs by one bit from the Emscripten
+    // 3.1.69 musl pow on these sharp ridges; the shared observer elevation,
+    // navigation cost and hydrology then diverge between Native and WASM.
+    const WorldGenesisIdentity publishedV4 = makeWorldGenesisIdentity(42, 111, 4);
+    const struct { GridPos pos; double webBits; } publishedRidges[] = {
+        {{-115, -107}, 0x1.7fb319a7b03aap-2},
+        {{-81, 122}, 0x1.7d6616ad08f1p-2},
+        {{-28, 106}, 0x1.463d033032d4cp-2},
+    };
+    for (const auto& ridge : publishedRidges)
+    {
+        assert(deriveContinuousSurfaceElevation01(publishedV4, ridge.pos)
+            == ridge.webBits);
+    }
+
     return 0;
 }

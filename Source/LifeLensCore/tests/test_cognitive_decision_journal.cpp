@@ -5,6 +5,7 @@
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 
+#include "LegacySnapshotCombinations.h"
 using namespace lifelens;
 
 int main()
@@ -56,6 +57,7 @@ int main()
     std::vector<std::uint8_t> bytes;
     std::string error;
     assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+    assert(checkLegacySnapshotCombinations(bytes));
     SimulationStateSnapshot loaded;
     assert(decodeSimulationSnapshot(bytes,loaded,&error));
     assert(loaded.acceptedCognitiveDecisions.size()==1);

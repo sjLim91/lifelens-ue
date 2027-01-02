@@ -72,6 +72,86 @@ void testContaminatedWaterAndSoilCanCauseIllnessAndRecovery()
     assert(state.careKnowledge01>0.0);
 }
 
+void testHistoricalWaterExposureIsNotRestampedAtDailySettlement()
+{
+    const auto clean=healthyInputs();
+    constexpr int firstDrinkMinute=120;
+    constexpr int lastDrinkMinute=360;
+    constexpr int settlementMinute=1440;
+
+    HealthState historical;
+    recordContaminatedWaterExposure(historical,0.05,firstDrinkMinute);
+    assert(historical.lastExposureMinute==firstDrinkMinute);
+    recordContaminatedWaterExposure(historical,0.02,lastDrinkMinute);
+    assert(historical.lastExposureMinute==lastDrinkMinute);
+    assert(historical.pendingWaterContaminationDose>0.015);
+
+    HealthState pendingOnly=historical;
+    advanceHealthOneDay(pendingOnly,clean,17,101,settlementMinute);
+    assert(pendingOnly.pendingWaterContaminationDose==0.0);
+    assert(pendingOnly.lastExposureMinute==lastDrinkMinute);
+
+    HealthState noPending=historical;
+    noPending.pendingWaterContaminationDose=0.0;
+    advanceHealthOneDay(noPending,clean,17,101,settlementMinute);
+    assert(noPending.lastExposureMinute==lastDrinkMinute);
+
+    DailyHealthInputs dirty=clean;
+    dirty.localContamination01=0.90;
+    HealthState localOnly=historical;
+    localOnly.pendingWaterContaminationDose=0.0;
+    advanceHealthOneDay(localOnly,dirty,17,101,settlementMinute);
+    assert(localOnly.lastExposureMinute==settlementMinute);
+    HealthState mixed=historical;
+    advanceHealthOneDay(mixed,dirty,17,101,settlementMinute);
+    assert(mixed.pendingWaterContaminationDose==0.0);
+    assert(mixed.lastExposureMinute==settlementMinute);
+    assert(mixed.pathogenLoad>localOnly.pathogenLoad);
+
+    // Preserve the existing aggregate threshold, not a new local threshold.
+    DailyHealthInputs tiny=clean;
+    tiny.localContamination01=0.001;
+    HealthState tinyOnly=historical;
+    tinyOnly.pendingWaterContaminationDose=0.0;
+    advanceHealthOneDay(tinyOnly,tiny,17,101,settlementMinute);
+    assert(tinyOnly.lastExposureMinute==lastDrinkMinute);
+    HealthState tinyMixed=historical;
+    advanceHealthOneDay(tinyMixed,tiny,17,101,settlementMinute);
+    assert(tinyMixed.pendingWaterContaminationDose==0.0);
+    assert(tinyMixed.lastExposureMinute==settlementMinute);
+}
+
+void testWaterOnlyInfectionAndRecoveryRetainActualExposureTime()
+{
+    HealthState state;
+    const auto clean=healthyInputs();
+    constexpr int dayMinutes=24*60;
+    for(int day=1;day<=6;++day){
+        const int settlementMinute=day*dayMinutes;
+        const int drinkMinute=settlementMinute-10;
+        recordContaminatedWaterExposure(state,0.80,drinkMinute);
+        advanceHealthOneDay(state,clean,19,202,settlementMinute);
+        assert(state.pendingWaterContaminationDose==0.0);
+        assert(state.lastExposureMinute==drinkMinute);
+    }
+    assert(state.infectionEpisodes>=1);
+    assert(state.illnessSeverity>=0.18);
+    assert(state.lastIllnessMinute>0);
+    const int lastDrinkMinute=state.lastExposureMinute;
+    const double immunityBefore=state.immunity01;
+    bool recovered=false;
+    for(int day=7;day<=80;++day){
+        const auto outcome=advanceHealthOneDay(state,clean,19,202,day*dayMinutes);
+        recovered=recovered || outcome.recovered;
+        assert(state.lastExposureMinute==lastDrinkMinute);
+        if(recovered && state.illnessSeverity<0.08) break;
+    }
+    assert(recovered);
+    assert(state.recoveryEpisodes>=1);
+    assert(state.lastRecoveryMinute>lastDrinkMinute);
+    assert(state.immunity01>immunityBefore);
+}
+
 void testSanitationKnowledgeReducesContaminationPressure()
 {
     HealthState withoutSanitation;
@@ -269,6 +349,8 @@ int main()
 {
     testCleanResidentStaysHealthy();
     testContaminatedWaterAndSoilCanCauseIllnessAndRecovery();
+    testHistoricalWaterExposureIsNotRestampedAtDailySettlement();
+    testWaterOnlyInfectionAndRecoveryRetainActualExposureTime();
     testSanitationKnowledgeReducesContaminationPressure();
     testEnvironmentalStressAndHazardProducePhysicalConsequences();
     testSevereDeprivationCanBeFatalAndDependencyAmplifiesRisk();

@@ -350,6 +350,33 @@ int main()
     CHECK(world.facilities[0].pos.x==world.storageSites[0].pos.x);
     CHECK(world.facilities[0].pos.y==world.storageSites[0].pos.y);
 
+    // Selection and arrival may straddle a normal midnight spoilage tick.
+    // Do not change selection or rescue an obsolete token by rewriting its
+    // quantity. Keep the reserve and let the normal planner choose again.
+    {
+        World local=world;
+        Character& carrier=local.characters.front();auto& bag=carrier.civilization.inventory;
+        auto& store=local.storageSites.front();bag=Inventory{};
+        bag.add({ItemKind::RawMaterial,MaterialKind::PlantFood,4,.5,1.0});
+        for(int day=0;day<4;++day) CHECK(bag.agePlantFoodOneDay(.085)==0);
+        bag.add({ItemKind::RawMaterial,MaterialKind::PlantFood,3,.5,1.0});
+        const auto issue=bestStoreDecisionAtPosition(local,carrier,store.pos);
+        CHECK(issue.intent==CivilizationIntent::Store && issue.quantity==2);
+        CHECK(bag.agePlantFoodOneDay(.085)==4);
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+        const int before=store.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood);
+        const auto old=executeCivilizationDecisionAtPosition(local,carrier,issue,store.pos);
+        CHECK(!old.executed && !old.success && old.event.quantity==0);
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==3);
+        CHECK(store.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==before);
+        const auto fresh=bestStoreDecisionAtPosition(local,carrier,store.pos);
+        CHECK(fresh.intent==CivilizationIntent::Store &&fresh.quantity==1);
+        const auto paid=executeCivilizationDecisionAtPosition(local,carrier,fresh,store.pos);
+        CHECK(paid.success&&paid.executed&&paid.event.quantity==1);
+        CHECK(bag.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==2);
+        CHECK(store.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood)==before+1);
+    }
+
     // Once operational, existing Store utility becomes naturally reachable.
     resident.civilization.inventory.add({
         ItemKind::RawMaterial,MaterialKind::Wood,9,0.5,1.0});

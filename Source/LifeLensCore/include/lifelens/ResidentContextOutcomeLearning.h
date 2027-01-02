@@ -1,11 +1,39 @@
 #pragma once
 
+#include <cstdint>
+#include <limits>
 #include <string>
 
 #include "ActionExperienceLearning.h"
 #include "CoreContextOutcomeEvidence.h"
 
 namespace lifelens {
+
+namespace resident_context_outcome_detail {
+
+// Stored `core-context-token:<N>` source of a firsthand Core context outcome.
+// Strict digits only, so a malformed or forged source never becomes a token.
+inline bool parseContextToken(const std::string& where,std::uint64_t& token)
+{
+    constexpr const char prefix[]="core-context-token:";
+    constexpr std::size_t prefixSize=sizeof(prefix)-1;
+    if(where.size()<=prefixSize ||where.compare(0,prefixSize,prefix)!=0)
+        return false;
+    std::uint64_t value=0;
+    for(std::size_t i=prefixSize;i<where.size();++i){
+        const char digit=where[i];
+        if(digit<'0' ||digit>'9') return false;
+        const std::uint64_t amount=static_cast<std::uint64_t>(digit-'0');
+        if(value>(std::numeric_limits<std::uint64_t>::max()-amount)/10)
+            return false;
+        value=value*10+amount;
+    }
+    if(value==0 ||std::to_string(value)!=where.substr(prefixSize)) return false;
+    token=value;
+    return true;
+}
+
+} // namespace resident_context_outcome_detail
 
 // Personal trial evidence comes only from a real Core context execution.
 // These fixed keys bound belief growth per resident; target and token remain
@@ -55,13 +83,22 @@ inline void rememberCoreContextExperience(
 
     // A Core completion token represents ONE physical attempt. An
     // acknowledgement delivered at another minute must never teach twice.
-    const std::string tokenSource="core-context-token:"
-        +std::to_string(event.token);
-    for(const MemoryRecord& m:actor.memory.entries)
-        if(m.where==tokenSource &&m.sourceCharacter==actor.id
-           &&m.source==MemorySource::DirectWitness &&m.witnessed
-           &&m.tags.size()==3 &&m.tags[0]=="action_experience"
-           &&m.tags[1]==key) return;
+    // Core issues tokens in one monotonically increasing sequence and a
+    // resident holds at most one pending context action at a time, so the
+    // tokens already learned are a high-water mark. The bounded personal
+    // attempt history (4 per action) eventually drops an old memory, and a
+    // late duplicate of that evicted token must still be refused: compare the
+    // stored token number, not one exact source string.
+    for(const MemoryRecord& m:actor.memory.entries){
+        if(m.where.rfind("core-context-token:",0)!=0
+           ||m.sourceCharacter!=actor.id
+           ||m.source!=MemorySource::DirectWitness ||!m.witnessed
+           ||m.tags.size()!=3 ||m.tags[0]!="action_experience"
+           ||m.tags[1]!=key) continue;
+        std::uint64_t learnedToken=0;
+        if(resident_context_outcome_detail::parseContextToken(m.where,learnedToken)
+           &&learnedToken>=event.token) return;
+    }
 
     const std::string proposition=actionExperienceProposition(key);
     const BeliefRecord* prior=actor.beliefs.find(0,proposition);

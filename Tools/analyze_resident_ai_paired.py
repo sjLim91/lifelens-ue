@@ -140,6 +140,11 @@ def analyze(report):
         report.get("proxy"), "proxy")
     if set(base_intents) != set(proxy_intents):
         raise ValueError("paired cohorts must report the same intent catalog kinds")
+    # A Core outcome kind present in only one cohort must fail closed. Dropping
+    # the extra proxy kind would hide observed Core outcomes from every paired
+    # comparison, while a baseline-only kind would crash on a raw KeyError.
+    if set(base_real) != set(proxy_real):
+        raise ValueError("paired cohorts must report the same Core outcome kinds")
     if (base_returns is None) != (proxy_returns is None):
         raise ValueError("paired cohorts must agree on trade return evidence availability")
     if (base_tokens is None) != (proxy_tokens is None):
