@@ -363,12 +363,19 @@ inline bool validGeneratedNaturalChunk(const GeneratedNaturalChunk& chunk)
     if(chunk.chunkSeed == 0
        || chunk.generationVersion == 0
        || !validNaturalSurfaceKind(chunk.surface)
+       || !std::isfinite(chunk.elevation)
        || chunk.elevation < 0.0 || chunk.elevation > 1.0
+       || !std::isfinite(chunk.moisture)
        || chunk.moisture < 0.0 || chunk.moisture > 1.0
+       || !std::isfinite(chunk.temperature)
        || chunk.temperature < 0.0 || chunk.temperature > 1.0
+       || !std::isfinite(chunk.waterPotential)
        || chunk.waterPotential < 0.0 || chunk.waterPotential > 1.0
+       || !std::isfinite(chunk.fertilityPotential)
        || chunk.fertilityPotential < 0.0 || chunk.fertilityPotential > 1.0
+       || !std::isfinite(chunk.traversalEase)
        || chunk.traversalEase < 0.0 || chunk.traversalEase > 1.0
+       || !std::isfinite(chunk.hazardPotential)
        || chunk.hazardPotential < 0.0 || chunk.hazardPotential > 1.0
        || chunk.materializedMinute < 0) return false;
 

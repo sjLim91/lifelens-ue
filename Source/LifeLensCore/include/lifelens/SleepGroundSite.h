@@ -3,11 +3,27 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include "ContinuousTerrain.h"
 #include "Facility.h"
 #include "World.h"
 
 namespace lifelens {
+// A saved facility keeps any valid i32 cell. Adding a footprint offset in int
+// overflows at the grid extremes (UB, and a wrapped sample on the opposite side
+// of the world); saturate the sampled cell instead.
+inline GridPos sleepGroundSamplePosition(GridPos position,int dx,int dy)
+{
+    const std::int64_t x=static_cast<std::int64_t>(position.x)+dx;
+    const std::int64_t y=static_cast<std::int64_t>(position.y)+dy;
+    return {
+        static_cast<int>(std::clamp<std::int64_t>(
+            x,std::numeric_limits<int>::min(),std::numeric_limits<int>::max())),
+        static_cast<int>(std::clamp<std::int64_t>(
+            y,std::numeric_limits<int>::min(),std::numeric_limits<int>::max()))
+    };
+}
+
 /** A bed or shelter needs actual continuous terrain support across its
  * footprint, not just a flat-looking center sample. The site planner already
  * rewards flatness but could previously build on steep ground if proximity to
@@ -34,9 +50,9 @@ inline bool settlementSleepFoundationGroundIsLevel(
     // mathematically identical to the original 3x3 sample for these versions.
     if(identity.generationVersion<ContinuousTerrainGenerationVersion){
         const ChunkCoord minChunk=chunkCoordForGrid(
-            {pos.x-radius,pos.y-radius});
+            sleepGroundSamplePosition(pos,-radius,-radius));
         const ChunkCoord maxChunk=chunkCoordForGrid(
-            {pos.x+radius,pos.y+radius});
+            sleepGroundSamplePosition(pos,radius,radius));
         if(minChunk==maxChunk) return true;
         double minimum=1.0,maximum=0.0;
         for(int y=minChunk.y;y<=maxChunk.y;++y){
@@ -83,7 +99,7 @@ inline bool settlementSleepFoundationGroundIsLevel(
             for(const int dx:{-radius,0,radius}){
                 if(dx==0 && dy==0) continue; // Center already seeded both extrema.
                 const double h=deriveContinuousSurfaceElevation01(
-                    identity,{pos.x+dx,pos.y+dy});
+                    identity,sleepGroundSamplePosition(pos,dx,dy));
                 minimum=std::min(minimum,h);
                 maximum=std::max(maximum,h);
                 if(maximum-minimum>maximumRange) return false;

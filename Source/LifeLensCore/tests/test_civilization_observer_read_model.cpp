@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include "lifelens/CivilizationObserverReadModel.h"
@@ -48,6 +49,34 @@ static const CivilizationTechniqueObservation* findTechnique(
 {
     for(const auto& item:observation.techniques) if(item.technique==technique) return &item;
     return nullptr;
+}
+
+static bool verifyNonOriginPatchObservation()
+{
+    constexpr ResourceNodeId plant=8830580813408763938ULL, independent=618;
+    constexpr GridPos owner{846,870}, stale{80,80};
+    World world{77,0,4};
+    world.resourceNodes.clear();world.materializeNaturalChunk({26,27});
+    for(auto& node:world.resourceNodes) if(node.id==plant) node.pos=stale;
+    world.resourceNodes.push_back({independent,MaterialKind::PlantFood,11,20,false,0,stale});
+    const SocialKnowledgeBook book;
+    const CivilizationResourceObservationWindow ownerWindow{{26,27},0}, staleWindow{{2,2},0};
+    const auto all=buildCivilizationWorldObservation(world,book,0);
+    const auto real=buildCivilizationWorldObservation(world,book,0,&ownerWindow);
+    const auto wrong=buildCivilizationWorldObservation(world,book,0,&staleWindow);
+    const auto find=[](const auto& result,ResourceNodeId id)->const CivilizationResourceObservation*{
+        for(const auto& row:result.resources) if(row.id==id) return &row;
+        return nullptr;
+    };
+    const auto* fullPlant=find(all,plant);const auto* visible=find(real,plant);
+    const auto* local=find(wrong,independent);const auto* fullLocal=find(all,independent);
+    return fullPlant && visible && local && fullLocal
+        && sameGridPos(fullPlant->pos,owner) && sameGridPos(visible->pos,owner)
+        && sameGridPos(local->pos,stale) && sameGridPos(fullLocal->pos,stale)
+        && visible->hasAccessPos && sameGridPos(visible->accessPos,fullPlant->accessPos)
+        && !find(wrong,plant) && !find(real,independent)
+        && local->quantity==11 && fullPlant->quantity==visible->quantity
+        && all.totalResourceUnits==real.totalResourceUnits && all.totalResourceUnits==wrong.totalResourceUnits;
 }
 
 static bool verifyLegacyResourceObservation()
@@ -230,9 +259,74 @@ static int verifyLegacyKnownCraftIsNotDiscovery()
     return 0;
 }
 
+static bool verifyReadOnlyInventoryTotals()
+{
+    constexpr int limit=std::numeric_limits<int>::max();
+    constexpr std::int64_t wideLimit=limit;
+    const auto addWater=[](Inventory& inventory,int quantity){
+        inventory.add({ItemKind::RawMaterial,MaterialKind::Water,quantity,0.5,1.0});
+    };
+    const auto addContainer=[](Inventory& inventory,int quantity){
+        inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,quantity,0.5,1.0});
+    };
+    const auto exactTotal=[](const auto& items){
+        std::int64_t total=0;
+        for(const auto& item:items) total+=item.quantity;
+        return total;
+    };
+
+    World world{77,0,4};
+    const SocialKnowledgeBook book;
+    Character resident;
+    resident.id=1;
+    if(buildResidentCivilizationObservation(world,book,resident).totalInventoryUnits!=0
+       || buildCivilizationWorldObservation(world,book,0).totalStoredUnits!=0
+       || makeCivilizationStorageObservation(StorageSite{}).totalUnits!=0) return false;
+
+    addWater(resident.civilization.inventory,limit-1);
+    addContainer(resident.civilization.inventory,1);
+    if(buildResidentCivilizationObservation(world,book,resident).totalInventoryUnits!=wideLimit)
+        return false;
+    addContainer(resident.civilization.inventory,limit-1);
+    const auto person=buildResidentCivilizationObservation(world,book,resident);
+    if(person.totalInventoryUnits!=2*wideLimit-1
+       || person.inventory.size()!=2
+       || person.totalInventoryUnits!=exactTotal(person.inventory)
+       || person.totalInventoryUnits!=exactTotal(resident.civilization.inventory.stacks()))
+        return false;
+
+    StorageSite first,second;
+    first.id=11;
+    second.id=12;
+    addWater(first.inventory,limit);
+    addWater(second.inventory,1);
+    if(makeCivilizationStorageObservation(first).totalUnits!=wideLimit) return false;
+    world.storageSites={first,second};
+    const auto split=buildCivilizationWorldObservation(world,book,0);
+    if(split.totalStoredUnits!=wideLimit+1 || split.storages.size()!=2
+       || split.storages[0].totalUnits!=wideLimit || split.storages[1].totalUnits!=1)
+        return false;
+
+    addContainer(world.storageSites[0].inventory,limit);
+    addContainer(world.storageSites[1].inventory,limit-1);
+    const auto large=buildCivilizationWorldObservation(world,book,0);
+    const CivilizationResourceObservationWindow window{{2,2},0};
+    const auto windowed=buildCivilizationWorldObservation(world,book,0,&window);
+    return large.totalStoredUnits==3*wideLimit && windowed.totalStoredUnits==large.totalStoredUnits
+        && large.storages.size()==2
+        && large.storages[0].totalUnits==2*wideLimit
+        && large.storages[1].totalUnits==wideLimit
+        && large.storages[0].totalUnits==exactTotal(large.storages[0].inventory)
+        && large.storages[1].totalUnits==exactTotal(large.storages[1].inventory)
+        && large.storages[0].totalUnits==exactTotal(world.storageSites[0].inventory.stacks())
+        && large.storages[1].totalUnits==exactTotal(world.storageSites[1].inventory.stacks());
+}
+
 int main()
 {
+    CHECK(verifyReadOnlyInventoryTotals());
     CHECK(verifyLegacyKnownCraftIsNotDiscovery()==0);
+    CHECK(verifyNonOriginPatchObservation());
     CHECK(verifyLegacyResourceObservation());
     constexpr std::uint64_t seed=606060;
     Simulation sim(seed);

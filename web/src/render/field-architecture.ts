@@ -1,4 +1,4 @@
-import type { FieldFacilityArt } from './field-scene-clarity';
+import type { FieldFacilityArt,CropVisualStage } from './field-scene-clarity';
 
 type Rect = readonly [number,number,number,number];
 // Transparent bounds in each 768px sheet, with a two-pixel sampling gutter.
@@ -25,8 +25,13 @@ export interface FieldBuilding {
   rect:Rect;
   height:number;
   emitsLight?:boolean;
+  cropVisualStage?:CropVisualStage;
 }
-export type LoadedBuilding = FieldBuilding & {image:HTMLImageElement};
+export type LoadedBuilding = FieldBuilding & {
+  image:HTMLImageElement;
+  /** Staged cells preserve the original authored shadow, not a new footprint. */
+  shadowSource?:{image:HTMLImageElement;rect:Rect};
+};
 
 // Construction grades belong to individual buildings. An older observer
 // without the new field may still use the historical presentation fallback.
@@ -53,7 +58,9 @@ export function fieldBuilding(art:FieldFacilityArt,era?:string,grade?:number):Fi
     case 'fire': return {...frame('hearth',0,.56),emitsLight:true};
     case 'furnace': return {...frame('hearth',2,1.12),emitsLight:true};
     case 'furnace-off': return frame('hearth',3,1.12);
-    case 'farm': return frame('land',0,1.04);
+    case 'farm': return art.cropVisualStage
+      ? {...frame('land',0,1.04),cropVisualStage:art.cropVisualStage}
+      : frame('land',0,1.04);
     case 'site': return frame('land',2,1.88);
   }
 }

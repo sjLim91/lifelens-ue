@@ -5,6 +5,8 @@
 #include "lifelens/LifeStage.h"
 #include "lifelens/ActionExperienceLearning.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
+#include "lifelens/WildlifePopulationCodec.h"
 
 using namespace lifelens;
 
@@ -31,6 +33,28 @@ static int totalResourceQuantity(const World& world)
 static int totalInventoryUnits(const Character& character)
 {
     return inventoryUnitCount(character.civilization.inventory);
+}
+
+static WildlifePopulation huntPopulation(WorldSeed seed,ChunkCoord coord= {0,0})
+{
+    WildlifeHabitat habitat;
+    habitat.available=true;
+    habitat.coord=coord;
+    habitat.forage01=1.0;
+    habitat.shelter01=0.8;
+    habitat.carryingCapacity={{24,12,4,0,2}};
+    auto state=startWildlifePopulation(makeWorldGenesisIdentity(seed,0,4),habitat);
+    state.animals.clear();
+    return state;
+}
+
+static void addHuntHare(WildlifePopulation& state,GridPos pos,double hunger=0.3)
+{
+    auto animal=wildlifeCreateAnimal(state,WildlifeSpecies::Hare,true);
+    animal.position=pos;
+    animal.hunger01=hunger;
+    animal.sex=WildlifeSex::Male;
+    state.animals.push_back(animal);
 }
 
 int main()
@@ -254,6 +278,132 @@ int main()
             pending.actor,pending.token,childPos));
         CHECK(learnedActionDisposition(
             *caregiver,"CoreContext:Parenting")==learned);
+    }
+
+    // An ambiguous hunt target (an id collision across owning populations)
+    // cancels the issued token, but only the hunt's own recorded approach
+    // route belongs to that token. A newer unrelated route, an independent
+    // physical plan, or a different arrival radius must survive the cancel.
+    {
+        Simulation sim(77,0,4);
+        sim.setupNewGame();
+        sim.setExternalPhysicalExecution(true);
+        auto& w=sim.world();
+        const CharacterId id=w.characters.front().id;
+        for(auto& resident:w.characters){
+            resident.needs={0.05,0.05,0.05,0.05,0.05};
+            if(resident.id!=id){resident.alive=false;resident.deathMinute=w.minute;}
+        }
+        auto& hunter=w.characters.front();
+        hunter.needs.hunger=0.98;
+        hunter.civilization.inventory=Inventory{};
+        for(auto& node:w.resourceNodes){
+            Inventory discarded;
+            node.harvest(node.quantity,discarded);
+            node.regenerationPerDay=0;
+        }
+        w.storageSites.clear();
+        GridPos from{};
+        CHECK(sim.runtimePosition(id,from));
+        auto prey=huntPopulation(w.seed,chunkCoordForGrid(from));
+        addHuntHare(prey,from);
+        w.wildlifePopulations={prey};
+        sim.step();
+        const auto pending=sim.observePendingContextAction(id);
+        CHECK(pending.active);
+        CHECK(pending.civilizationIntent==CivilizationIntent::Hunt);
+        const auto issued=sim.captureSnapshot();
+        GridPos distant{},unrelated{};
+        bool foundDistant=false,foundUnrelated=false;
+        std::vector<GridPos> path;
+        for(GridPos p : {GridPos{from.x+8,from.y},GridPos{from.x-8,from.y},
+                         GridPos{from.x,from.y+8},GridPos{from.x,from.y-8}}){
+            if(chunkCoordForGrid(p)==chunkCoordForGrid(from)
+               &&coreGroundTraversable(w,p)
+               &&buildCoreGroundRoute(w,from,p,1,path)&&path.size()>=4){
+                distant=p;
+                foundDistant=true;
+                break;
+            }
+        }
+        CHECK(foundDistant);
+        for(int dx=-3;dx<=3 && !foundUnrelated;++dx){
+            for(int dy=-3;dy<=3 && !foundUnrelated;++dy){
+                const GridPos p{from.x+dx,from.y+dy};
+                if((dx==0 && dy==0) || sameGridPos(p,distant) || sameGridPos(p,from)) continue;
+                if(coreGroundTraversable(w,p) && buildCoreGroundRoute(w,from,p,0,path)){
+                    unrelated=p;
+                    foundUnrelated=true;
+                }
+            }
+        }
+        CHECK(foundUnrelated);
+        // owner 0: the hunt's own radius-one approach route.
+        // owner 1: an unrelated newer navigation target.
+        // owner 2: an independent physical plan alongside the hunt token.
+        // owner 3: the same endpoint with a different arrival radius.
+        for(int owner=0;owner<4;++owner){
+            auto fixture=issued;
+            auto& r=fixture.runtime.at(id);
+            auto& action=r.pendingContext;
+            action.issuedMinute=fixture.world.minute;
+            action.hasSpatialTarget=true;
+            action.targetPos=distant;
+            r.navigationTarget=owner==1?unrelated:distant;
+            r.navigationHasTarget=true;
+            r.navigationArrivalRadius=owner==3?0:1;
+            r.navigationRoute={{from.x+1,from.y}};
+            r.navigationRouteIndex=0;
+            r.navigationArrived=false;
+            r.navigationRouteFailed=false;
+            if(owner==2){
+                r.goal=Goal::Drink;
+                r.plan={{ActionType::EmergencyUse,0,3}};
+                r.actionIndex=0;
+            }
+            const std::size_t planBefore=r.plan.size();
+            const Goal goalBefore=r.goal;
+            Simulation probe(1);
+            std::string error;
+            CHECK(probe.restoreSnapshot(fixture,&error));
+            CHECK(error.empty());
+            probe.setExternalPhysicalExecution(true);
+            // Restored valid animals cannot share an id across populations;
+            // duplicate the live prey record only after validation to model
+            // the ambiguous lookup this defensive branch cancels.
+            CHECK(!probe.world().wildlifePopulations.empty());
+            auto duplicate=probe.world().wildlifePopulations.front();
+            duplicate.animals.clear();
+            for(const auto& animal:probe.world().wildlifePopulations.front().animals)
+                if(animal.id==action.civilization.resourceNode) duplicate.animals.push_back(animal);
+            CHECK(!duplicate.animals.empty());
+            probe.world().wildlifePopulations.push_back(duplicate);
+            CHECK(!probe.completeExternalContextAction(id,action.token,from));
+            const auto after=probe.captureSnapshot();
+            const auto& result=after.runtime.at(id);
+            CHECK(!result.pendingContext.active());
+            CHECK(result.goal==goalBefore);
+            CHECK(result.plan.size()==planBefore);
+            if(owner==0){
+                CHECK(!result.navigationHasTarget);
+                CHECK(result.navigationRoute.empty());
+            }else{
+                CHECK(result.navigationHasTarget);
+                CHECK(sameGridPos(result.navigationTarget,
+                    owner==1?unrelated:distant));
+                CHECK(result.navigationArrivalRadius==(owner==3?0:1));
+                CHECK(result.navigationRoute.size()==1);
+                CHECK(sameGridPos(result.navigationRoute.front(),
+                    GridPos{from.x+1,from.y}));
+                CHECK(result.navigationRouteIndex==0);
+            }
+            if(owner==2){
+                CHECK(result.plan.size()==1);
+                CHECK(result.plan.front().type==ActionType::EmergencyUse);
+            }
+            CHECK(after.world.characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood)==0);
+        }
     }
 
     std::cout << "context action completion acknowledgement passed\n";

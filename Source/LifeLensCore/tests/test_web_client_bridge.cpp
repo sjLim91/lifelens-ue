@@ -235,7 +235,73 @@ int main()
         bad[bad.size()-padding-1]='!';
         assert(!other.restoreSnapshotBase64(bad));
         assert(other.saveSnapshotBase64()==expected);
+        // The public bridge must reject interior padding and high bytes, not
+        // just a truncated length. Failed restores retain the current world.
+        for(const char invalid : {'=', static_cast<char>(0xff)}){
+            auto middle=expected;
+            middle[(middle.size()/2)&~std::size_t(3)]=invalid;
+            assert(!other.restoreSnapshotBase64(middle));
+            assert(other.saveSnapshotBase64()==expected);
+        }
+        if(padding!=0){
+            static const std::string alphabet=
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            auto alias=expected;
+            auto& finalDigit=alias[alias.size()-padding-1];
+            const auto index=alphabet.find(finalDigit);
+            assert(index!=std::string::npos && (index&1)==0);
+            finalDigit=alphabet[index|1]; // identical decoded bytes, noncanonical suffix
+            assert(!other.restoreSnapshotBase64(alias));
+            assert(other.saveSnapshotBase64()==expected);
+        }
     }
     assert(seen[0] && seen[1] && seen[2]);
+
+    // Displayed beliefs must use a deterministic total order. Equal
+    // confidences must not depend on the standard library's unstable sort
+    // permutation, which differs between Native libstdc++ and WASM libc++.
+    // Twenty-five tied records exceed both small-range insertion sorts, and
+    // the shared-minute records also exercise the subject/proposition ties.
+    {
+        Simulation ranked(88,88,CurrentWorldGenerationVersion);
+        ranked.setupNewGame();
+        Character& person=ranked.world().characters.front();
+        person.beliefs.beliefs.clear();
+        for(int index=0;index<22;++index){
+            BeliefRecord& record=person.beliefs.getOrCreate(
+                0,std::string("tied-confidence-")+(index<10 ? "0" : "")
+                    +std::to_string(index));
+            record.applyEvidence(true,1.0,500+index);
+        }
+        person.beliefs.getOrCreate(0,"rank-shared-b").applyEvidence(true,1.0,900);
+        person.beliefs.getOrCreate(1,"rank-shared-c").applyEvidence(true,1.0,900);
+        person.beliefs.getOrCreate(0,"rank-shared-a").applyEvidence(true,1.0,900);
+        std::vector<std::uint8_t> rankedBytes;
+        assert(encodeSimulationSnapshot(ranked.captureSnapshot(),rankedBytes));
+        WebClientBridge tied;
+        assert(tied.restoreSnapshotBase64(referenceBase64(rankedBytes)));
+        const std::string tiedResidents=tied.residentsJson();
+        const std::string marker="\"proposition\":\"";
+        const std::size_t arrayBegin=tiedResidents.find("\"beliefs\":[");
+        assert(arrayBegin!=std::string::npos);
+        std::vector<std::string> displayed;
+        std::size_t cursor=arrayBegin+std::string("\"beliefs\":[").size();
+        while(true){
+            const std::size_t arrayEnd=tiedResidents.find(']',cursor);
+            assert(arrayEnd!=std::string::npos);
+            const std::size_t valueBegin=tiedResidents.find(marker,cursor);
+            if(valueBegin==std::string::npos || valueBegin>arrayEnd) break;
+            const std::size_t textBegin=valueBegin+marker.size();
+            const std::size_t textEnd=tiedResidents.find('"',textBegin);
+            assert(textEnd!=std::string::npos && textEnd<arrayEnd);
+            displayed.push_back(tiedResidents.substr(textBegin,textEnd-textBegin));
+            cursor=textEnd+1;
+        }
+        const std::vector<std::string> expected={
+            "rank-shared-a","rank-shared-b","rank-shared-c",
+            "tied-confidence-21","tied-confidence-20","tied-confidence-19",
+            "tied-confidence-18","tied-confidence-17"};
+        assert(displayed==expected);
+    }
     return 0;
 }

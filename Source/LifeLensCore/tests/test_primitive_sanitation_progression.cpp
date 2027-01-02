@@ -1,4 +1,5 @@
 #include <cassert>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -340,6 +341,49 @@ int main()
         TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible));
     assert(restoredResident->civilization.knowledge.confidence(
         TechniqueId::DesignatedSanitationArea)>=0.84);
+
+    // P08: valid extreme grid coordinates must not wrap the sanitation site
+    // distance into a negative value that beats nearer sites or bypasses
+    // maxDistance. Nearest reachable site ordering stays unchanged.
+    {
+        PrimitiveSanitationSite farMin;
+        farMin.id=1;
+        farMin.kind=PrimitiveSanitationSiteKind::DesignatedArea;
+        farMin.pos={std::numeric_limits<int>::min(),0};
+        farMin.establishedBy=residentId;
+        farMin.establishedMinute=0;
+        PrimitiveSanitationSite near=farMin;
+        near.id=2;
+        near.pos={3,0};
+        const std::vector<PrimitiveSanitationSite> wide={farMin,near};
+        const PrimitiveSanitationSite* chosen=
+            nearestActivePrimitiveSanitationSite(wide,{0,0},5);
+        assert(chosen!=nullptr && chosen->id==2);
+        assert(nearestActivePrimitiveSanitationSite(wide,{0,0},2)==nullptr);
+
+        PrimitiveSanitationSite farMax=farMin;
+        farMax.id=3;
+        farMax.pos={std::numeric_limits<int>::max(),0};
+        PrimitiveSanitationSite nearRight=farMin;
+        nearRight.id=4;
+        nearRight.pos={-4,0};
+        const std::vector<PrimitiveSanitationSite> right={farMax,nearRight};
+        const PrimitiveSanitationSite* chosenRight=
+            nearestActivePrimitiveSanitationSite(right,{-1,0},5);
+        assert(chosenRight!=nullptr && chosenRight->id==4);
+
+        PrimitiveSanitationSite bothMax=farMin;
+        bothMax.id=5;
+        bothMax.pos={std::numeric_limits<int>::max(),
+                     std::numeric_limits<int>::max()};
+        PrimitiveSanitationSite nearBoth=farMin;
+        nearBoth.id=6;
+        nearBoth.pos={2,0};
+        const std::vector<PrimitiveSanitationSite> diagonal={bothMax,nearBoth};
+        const PrimitiveSanitationSite* chosenDiagonal=
+            nearestActivePrimitiveSanitationSite(diagonal,{0,0},5);
+        assert(chosenDiagonal!=nullptr && chosenDiagonal->id==6);
+    }
 
     return 0;
 }

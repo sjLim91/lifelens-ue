@@ -75,8 +75,14 @@ public:
     bool create(HouseholdId id,const std::vector<CharacterId>& members,ObjectId home=0,double sharedMoney=0.0)
     {
         if(id==0 || find(id)!=nullptr) return false;
-        for(CharacterId member:members){
+        // One household per character also applies within this member list:
+        // a duplicated id would create two member records for one resident
+        // and leave a ghost member after removeMember/moveMember.
+        for(std::size_t i=0;i<members.size();++i){
+            const CharacterId member=members[i];
             if(member==0 || householdOf(member)!=nullptr) return false;
+            for(std::size_t j=0;j<i;++j)
+                if(members[j]==member) return false;
         }
 
         Household household;

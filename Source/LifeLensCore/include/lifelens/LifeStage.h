@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 
 namespace lifelens {
 
@@ -36,8 +37,14 @@ struct LifeStageProfile {
 
 inline int ageYearsFromMinutes(int birthMinute,int currentMinute)
 {
-    if(currentMinute<=birthMinute) return 0;
-    return (currentMinute-birthMinute)/LifeMinutesPerYear;
+    // Use a wide difference so a founder born before minute 0 (negative
+    // birthMinute) observed near the end of the int minute range cannot
+    // overflow into a negative age. Non-overflowing inputs give the same
+    // quotient as the previous int subtraction.
+    const std::int64_t elapsedMinutes=
+        static_cast<std::int64_t>(currentMinute)-birthMinute;
+    if(elapsedMinutes<=0) return 0;
+    return static_cast<int>(elapsedMinutes/LifeMinutesPerYear);
 }
 
 inline LifeStage lifeStageForAgeYears(int ageYears)

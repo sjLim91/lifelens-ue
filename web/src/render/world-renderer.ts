@@ -251,12 +251,14 @@ export class WorldRenderer {
     terrain: TerrainWindow,
     centerX: number,
     centerY: number,
+    confirmedDeaths: readonly Resident[] = [],
   ): void {
     this.world.setResidents(
       residents,
       terrain,
       centerX,
       centerY,
+      confirmedDeaths,
     );
   }
 

@@ -1,6 +1,7 @@
 #include <cassert>
 #include <iostream>
 #include "lifelens/Simulation.h"
+#include "fixtures/native_2041_v4.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/PracticedWorkDemand.h"
@@ -47,10 +48,10 @@ static void workloadGate() {
     assert(practicedWorkDemand(c,larger,820)==0);
 }
 
-// An unmodified new game. No supplied inventory, knowledge, needs or token.
+// Unmodified pre-fix new game. No supplied inventory, knowledge, needs or token.
 static void naturalUpgrade() {
     Simulation sim(2041,0,4);
-    sim.setupNewGame();
+    restoreNative2041(sim);
     sim.runMinutes(3885-sim.world().minute);
     const auto& maker=sim.world().characters.at(1);
     const auto actor=maker.id;

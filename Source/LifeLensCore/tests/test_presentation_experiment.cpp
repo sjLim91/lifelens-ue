@@ -6,6 +6,7 @@
 
 #include "lifelens/ArtifactInvention.h"
 #include "lifelens/Simulation.h"
+#include "fixtures/native_2041_v4.h"
 #include "fixtures/cognitive_causal_export.h"
 
 using namespace lifelens;
@@ -193,7 +194,7 @@ int main()
     }
     // The first material alone must never spawn a clay workpiece.
     Simulation pottery(2041,0,4);
-    pottery.setupNewGame();
+    restoreNative2041(pottery);
     pottery.runMinutes(3892-pottery.world().minute);
     auto mid=pottery.captureSnapshot();
     const auto hasClay=[](const SimulationStateSnapshot& state){

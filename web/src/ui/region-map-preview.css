@@ -110,6 +110,13 @@
   .illustrated-map-footer { line-height: 1.35; }
 }
 
+/* Keep the map zoom/reset controls at the shared 48px mobile touch floor; the
+   compact 40x42 component rule above outranks `button { min-height: 48px }` in
+   styles.css by specificity on phones and coarse tablets. Desktop stays compact. */
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
+  .illustrated-map-controls button { min-width: 48px; min-height: 48px; }
+}
+
 /* Keep the added map action usable beside globe/status on 320–390px devices. */
 @media (max-width: 420px) {
   .earth-topbar-actions { gap: 4px; }

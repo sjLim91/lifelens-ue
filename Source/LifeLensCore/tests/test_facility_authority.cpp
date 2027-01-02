@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -229,6 +230,58 @@ int main()
     CHECK(completeDecoded.world.storageSites[0].pos.x==sitePos.x);
     CHECK(completeDecoded.world.storageSites[0].pos.y==sitePos.y);
     CHECK(validConstructedFacility(completeDecoded.world.facilities[0]));
+
+    // Non-finite facility state must be rejected: every ordered range check
+    // in validConstructedFacility is false for NaN, so the binary snapshot
+    // reader would otherwise accept a corrupted durability/work value which
+    // can never fail wear or construction-completion comparisons again.
+    {
+        const double nan=std::numeric_limits<double>::quiet_NaN();
+        SimulationStateSnapshot nanSnapshot=completeDecoded;
+        nanSnapshot.world.facilities[0].durability=nan;
+        CHECK(!validConstructedFacility(nanSnapshot.world.facilities[0]));
+        std::vector<std::uint8_t> nanBytes;
+        std::string nanError;
+        CHECK(encodeSimulationSnapshot(nanSnapshot,nanBytes,&nanError));
+        CHECK(nanError.empty());
+        SimulationStateSnapshot nanDecoded=completeDecoded;
+        std::string nanDecodeError;
+        CHECK(!decodeSimulationSnapshot(nanBytes,nanDecoded,&nanDecodeError));
+        CHECK(!nanDecodeError.empty());
+
+        ConstructedFacility fire=completeDecoded.world.facilities[0];
+        fire.kind=FacilityKind::FirePit;
+        fire.linkedStorage=0;
+        CHECK(validConstructedFacility(fire));
+        fire.heatLevel=nan;
+        CHECK(!validConstructedFacility(fire));
+
+        const ConstructedFacility under=partialDecoded.world.facilities[0];
+        CHECK(under.state==FacilityState::UnderConstruction);
+        CHECK(validConstructedFacility(under));
+        ConstructedFacility badRequired=under;
+        badRequired.requiredWork=nan;
+        CHECK(!validConstructedFacility(badRequired));
+        ConstructedFacility badWork=under;
+        badWork.constructionWork=nan;
+        CHECK(!validConstructedFacility(badWork));
+
+        ConstructedFacility plot=completeDecoded.world.facilities[0];
+        plot.kind=FacilityKind::CultivatedPlot;
+        plot.linkedStorage=0;
+        plot.cropPlanted=true;
+        plot.cropPlantedMinute=plot.completedMinute;
+        plot.lastCultivationMinute=plot.cropPlantedMinute;
+        plot.cropGrowth01=0.5;
+        plot.cropMoisture01=0.4;
+        plot.cropCare01=0.3;
+        CHECK(validConstructedFacility(plot));
+        for(double* field:{&plot.cropGrowth01,&plot.cropMoisture01,&plot.cropCare01}){
+            *field=nan;
+            CHECK(!validConstructedFacility(plot));
+            *field=0.5;
+        }
+    }
 
     restored.setupNewGame();
     CHECK(restored.world().facilities.empty());

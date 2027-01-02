@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
+#include <limits>
 
 #include "SmartObject.h"
 
@@ -140,12 +142,19 @@ inline ChunkCoord chunkCoordForGrid(GridPos position)
     };
 }
 
+// A chunk index at the i32 limit has no representable grid origin; the int
+// product wrapped (e.g. a neighbour of the lowest chunk). Saturate instead of
+// overflowing; every in-range chunk keeps its exact origin.
 inline GridPos chunkOriginGrid(ChunkCoord coord)
 {
-    return {
-        coord.x * WorldChunkSpanGridCells,
-        coord.y * WorldChunkSpanGridCells
+    const auto origin=[](int chunk){
+        const std::int64_t wide=
+            static_cast<std::int64_t>(chunk)*WorldChunkSpanGridCells;
+        return static_cast<int>(std::max<std::int64_t>(
+            std::numeric_limits<int>::min(),
+            std::min<std::int64_t>(std::numeric_limits<int>::max(), wide)));
     };
+    return {origin(coord.x), origin(coord.y)};
 }
 
 inline GridPos chunkLocalGrid(GridPos position)

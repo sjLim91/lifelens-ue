@@ -8,6 +8,44 @@ export function fieldF2fHabitatChecks({test,source,chunk,windowOf}){
   const {paintFieldWorld}=source('render/field-observer-renderer.ts');
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
 
+  test('D04 existing SVG fallback keeps visible habitat ink centered, grounded and undiminished',()=>{
+    const {FieldSpriteAtlas}=source('render/field-asset-atlas.ts');
+    const oldDocument=globalThis.document;
+    const oldImage=globalThis.Image;
+    delete globalThis.Image;
+    let reads=0;
+    const pixels=new Uint8ClampedArray(100*80*4);
+    for(let y=20;y<60;y++)for(let x=10;x<80;x++)pixels[(y*100+x)*4+3]=255;
+    globalThis.document={createElement:()=>({getContext:()=>({
+      drawImage(){},getImageData(){reads++;return {data:pixels};},
+    })})};
+    try{
+      const atlas=new FieldSpriteAtlas(()=>{});
+      const image={src:'http://local/field/pine.svg',complete:true,naturalWidth:100,naturalHeight:80};
+      atlas.images.set('pine',image);
+      const calls=[],ctx={drawImage:(...args)=>calls.push(args)};
+      assert(atlas.draw(ctx,'pine',30,40,120,100,.3));
+      assert(atlas.draw(ctx,'pine',30,40,120,100,.3));
+      assert.equal(reads,1,'alpha bounds must be cached once for this existing fallback');
+      const [_bitmap,sx,sy,sw,sh,dx,dy,dw,dh]=calls[0];
+      assert.deepEqual([sx,sy,sw,sh],[10,20,70,40]);
+      assert.equal(dx+dw/2,90);
+      assert.ok(Math.abs(dy+dh-140)<1e-9);
+      assert.ok(dw>=84&&dh>=50&&dw<=120&&dh<=100,'visible fallback shape may not shrink or exceed its box');
+      assert.ok(Math.abs(dw/dh-84/50)<1e-9,'retain prior drawn ink aspect ratio');
+      atlas.images.set('pine',{...image,src:'http://local/field/pine.webp'});
+      assert(atlas.draw(ctx,'pine',30,40,120,100,.3));
+      assert.deepEqual(calls.at(-1).slice(1),[112,315,254,258,30,40,120,100]);
+      atlas.images.set('citizen_f',{...image,src:'http://local/field/citizen_f.svg'});
+      assert(atlas.draw(ctx,'citizen_f',30,40,120,100,.3));
+      assert.deepEqual(calls.at(-1).slice(1),[30,40,120,100]);
+      atlas.dispose();
+    }finally{
+      if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+      if(oldImage===undefined)delete globalThis.Image;else globalThis.Image=oldImage;
+    }
+  });
+
   test('F2f reports new timber growth without inventing an earlier cut',()=>{
     const {paintFieldTreeState}=source('render/field-tree-state.ts');
     const id='7648060209743595329';

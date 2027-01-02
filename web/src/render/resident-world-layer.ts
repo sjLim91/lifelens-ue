@@ -513,12 +513,24 @@ export class ResidentWorldLayer {
     const intersections = raycaster.intersectObjects(roots, true);
 
     for (const intersection of intersections) {
+      // Three's raycaster also intersects hidden donor meshes and descendants
+      // of invisible groups. They are not a visible surface to select.
+      const material = (intersection.object as THREE.Mesh).material;
+      const hitMaterial = Array.isArray(material)
+        ? material[intersection.face?.materialIndex ?? -1] : material;
+      if (hitMaterial?.visible === false) continue;
+
       let current: THREE.Object3D | null = intersection.object;
+      let residentId: string | null = null;
+      let visible = true;
       while (current && current !== this.group) {
-        const residentId = current.userData.residentId;
-        if (typeof residentId === 'string') return residentId;
+        if (!current.visible) { visible = false; break; }
+        if (residentId === null && typeof current.userData.residentId === 'string') {
+          residentId = current.userData.residentId;
+        }
         current = current.parent;
       }
+      if (visible && residentId !== null) return residentId;
     }
 
     // A small bounded world-space touch radius for children; actual mesh hits

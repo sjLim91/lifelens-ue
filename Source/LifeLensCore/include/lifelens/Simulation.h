@@ -482,6 +482,11 @@ private:
     void clearNavigation(Runtime& r);
     bool advanceNavigation(CharacterId moverId,Runtime& r,GridPos target,int arrivalRadius);
     bool advancePendingContext(Character& actor,Runtime& runtime);
+    enum class CaregiverRole { Ineligible, BiologicalParent, ExistingFallback };
+    static CaregiverRole existingCaregiverRole(
+        const World& world,const HouseholdBook& households,
+        const GenealogyBook& genealogy,const Character& actor,
+        const Character* child);
     void syncDependentEscort(CharacterId actor,Runtime& runtime);
     bool resumeDependentEscort(Character& actor,Runtime& runtime);
     bool resumeTradeJourney(Character& actor,Runtime& runtime);
@@ -585,31 +590,47 @@ inline bool Simulation::completeExternalPhysicalAction(
                 return false;
             }
         }else{
-            ResourceNode* directWater=nullptr;
-            for(ResourceNode& node:world_.resourceNodes){
-                if(node.id==0
-                   || node.material!=MaterialKind::Water
-                   || node.quantity<=0){
-                    continue;
-                }
-                GridPos access{};
-                if(!resolveCivilizationResourceAccessGridPosition(
-                        world_,node.id,access)
-                   || access.x!=resolvedPosition.x
-                   || access.y!=resolvedPosition.y){
-                    continue;
-                }
-                if(directWater==nullptr || node.id<directWater->id){
-                    directWater=&node;
-                }
-            }
+            ResourceNode* directWater=naturalWaterNodeAtAccess(world_,resolvedPosition);
             if(directWater==nullptr) return false;
             --directWater->quantity;
             if(runtime.goal==Goal::Drink){
+                const double waterExposure=world_.environmentalResidues.exposureAt(resolvedPosition);
                 recordContaminatedWaterExposure(
-                    character->health,
-                    world_.environmentalResidues.exposureAt(resolvedPosition),
-                    world_.minute);
+                    character->health,waterExposure,world_.minute);
+                // External Planner uses one non-settling Idle sentinel at
+                // INT_MAX, distinct from ordinary Goal::Idle five-tick plans.
+                // Its exhausted/ambiguous short tail cannot establish this
+                // additional payment. Existing physical ACK clears the live
+                // plan after settlement; never use post-ACK escort syncing
+                // as evidence that a child was already at the water source.
+                if(emergencyFallback && !runtime.pendingContext.active()
+                   && runtime.plan.size()==1 && runtime.actionIndex==0
+                   && runtime.plan.front().type==ActionType::Idle
+                   && runtime.plan.front().objectId==0
+                   && runtime.plan.front().remainingTicks>5
+                   && runtime.navigationHasTarget && runtime.navigationArrived
+                   && runtime.navigationTarget.x==resolvedPosition.x
+                   && runtime.navigationTarget.y==resolvedPosition.y
+                   && runtime.pos.x==resolvedPosition.x && runtime.pos.y==resolvedPosition.y
+                   && runtime.dependentEscort.active()
+                   && runtime.dependentEscort.child!=id && directWater->quantity>0){
+                    const auto childId=runtime.dependentEscort.child;
+                    const auto held=runtime_.find(childId);
+                    if(held!=runtime_.end() && held->second.pos.x==resolvedPosition.x
+                       && held->second.pos.y==resolvedPosition.y){
+                        auto child=std::find_if(world_.characters.begin(),world_.characters.end(),
+                            [childId](const Character& candidate){return candidate.id==childId;});
+                        if(child!=world_.characters.end() && child->alive
+                           && requiresDirectCare(child->lifeStage)
+                           && child->needs.thirst>ParentingFeedNeedThreshold
+                           && child->needs.thirst>=ruleset_.utilityAI.urgentThreshold){
+                            --directWater->quantity;
+                            child->needs.apply({0,-ParentingWaterRelief,0,0,0});
+                            recordContaminatedWaterExposure(child->health,waterExposure,world_.minute);
+                            emit(character->name+" gave "+child->name+" water at the source");
+                        }
+                    }
+                }
             }
         }
     }
