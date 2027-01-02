@@ -36,24 +36,6 @@ namespace {
 
 constexpr int FamilyPlanningLocalRadius=6;
 
-// Retire the expired Comfort token without disturbing a different route.
-// Both the last destination and the moving recipient's current cell can
-// belong to the original approach rather than another action.
-template<typename RuntimeState,typename Runtimes>
-bool expiredComfortHasIndependentRoute(const RuntimeState& rt,int minute,const Runtimes& all)
-{
-    const auto& p=rt.pendingContext;
-    if(!rt.navigationHasTarget ||p.kind!=ContextActionKind::Social
-       ||p.social.intent!=SocialIntent::Comfort ||!contextActionExpired(p,minute))return false;
-    if(!rt.plan.empty() ||rt.dependentEscort.active() ||rt.gatherProspect.active() ||rt.tradeJourney.active)
-        return true;
-    if(!p.hasSpatialTarget)return false;
-    if(rt.navigationArrivalRadius!=1)return true;
-    const auto recipient=all.find(p.social.target);
-    return recipient!=all.end() && !sameGridPos(rt.navigationTarget,p.targetPos)
-        && !sameGridPos(rt.navigationTarget,recipient->second.pos);
-}
-
 // A conflicting, already-assigned route must not be replaced or erased by
 // an expired construction request. The ordinary same-owner work path remains
 // separate; this does not turn waiting, cancellation, or distance into labor.
@@ -1306,7 +1288,11 @@ bool Simulation::advancePendingContext(
     PendingContextAction& pending=runtime.pendingContext;
     if(!pending.active()) return false;
 
-    if(expiredComfortHasIndependentRoute(runtime,world_.minute,runtime_)){
+    // Do not navigate for an expired Comfort token. Its settlement checks
+    // whether the active route belongs to that approach before retiring it.
+    if(pending.kind==ContextActionKind::Social
+       &&pending.social.intent==SocialIntent::Comfort
+       &&contextActionExpired(pending,world_.minute)){
         completeContextAction(actor,runtime,pending.token,runtime.pos);
         return false;
     }
@@ -6069,7 +6055,8 @@ void Simulation::step(){
                     }
                 }else{
                     if(expiredWorkHasIndependentRoute(r,c,world_.minute)
-                       ||expiredComfortHasIndependentRoute(r,world_.minute,runtime_)
+                       ||(r.pendingContext.kind==ContextActionKind::Social
+                          &&r.pendingContext.social.intent==SocialIntent::Comfort)
                        ||(r.pendingContext.kind==ContextActionKind::Parenting
                           &&r.pendingContext.parentingAction==ParentingAction::Feed)){
                         completeContextAction(c,r,r.pendingContext.token,r.pos);

@@ -226,7 +226,23 @@ bool Simulation::completeContextAction(
                 node ? node->quantity : 0,"expired");
         }
         finishCognitiveStep(actor.id,token,CognitiveStepResult::Expired,"action-expired");
-        if(pending.kind==ContextActionKind::KnowledgeTeaching
+        if(pending.kind==ContextActionKind::Social &&pending.social.intent==SocialIntent::Comfort){
+            // An expired comfort approach owns only the radius-one route to
+            // its recorded destination or the moving recipient's present
+            // cell, never another destination/radius or a physical plan,
+            // escort, gather prospect or trade journey.
+            const auto recipient=runtime_.find(pending.social.target);
+            const bool ownedApproach=pending.hasSpatialTarget &&runtime.navigationHasTarget
+                &&runtime.navigationArrivalRadius==1
+                &&runtime.plan.empty() &&!runtime.dependentEscort.active()
+                &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active
+                &&(sameGridPos(runtime.navigationTarget,pending.targetPos)
+                   ||(recipient!=runtime_.end()
+                      &&sameGridPos(runtime.navigationTarget,recipient->second.pos)));
+            if(ownedApproach) clearNavigation(runtime);
+            pending.clear();
+        }
+        else if(pending.kind==ContextActionKind::KnowledgeTeaching
            &&pending.knowledgeTeachingTechnique!=TechniqueId::None)
             cancelOwnedContext(runtime,1);
         else if(pending.kind==ContextActionKind::Civilization
