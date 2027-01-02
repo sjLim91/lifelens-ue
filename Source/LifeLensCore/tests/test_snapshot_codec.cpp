@@ -39,6 +39,15 @@ static bool portableRngRestore(const std::vector<std::uint8_t>& base)
         bytes.insert(bytes.end(),base.begin()+rngBegin+oldLength,base.end());
         return bytes;
     };
+    const auto rngText=[&](const std::vector<std::uint8_t>& bytes,std::string& out){
+        if(bytes.size()<rngBegin)return false;
+        std::uint32_t length=0;
+        for(unsigned i=0;i<4;++i)
+            length|=std::uint32_t{bytes[rngLengthOffset+i]}<<(8*i);
+        if(rngBegin+length>bytes.size())return false;
+        out.assign(bytes.begin()+rngBegin,bytes.begin()+rngBegin+length);
+        return true;
+    };
     constexpr std::uint64_t seed=874213954;
     std::array<std::uint64_t,n> initial{};
     initial[0]=seed;
@@ -57,9 +66,15 @@ static bool portableRngRestore(const std::vector<std::uint8_t>& base)
     };
     auto batch=initial;
     forwardTwist(batch);
-    for(const std::size_t cursor:{0,1,155,156,206,311,312}){
+    // More than 2n draws so every restore crosses at least two twist
+    // boundaries (n = 312), where a lost cursor silently diverges.
+    constexpr int verificationDraws=3*static_cast<int>(n)+10;
+    for(const std::size_t cursor:{std::size_t(0),std::size_t(1),std::size_t(155),std::size_t(156),
+                                  std::size_t(206),std::size_t(311),std::size_t(312)}){
         const auto& native=cursor==n ? initial : batch;
+        // Canonical 313-token text: 312 state words then the explicit cursor.
         const auto libstdcxx=decimal(native.begin(),native.end())+" "+std::to_string(cursor);
+        // Legacy libc++ 312-token text: the ring rotated at the cursor, no cursor.
         std::array<std::uint64_t,n> ring=initial;
         if(cursor<n){
             std::copy(initial.begin()+cursor,initial.end(),ring.begin());
@@ -69,11 +84,50 @@ static bool portableRngRestore(const std::vector<std::uint8_t>& base)
         for(const std::string& rng:{libstdcxx,libcpp}){
             SimulationStateSnapshot decoded;
             if(!decodeSimulationSnapshot(withRng(rng),decoded)) return false;
+            // Saving the restored state again must emit canonical 313-token
+            // text; mid-batch canonical words are byte-identical to the
+            // native libstdc++ layout on every runtime.
+            std::vector<std::uint8_t> reencoded;
+            std::string error;
+            if(!encodeSimulationSnapshot(decoded,reencoded,&error)) return false;
+            std::string rewritten;
+            if(!rngText(reencoded,rewritten)) return false;
+            std::istringstream tokens(rewritten);
+            std::vector<std::string> fields;
+            for(std::string token;tokens>>token;) fields.push_back(token);
+            if(fields.size()!=n+1) return false;
+            std::uint64_t savedCursor=0;
+            for(char c:fields.back()){
+                if(c<'0'||c>'9') return false;
+                savedCursor=savedCursor*10+std::uint64_t(c-'0');
+            }
+            if(savedCursor>n) return false;
+            // libstdc++ and the vectorized libc++ ABI write the same canonical
+            // words + cursor; the classic libc++ ABI writes the equivalent
+            // rotated batch with cursor 0, verified by the replay below.
+#if !defined(_LIBCPP_VERSION) || defined(_LIBCPP_ABI_VECTORIZED_MERSENNE_TWISTER_ENGINE)
+            if(rng==libstdcxx && cursor<n && rewritten!=libstdcxx) return false;
+#endif
+            SimulationStateSnapshot again;
+            if(!decodeSimulationSnapshot(reencoded,again)) return false;
             Engine expected(seed);
             expected.discard(cursor==n ? 0 : cursor);
-            for(int i=0;i<1000;++i)
-                if(decoded.world.rng()!=expected()) return false;
+            Engine replay(seed);
+            replay.discard(cursor==n ? 0 : cursor);
+            for(int i=0;i<verificationDraws;++i)
+                if(decoded.world.rng()!=expected()||again.world.rng()!=replay()) return false;
         }
+    }
+    // A save produced exactly after a complete batch (cursor 312 over the
+    // twisted batch) must restore the next batch identically as well.
+    {
+        const auto boundary=decimal(batch.begin(),batch.end())+" 312";
+        SimulationStateSnapshot decoded;
+        if(!decodeSimulationSnapshot(withRng(boundary),decoded)) return false;
+        Engine expected(seed);
+        expected.discard(n);
+        for(int i=0;i<verificationDraws;++i)
+            if(decoded.world.rng()!=expected()) return false;
     }
     const auto valid=decimal(initial.begin(),initial.end());
     for(const std::string& wrong:{valid+" 313",valid+" 312 0",valid+" abc",valid+"18446744073709551616"}){

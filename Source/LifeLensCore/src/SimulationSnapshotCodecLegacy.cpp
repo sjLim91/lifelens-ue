@@ -371,12 +371,118 @@ bool readSmartObject(Reader& r,SmartObject& o)
     return readNeedsDelta(r,o.effectPerTick)&&r.i32(o.useDurationTicks);
 }
 
+// Saves store std::mt19937_64 as decimal text. libstdc++ writes the 312 state
+// words followed by the cursor (0..312). libc++ writes only the 312 words,
+// rotated at the cursor in the vectorized ABI, with no cursor at all, so its
+// stream loses the cursor on restore. Normalize every runtime to the canonical
+// 313-token (words + cursor) form; libstdc++ already writes exactly that.
+#if defined(_LIBCPP_VERSION)
+std::string worldRngRingText(const std::array<std::uint64_t,std::mt19937_64::state_size>& ring)
+{
+    std::string text;
+    text.reserve(6400);
+    for(std::size_t i=0;i<ring.size();++i){
+        if(i!=0) text+=' ';
+        text+=std::to_string(ring[i]);
+    }
+    return text;
+}
+#endif
+
+#if defined(_LIBCPP_VERSION) && defined(_LIBCPP_ABI_VECTORIZED_MERSENNE_TWISTER_ENGINE)
+std::string writeWorldRng(const std::mt19937_64& rng)
+{
+    using Engine=std::mt19937_64;
+    constexpr std::size_t n=Engine::state_size;
+    std::ostringstream raw;
+    raw<<rng;
+    const std::string rotated=raw.str();
+    std::array<std::uint64_t,n> words{};
+    {
+        std::size_t count=0;
+        const auto isSpace=[](char c){
+            return c==' '||c=='\t'||c=='\n'||c=='\r'||c=='\f'||c=='\v';
+        };
+        const char* current=rotated.data();
+        const char* const end=current+rotated.size();
+        while(current!=end){
+            if(isSpace(*current)){ ++current; continue; }
+            if(count==n) return rotated;
+            const auto parsed=std::from_chars(current,end,words[count]);
+            if(parsed.ec!=std::errc{}||(parsed.ptr!=end&&!isSpace(*parsed.ptr))) return rotated;
+            ++count;
+            current=parsed.ptr;
+        }
+        if(count!=n) return rotated;
+    }
+    // The vectorized ABI keeps the twisted batch in the engine and operator<<
+    // rotates it by the hidden cursor. Walk a copy in lockstep with the
+    // stream-loaded probe; the first divergence k gives cursor = n - k.
+    Engine probe;
+    { std::istringstream input(rotated); if(!static_cast<bool>(input>>probe)) return rotated; }
+    Engine walker=rng;
+    std::size_t cursor=0;
+    for(std::size_t k=0;k<n;++k){
+        const auto expected=walker();
+        const auto loaded=probe();
+        if(expected!=loaded){ cursor=n-k; break; }
+    }
+    const auto ringFor=[&](std::size_t candidate){
+        std::array<std::uint64_t,n> ring{};
+        for(std::size_t j=0;j<n;++j) ring[j]=words[(j+n-candidate)%n];
+        return worldRngRingText(ring);
+    };
+    const auto matches=[&](std::size_t candidate){
+        std::istringstream input(ringFor(candidate));
+        Engine replay;
+        if(!static_cast<bool>(input>>replay)) return false;
+        replay.discard(candidate);
+        Engine reference=rng;
+        for(int k=0;k<2*static_cast<int>(n)+4;++k)
+            if(replay()!=reference()) return false;
+        return true;
+    };
+    // A single tempered word may coincide by chance after the real boundary;
+    // verify across more than two twist boundaries and fall back to every
+    // candidate before trusting the recovered cursor.
+    if(!matches(cursor))
+        for(std::size_t candidate=0;candidate<n;++candidate)
+            if(matches(candidate)){ cursor=candidate; break; }
+    return ringFor(cursor)+" "+std::to_string(cursor);
+}
+#elif defined(_LIBCPP_VERSION)
+std::string writeWorldRng(const std::mt19937_64& rng)
+{
+    using Engine=std::mt19937_64;
+    constexpr std::size_t n=Engine::state_size;
+    // Classic libc++ stores the lazy ring rotated at its cursor and omits the
+    // cursor. Loading that stream and advancing one full batch leaves the
+    // twisted batch with cursor 0, which is the canonical ring for cursor 0.
+    std::ostringstream raw;
+    raw<<rng;
+    const std::string rotated=raw.str();
+    Engine probe;
+    { std::istringstream input(rotated); if(!static_cast<bool>(input>>probe)) return rotated; }
+    probe.discard(n);
+    std::ostringstream canonical;
+    canonical<<probe;
+    return canonical.str()+" 0";
+}
+#else
+std::string writeWorldRng(const std::mt19937_64& rng)
+{
+    std::ostringstream stream;
+    stream<<rng;
+    return stream.str();
+}
+#endif
+
 bool readWorldRng(const std::string& state,std::mt19937_64& rng)
 {
 #if defined(__GLIBCXX__) || defined(_LIBCPP_VERSION)
-    // Existing v8 saves store the engine's decimal stream. libstdc++ emits
-    // its batch of words plus an index; libc++ emits a canonical rotated ring.
-    // Read both without changing what either runtime writes.
+    // Existing v8 saves store the engine's decimal stream. Canonical text has
+    // 313 tokens (312 state words + cursor 0..312); legacy 312-token text has
+    // no cursor and is read as a completed batch (cursor 312).
     using Engine=std::mt19937_64;
     constexpr auto n=Engine::state_size;
     std::array<std::uint64_t,n+1> words{};
@@ -396,11 +502,27 @@ bool readWorldRng(const std::string& state,std::mt19937_64& rng)
     }
     if(count!=n && (count!=n+1||words[n]>n)) return false;
 
-#if defined(_LIBCPP_VERSION)
+#if defined(_LIBCPP_VERSION) && defined(_LIBCPP_ABI_VECTORIZED_MERSENNE_TWISTER_ENGINE)
+    // The vectorized libc++ stream carries no cursor. Load the 312 ring words
+    // through the public operator>> (which sets the cursor to 0) and advance
+    // with discard(cursor). For a canonical 313-token stream this restores
+    // the exact state; for legacy 312-token text, cursor 312 advances a full
+    // batch and reaches the identical next batch on the vectorized ABI.
+    {
+        const auto cursor=count==n ? static_cast<std::size_t>(n) : static_cast<std::size_t>(words[n]);
+        std::array<std::uint64_t,n> ring{};
+        std::copy_n(words.begin(),n,ring.begin());
+        std::istringstream input(worldRngRingText(ring));
+        if(!static_cast<bool>(input>>rng)) return false;
+        rng.discard(cursor);
+        return true;
+    }
+#elif defined(_LIBCPP_VERSION)
     if(count==n+1){
         const auto cursor=static_cast<std::size_t>(words[n]);
-        // At the batch boundary these words already precede the next twist.
-        // Inside a batch, reconstruct its preceding state by undoing the
+        // Classic libc++ streams store the lazy ring rotated at the cursor
+        // and operator>> starts its next update at the first word. Convert
+        // the canonical twisted batch back to that layout by undoing the
         // twist backwards. The first word's unused low bits are never read
         // by the next twist and need not be recovered.
         auto ring=words;
@@ -419,8 +541,6 @@ bool readWorldRng(const std::string& state,std::mt19937_64& rng)
                 if(i+1<n) preceding[i+1]=(preceding[i+1]&~lowMask)|(joined&lowMask);
                 else if((joined&lowMask)!=(words[0]&lowMask)) return false;
             }
-            // The first cursor words have already been generated. libc++'s
-            // stream stores the ring starting at the next word to update.
             std::copy(preceding.begin()+cursor,preceding.end(),ring.begin());
             std::copy_n(words.begin(),cursor,ring.begin()+n-cursor);
         }
@@ -448,7 +568,7 @@ bool readWorldRng(const std::string& state,std::mt19937_64& rng)
 void writeWorld(Writer& w,const World& world)
 {
     w.i32(world.minute); w.u64(world.seed);
-    std::ostringstream rngState; rngState<<world.rng; w.string(rngState.str());
+    w.string(writeWorldRng(world.rng));
     writeCollection(w,world.characters,writeCharacter); writeCollection(w,world.objects,writeSmartObject);
 }
 bool readWorld(Reader& r,World& world)
