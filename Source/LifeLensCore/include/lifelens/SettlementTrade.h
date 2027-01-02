@@ -100,13 +100,17 @@ inline const SettlementClusterObservation* settlementById(
 }
 
 inline int settlementResidentCountForMaterialDemand(
-    const SettlementPopulation& population,
+    const World& world,
     const std::map<CharacterId,SettlementClusterId>& assignments,
     SettlementClusterId settlement)
 {
     int count=0;
-    for(const auto& resident:population){
-        const auto it=assignments.find(resident.first);
+    // Runtime positions retain residents after death for historical identity
+    // and observation. Material demand belongs only to actual living people,
+    // using the same pre-existing settlement assignment as available stock.
+    for(const Character& resident:world.characters){
+        if(!resident.alive) continue;
+        const auto it=assignments.find(resident.id);
         if(it!=assignments.end() && it->second==settlement) ++count;
     }
     return count;
@@ -159,7 +163,7 @@ inline int settlementMaterialDesiredUnits(
     const int residents=std::max(
         1,
         settlementResidentCountForMaterialDemand(
-            population,assignments,settlementId));
+            world,assignments,settlementId));
 
     int desired=0;
     switch(material){
