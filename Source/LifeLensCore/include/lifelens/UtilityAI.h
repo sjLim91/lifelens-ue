@@ -5,6 +5,7 @@
 #include <random>
 #include <utility>
 #include "Character.h"
+#include "DeterministicPow.h"
 #include "ActionExperienceLearning.h"
 #include "ProvisionPreference.h"
 #include "SimulationRuleset.h"
@@ -89,7 +90,7 @@ inline bool hourInWindow(int hour,int startHour,int endHour) {
 }
 inline double utilityCurve(double n,const UtilityAIRuleset& rules) {
     const double clamped=std::clamp(n,0.0,1.0);
-    const double base=std::pow(clamped,rules.needExponent);
+    const double base=terrain_detail::deterministicPow(clamped,rules.needExponent);
     const double urgent=clamped>=rules.urgentThreshold
         ? (clamped-rules.urgentThreshold)*rules.urgentSlope
         : 0.0;
