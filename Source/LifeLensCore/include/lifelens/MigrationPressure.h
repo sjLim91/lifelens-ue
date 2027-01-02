@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 
 #include "Civilization.h"
@@ -48,6 +49,27 @@ struct MigrationPressureObservation {
 inline double clampMigration01(double value)
 {
     return std::max(0.0, std::min(1.0, value));
+}
+
+// Valid resource/access cells and resident positions are full signed 32-bit
+// coordinates. Their raw axis difference (and abs(INT_MIN)) can overflow int,
+// wrapping a far node to a negative or zero distance that looks local. Measure
+// in 64 bits and saturate at INT_MAX so "far away" stays far away.
+inline int migrationGridAxisDistance(int first,int second)
+{
+    const std::int64_t delta=static_cast<std::int64_t>(first)
+        -static_cast<std::int64_t>(second);
+    const std::int64_t distance=delta<0?-delta:delta;
+    return distance>std::numeric_limits<int>::max()
+        ?std::numeric_limits<int>::max()
+        :static_cast<int>(distance);
+}
+
+inline int migrationGridDistance(GridPos first,GridPos second)
+{
+    return std::max(
+        migrationGridAxisDistance(first.x,second.x),
+        migrationGridAxisDistance(first.y,second.y));
 }
 
 // Stock aggregates are signed 32-bit totals. One resident reserve or node can
@@ -137,9 +159,7 @@ inline MigrationResourceScan scanMigrationResources(
             resolveCivilizationResourceAccessGridPosition(
                 world,node.id,access);
         if(!resolved) access=migrationUnresolvedStockPosition(world,node);
-        const int localDistance=std::max(
-            std::abs(access.x-anchor.x),
-            std::abs(access.y-anchor.y));
+        const int localDistance=migrationGridDistance(access,anchor);
         if(localDistance<=radius){
             int& local=
                 result.localUnits[static_cast<std::size_t>(materialIndex)];
@@ -172,9 +192,7 @@ inline int migrationLocalResourceUnits(
         GridPos access = node.pos;
         if(!resolveCivilizationResourceAccessGridPosition(world, node.id, access))
             access=migrationUnresolvedStockPosition(world,node);
-        const int distance = std::max(
-            std::abs(access.x - anchor.x),
-            std::abs(access.y - anchor.y));
+        const int distance = migrationGridDistance(access, anchor);
         if(distance <= radius)
             total = migrationSaturatingStockAdd(total, node.quantity);
     }
@@ -211,6 +229,7 @@ inline int migrationNearestKnownResourceDistanceGrid(
     GridPos anchor)
 {
     int best = std::numeric_limits<int>::max();
+    bool found = false;
     for(const ResourceNode& node : world.resourceNodes){
         if(node.id == 0 || node.material != material || node.quantity <= 0){
             continue;
@@ -220,13 +239,10 @@ inline int migrationNearestKnownResourceDistanceGrid(
                 world, node.id, access)){
             continue;
         }
-        best = std::min(
-            best,
-            std::max(
-                std::abs(access.x - anchor.x),
-                std::abs(access.y - anchor.y)));
+        found = true;
+        best = std::min(best, migrationGridDistance(access, anchor));
     }
-    return best == std::numeric_limits<int>::max() ? -1 : best;
+    return found ? best : -1;
 }
 
 inline double migrationMaterialNeed01(
