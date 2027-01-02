@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "Civilization.h"
@@ -777,6 +778,17 @@ inline int civilizationLivingResidentCount(const World& world)
     return count;
 }
 
+// Valid persisted technique records can each carry a nonnegative i32
+// successfulUses count (up to INT_MAX); summing living residents' evidence
+// must stay representable instead of overflowing signed int.
+inline int civilizationProgressionAddEvidence(int total,int added)
+{
+    if(added<=0) return total;
+    if(total>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    return total+added;
+}
+
 inline CivilizationTechnologyPopulationStatus observeTechnologyPopulationStatus(
     const World& world,
     TechnologyId technology,
@@ -811,7 +823,9 @@ inline CivilizationTechnologyPopulationStatus observeTechnologyPopulationStatus(
         if(residentStatus.reproducible){
             status.meanAcceptance01+=residentStatus.adoptionAcceptance01;
         }
-        status.successfulUseCount+=std::max(0,residentStatus.successfulUses);
+        status.successfulUseCount=civilizationProgressionAddEvidence(
+            status.successfulUseCount,
+            std::max(0,residentStatus.successfulUses));
     }
 
     if(status.reproducibleKnowerCount>0){
