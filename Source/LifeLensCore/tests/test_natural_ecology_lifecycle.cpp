@@ -677,6 +677,842 @@ static void verifyLegacyPlantClimateAfterHarvest()
     assert(allClimateChecksPassed && "restored vegetation must use the generated patch climate");
 }
 
+// ---- E09 request/step-scoped wildlife plant view -------------------------
+// The wildlife boundary keeps no persistent World index: positions are
+// derived from the live World on demand inside the hourly/midnight block and
+// stock is always debited from the live resourceNodes entry. The generated
+// patch position authority is the intended E09 change; everything else is
+// preserved, including the public legacy compatibility callback contract.
+
+template <typename T,typename=void> struct WildlifeScopeHasPlantIndex : std::false_type {};
+template <typename T> struct WildlifeScopeHasPlantIndex<T,std::void_t<
+    decltype(std::declval<T&>().wildlifePlantIndex)>> : std::true_type {};
+template <typename T,typename=void> struct WildlifeScopeHasRevision : std::false_type {};
+template <typename T> struct WildlifeScopeHasRevision<T,std::void_t<
+    decltype(std::declval<T&>().naturalResourceStructureRevision)>> : std::true_type {};
+template <typename T,typename=void> struct WildlifeScopeHasInvalidate : std::false_type {};
+template <typename T> struct WildlifeScopeHasInvalidate<T,std::void_t<
+    decltype(std::declval<T&>().invalidateWildlifePlantIndex())>> : std::true_type {};
+static_assert(!WildlifeScopeHasPlantIndex<World>::value
+    && "E09 request scope must not add a persistent plant index to World");
+static_assert(!WildlifeScopeHasRevision<World>::value
+    && "E09 request scope must not add a persistent structure revision to World");
+static_assert(!WildlifeScopeHasInvalidate<World>::value
+    && "E09 request scope must not add an invalidation hook to World");
+
+struct WildlifeScopeOutcome {
+    int a=-1,b=-1,c=-1;
+    double hunger=-1.0;
+    int dx=0,dy=0;
+};
+
+struct WildlifeScopeMutationFixture {
+    Simulation sim{77,0,4};
+    GridPos nearPos{};
+    GridPos remotePos{};
+    std::size_t iA=0;
+    std::size_t iB=0;
+};
+
+static void findWildlifeScopeDryPair(
+    const WildlifePopulation& pop,GridPos& nearOut,GridPos& remoteOut)
+{
+    const auto land=wildlifeLandAdmission(pop);
+    const auto origin=chunkOriginGrid(pop.habitat.coord);
+    bool nearFound=false;
+    for(int y=0;y<WildlifeCellsPerChunk && !nearFound;++y)
+        for(int x=0;x<WildlifeCellsPerChunk;++x){
+            const GridPos p{origin.x+x,origin.y+y};
+            if(land.allows(p)){nearOut=p;nearFound=true;break;}
+        }
+    assert(nearFound);
+    bool remoteFound=false;
+    for(int y=0;y<WildlifeCellsPerChunk && !remoteFound;++y)
+        for(int x=0;x<WildlifeCellsPerChunk;++x){
+            const GridPos p{origin.x+x,origin.y+y};
+            const int d=std::abs(p.x-nearOut.x)+std::abs(p.y-nearOut.y);
+            if(d>=20 && land.allows(p)){remoteOut=p;remoteFound=true;break;}
+        }
+    assert(remoteFound);
+}
+
+static void findWildlifeScopeDryCells(
+    const WildlifePopulation& pop,GridPos& nearOut,GridPos& neighborOut)
+{
+    const auto land=wildlifeLandAdmission(pop);
+    const auto origin=chunkOriginGrid(pop.habitat.coord);
+    bool found=false;
+    for(int y=0;y<WildlifeCellsPerChunk && !found;++y)
+        for(int x=0;x<WildlifeCellsPerChunk && !found;++x){
+            const GridPos p{origin.x+x,origin.y+y};
+            if(!land.allows(p)) continue;
+            for(const GridPos d:WildlifeCardinalSteps){
+                const GridPos q{p.x+d.x,p.y+d.y};
+                if(wildlifeLandStepAllowed(land,p,q)){
+                    nearOut=p;neighborOut=q;found=true;break;
+                }
+            }
+        }
+    assert(found);
+}
+
+static void findWildlifeScopeDryLine(
+    const WildlifePopulation& pop,GridPos& firstOut,GridPos& secondOut,GridPos& endOut)
+{
+    const auto land=wildlifeLandAdmission(pop);
+    const auto origin=chunkOriginGrid(pop.habitat.coord);
+    for(const GridPos d:WildlifeCardinalSteps){
+        for(int y=0;y<WildlifeCellsPerChunk;++y)
+            for(int x=0;x<WildlifeCellsPerChunk;++x){
+                const GridPos p{origin.x+x,origin.y+y};
+                const GridPos q{p.x+d.x,p.y+d.y};
+                const GridPos r{q.x+d.x,q.y+d.y};
+                const GridPos s{r.x+d.x,r.y+d.y};
+                if(wildlifeLandStepAllowed(land,p,q)
+                   && wildlifeLandStepAllowed(land,q,r)
+                   && wildlifeLandStepAllowed(land,r,s)){
+                    firstOut=p;secondOut=q;endOut=s;return;
+                }
+            }
+    }
+    assert(false && "no dry three-step line in habitat");
+}
+
+static WildlifeScopeMutationFixture wildlifeScopeMutationFixture(bool midnight)
+{
+    constexpr ResourceNodeId idA=990001;
+    constexpr ResourceNodeId idB=990002;
+    constexpr int quantity=30;
+    WildlifeScopeMutationFixture f;
+    auto& w=f.sim.world();
+    w.minute=59;
+    w.resourceNodes.clear();
+    w.wildlifeEnabled=true;
+    w.materializeNaturalChunk({25,32});
+    auto& pop=w.wildlifePopulations.front();
+    pop.animals.clear();
+    for(auto& n:w.resourceNodes){
+        if(n.material==MaterialKind::PlantFood || n.material==MaterialKind::Fiber
+           || n.material==MaterialKind::Wood){
+            n.trees.clear();n.quantity=0;n.regenerationPerDay=0;
+        }
+    }
+    findWildlifeScopeDryPair(pop,f.nearPos,f.remotePos);
+    w.resourceNodes.push_back({idA,MaterialKind::PlantFood,quantity,quantity*2,
+        false,0,f.nearPos});
+    w.resourceNodes.push_back({idB,MaterialKind::PlantFood,quantity,quantity*2,
+        false,0,f.remotePos});
+    f.iA=static_cast<std::size_t>(std::find_if(w.resourceNodes.begin(),w.resourceNodes.end(),
+        [](const ResourceNode& n){return n.id==idA;})-w.resourceNodes.begin());
+    f.iB=static_cast<std::size_t>(std::find_if(w.resourceNodes.begin(),w.resourceNodes.end(),
+        [](const ResourceNode& n){return n.id==idB;})-w.resourceNodes.begin());
+    f.sim.step(); // minute 59->60: warm step before inserting the deer.
+    auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+    deer.sex=WildlifeSex::Male;
+    deer.hunger01=0.5;
+    deer.position=f.nearPos;
+    pop.animals.push_back(deer);
+    w.minute=midnight?1439:119;
+    return f;
+}
+
+static WildlifeScopeOutcome wildlifeScopeOutcome(const GridPos& nearPos,const World& w)
+{
+    WildlifeScopeOutcome o;
+    for(const auto& n:w.resourceNodes){
+        if(n.id==990001) o.a=n.quantity;
+        else if(n.id==990002) o.b=n.quantity;
+        else if(n.id==990003) o.c=n.quantity;
+    }
+    assert(!w.wildlifePopulations.empty() && !w.wildlifePopulations.front().animals.empty());
+    const auto& a=w.wildlifePopulations.front().animals.front();
+    o.hunger=a.hunger01;
+    o.dx=a.position.x-nearPos.x;
+    o.dy=a.position.y-nearPos.y;
+    return o;
+}
+
+static void verifyWildlifeRequestScopeStructure()
+{
+    // The static_assert checks above own the World structural contract; there
+    // is no persistent index, revision or invalidation hook to exercise.
+    std::cout<<"wildlife request scope structural contract passed"<<std::endl;
+}
+
+static std::vector<std::uint8_t> wildlifeScopeEncode(const Simulation& sim)
+{
+    std::vector<std::uint8_t> bytes;std::string error;
+    if(!encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error)){
+        std::cerr<<"wildlife scope encode: "<<error<<std::endl;
+        std::abort();
+    }
+    return bytes;
+}
+
+static void wildlifeScopeRestore(
+    Simulation& sim,const std::vector<std::uint8_t>& bytes)
+{
+    SimulationStateSnapshot decoded;std::string error;
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(sim.restoreSnapshot(decoded,&error));
+}
+
+static void verifyWildlifeRequestScopeMutations()
+{
+    enum class Mutation { Swap, MovePos, ReplaceId, StoneToPlant };
+    const char* names[]={"swap","move-pos","replace-id","stone->plantfood"};
+    std::cout<<"wildlife-request-scope mutations: 4 mutations x hourly/midnight"<<std::endl;
+    for(const bool midnight:{false,true}){
+        // Normal control: an unmutated boundary must match a binary restore
+        // and keep the existing single-source outcome.
+        {
+            auto f=wildlifeScopeMutationFixture(midnight);
+            const auto before=wildlifeScopeEncode(f.sim);
+            Simulation cold{77,0,4};
+            wildlifeScopeRestore(cold,before);
+            assert(wildlifeScopeEncode(cold)==before);
+            f.sim.step();cold.step();
+            const auto warm=wildlifeScopeOutcome(f.nearPos,f.sim.world());
+            const auto restored=wildlifeScopeOutcome(f.nearPos,cold.world());
+            assert(warm.a==restored.a && warm.b==restored.b && warm.c==restored.c
+                && warm.hunger==restored.hunger && warm.dx==restored.dx && warm.dy==restored.dy);
+            assert(wildlifeScopeEncode(f.sim)==wildlifeScopeEncode(cold));
+            if(!midnight){
+                assert(warm.a==30 && warm.b==30 && warm.hunger==0.5
+                    && warm.dx==0 && warm.dy==0);
+            }else{
+                assert(warm.a==27 && warm.b==30 && std::abs(warm.hunger-0.34)<1e-12
+                    && warm.dx==0 && warm.dy==0);
+            }
+        }
+        for(const Mutation mutation:{Mutation::Swap,Mutation::MovePos,
+                                    Mutation::ReplaceId,Mutation::StoneToPlant}){
+            auto f=wildlifeScopeMutationFixture(midnight);
+            auto& w=f.sim.world();
+            switch(mutation){
+                case Mutation::Swap:
+                    std::swap(w.resourceNodes[f.iA],w.resourceNodes[f.iB]);
+                    break;
+                case Mutation::MovePos:
+                    w.resourceNodes[f.iA].pos=f.remotePos;
+                    break;
+                case Mutation::ReplaceId:
+                    w.resourceNodes[f.iA]=ResourceNode{
+                        990003,MaterialKind::PlantFood,30,60,false,0,f.remotePos};
+                    break;
+                case Mutation::StoneToPlant:
+                    w.resourceNodes[f.iA].material=MaterialKind::PlantFood;
+                    break;
+            }
+            const auto mutatedBytes=wildlifeScopeEncode(f.sim);
+            Simulation cold{77,0,4};
+            wildlifeScopeRestore(cold,mutatedBytes);
+            assert(wildlifeScopeEncode(cold)==mutatedBytes);
+            f.sim.step();cold.step();
+            const auto warm=wildlifeScopeOutcome(f.nearPos,f.sim.world());
+            const auto restored=wildlifeScopeOutcome(f.nearPos,cold.world());
+            assert(warm.a==restored.a && warm.b==restored.b && warm.c==restored.c
+                && warm.hunger==restored.hunger
+                && warm.dx==restored.dx && warm.dy==restored.dy);
+            assert(wildlifeScopeEncode(f.sim)==wildlifeScopeEncode(cold));
+            if(!midnight){
+                switch(mutation){
+                    case Mutation::Swap:
+                        assert(warm.a==30 && warm.b==30 && warm.hunger==0.5
+                            && warm.dx==0 && warm.dy==0);
+                        break;
+                    case Mutation::MovePos:
+                        assert(warm.a==30 && warm.b==30 && warm.hunger==0.5
+                            && warm.dx==1 && warm.dy==0);
+                        break;
+                    case Mutation::ReplaceId:
+                        assert(warm.a==-1 && warm.b==30 && warm.c==30 && warm.hunger==0.5
+                            && warm.dx==1 && warm.dy==0);
+                        break;
+                    case Mutation::StoneToPlant:
+                        assert(warm.a==30 && warm.b==30 && warm.hunger==0.5
+                            && warm.dx==0 && warm.dy==0);
+                        break;
+                }
+            }else{
+                switch(mutation){
+                    case Mutation::Swap:
+                        assert(warm.a==27 && warm.b==30 && std::abs(warm.hunger-0.34)<1e-12
+                            && warm.dx==0 && warm.dy==0);
+                        break;
+                    case Mutation::MovePos:
+                        assert(warm.a==30 && warm.b==30 && std::abs(warm.hunger-0.62)<1e-12
+                            && warm.dx==0 && warm.dy==0);
+                        break;
+                    case Mutation::ReplaceId:
+                        assert(warm.a==-1 && warm.b==30 && warm.c==30
+                            && std::abs(warm.hunger-0.62)<1e-12
+                            && warm.dx==0 && warm.dy==0);
+                        break;
+                    case Mutation::StoneToPlant:
+                        assert(warm.a==27 && warm.b==30 && std::abs(warm.hunger-0.34)<1e-12
+                            && warm.dx==0 && warm.dy==0);
+                        break;
+                }
+            }
+            std::cout<<"  ["<<(midnight?"midnight":"hourly")<<" "<<names[static_cast<int>(mutation)]
+                <<"] A="<<warm.a<<" B="<<warm.b<<" C="<<warm.c
+                <<" hunger="<<warm.hunger<<std::endl;
+        }
+    }
+}
+
+static int wildlifeScopeSeasonMidnight(const World& world,bool fruit)
+{
+    constexpr ChunkCoord region{25,32};
+    for(int day=1;day<=SimulationDaysPerYear;++day){
+        const int minute=day*SimulationMinutesPerDay;
+        const auto weather=deriveDynamicEnvironment(
+            world.genesisIdentity(),region,minute);
+        const double phase=deriveSimulationCalendar(minute).annualPhase;
+        const double factor=climateClamp01((weather.airTemperatureC-3.0)/12.0)
+            *climateClamp01(1.0-std::abs(phase-(fruit?0.60:0.30))*(fruit?7.0:9.0));
+        if(factor>0.15) return minute;
+    }
+    assert(false && "no active plant phenology midnight in the fixture chunk");
+    return 0;
+}
+
+static Simulation wildlifeScopePlantFixture(
+    int midnight,int quantity,GridPos& nearPos,GridPos& remotePos)
+{
+    Simulation sim{77,0,4};
+    auto& w=sim.world();
+    w.minute=midnight-1;
+    w.resourceNodes.clear();
+    w.wildlifeEnabled=true;
+    w.materializeNaturalChunk({25,32});
+    auto& pop=w.wildlifePopulations.front();
+    pop.animals.clear();
+    pop.dayIndex=midnight/SimulationMinutesPerDay-1;
+    for(auto& n:w.resourceNodes){
+        if(n.material==MaterialKind::PlantFood || n.material==MaterialKind::Fiber
+           || n.material==MaterialKind::Wood){
+            n.trees.clear();n.quantity=0;n.regenerationPerDay=0;
+        }
+    }
+    findWildlifeScopeDryPair(pop,nearPos,remotePos);
+    w.resourceNodes.push_back({880001,MaterialKind::PlantFood,quantity,20,
+        false,0,nearPos});
+    return sim;
+}
+
+static void wildlifeScopeAddDeer(Simulation& sim,GridPos position,double hunger)
+{
+    auto& pop=sim.world().wildlifePopulations.front();
+    auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+    deer.sex=WildlifeSex::Male;
+    deer.hunger01=hunger;
+    deer.position=position;
+    pop.animals.push_back(deer);
+}
+
+static const ResourceNode& wildlifeScopeFindNode(const World& w,ResourceNodeId id)
+{
+    const auto it=std::find_if(w.resourceNodes.begin(),w.resourceNodes.end(),
+        [&](const ResourceNode& n){return n.id==id;});
+    assert(it!=w.resourceNodes.end());
+    return *it;
+}
+
+static void verifyWildlifeRequestScopeLiveDebit()
+{
+    // Flower and fruit are refreshed by advanceNaturalEcology before the
+    // wildlife block; the live debit must scale them from the current stock.
+    for(const bool fruit:{false,true}){
+        GridPos nearPos{},remotePos{};
+        Simulation probe{77,0,4};
+        const int midnight=wildlifeScopeSeasonMidnight(probe.world(),fruit);
+        auto control=wildlifeScopePlantFixture(midnight,10,nearPos,remotePos);
+        auto test=wildlifeScopePlantFixture(midnight,10,nearPos,remotePos);
+        wildlifeScopeAddDeer(test,nearPos,0.5);
+        control.step();test.step();
+        const auto& before=wildlifeScopeFindNode(control.world(),880001);
+        const auto& after=wildlifeScopeFindNode(test.world(),880001);
+        const double signalBefore=fruit?before.fruit01:before.flower01;
+        const double signalAfter=fruit?after.fruit01:after.flower01;
+        assert(before.quantity==10);
+        assert(signalBefore>0.01);
+        assert(after.quantity==7);
+        assert(std::abs(signalAfter-signalBefore*7.0/10.0)<1e-12);
+        assert(std::abs(after.flower01-before.flower01*7.0/10.0)<1e-12);
+        assert(std::abs(after.fruit01-before.fruit01*7.0/10.0)<1e-12);
+        std::cout<<"wildlife-debit "<<(fruit?"fruit":"flower")
+            <<" midnight="<<midnight<<" signal "<<signalBefore
+            <<" -> "<<signalAfter<<" stock 10 -> "<<after.quantity<<std::endl;
+
+        // Depleting the node zeroes both stored reproductive signals.
+        auto empty=wildlifeScopePlantFixture(midnight,2,nearPos,remotePos);
+        wildlifeScopeAddDeer(empty,nearPos,0.5);
+        empty.step();
+        const auto& drained=wildlifeScopeFindNode(empty.world(),880001);
+        assert(drained.quantity==0);
+        assert(drained.flower01==0.0 && drained.fruit01==0.0);
+        assert(std::abs(empty.world().wildlifePopulations.front().animals.front().hunger01
+            -(0.62-0.28*2.0/3.0))<1e-12);
+    }
+    // Wood debit is tree-aware: young regrowth is bitten before stock settles.
+    {
+        constexpr int midnight=SimulationMinutesPerDay;
+        GridPos nearPos{},remotePos{};
+        auto build=[&](bool withDeer){
+            auto sim=wildlifeScopePlantFixture(midnight,0,nearPos,remotePos);
+            auto& w=sim.world();
+            ResourceNode wood{880010,MaterialKind::Wood,5,40,false,0,nearPos};
+            wood.trees.push_back({0,midnight-100,2,2,-1,0});
+            wood.trees.push_back({1,midnight-100,4,4,-1,0});
+            w.resourceNodes.push_back(wood);
+            if(withDeer) wildlifeScopeAddDeer(sim,nearPos,0.5);
+            return sim;
+        };
+        auto control=build(false);
+        auto test=build(true);
+        control.step();test.step();
+        const auto& untouched=wildlifeScopeFindNode(control.world(),880010);
+        const auto& eaten=wildlifeScopeFindNode(test.world(),880010);
+        assert(untouched.quantity==5 && untouched.trees[0].remainingWood==2
+            && untouched.trees[1].remainingWood==4);
+        assert(eaten.quantity==2);
+        assert(eaten.trees[0].remainingWood==0 && eaten.trees[0].felledMinute==midnight);
+        assert(eaten.trees[1].remainingWood==3 && eaten.trees[1].felledMinute==-1);
+        const auto& deer=test.world().wildlifePopulations.front().animals.front();
+        assert(std::abs(deer.hunger01-0.34)<1e-12);
+        std::cout<<"wildlife-debit wood stock 5 -> "<<eaten.quantity
+            <<" trees "<<eaten.trees[0].remainingWood<<"/"<<eaten.trees[1].remainingWood
+            <<std::endl;
+    }
+}
+
+static void verifyWildlifeRequestScopeOrdering()
+{
+    constexpr int midnight=SimulationMinutesPerDay;
+    const auto fixture=[&](GridPos& nearPos,GridPos& neighborPos,
+                           std::vector<ResourceNode> nodes){
+        Simulation sim{77,0,4};
+        auto& w=sim.world();
+        w.minute=midnight-1;
+        w.resourceNodes.clear();
+        w.wildlifeEnabled=true;
+        w.materializeNaturalChunk({25,32});
+        auto& pop=w.wildlifePopulations.front();
+        pop.animals.clear();
+        w.resourceNodes.clear();
+        findWildlifeScopeDryCells(pop,nearPos,neighborPos);
+        w.resourceNodes=std::move(nodes);
+        wildlifeScopeAddDeer(sim,nearPos,0.5);
+        return sim;
+    };
+    // Duplicate IDs: ascending original resource index wins the equal-distance,
+    // equal-id tie (the later duplicate is skipped by the existing >= rule).
+    {
+        GridPos nearPos{},neighborPos{};
+        auto sim=fixture(nearPos,neighborPos,{
+            {500,MaterialKind::PlantFood,10,20,false,0,{0,0}},
+            {500,MaterialKind::PlantFood,10,20,false,0,{0,0}}});
+        sim.world().resourceNodes[0].pos=nearPos;
+        sim.world().resourceNodes[1].pos=nearPos;
+        sim.step();
+        assert(wildlifeScopeFindNode(sim.world(),500).quantity==7);
+        assert(sim.world().resourceNodes[1].quantity==10);
+    }
+    // Lower ID wins an equal-distance tie even at a later original index.
+    {
+        GridPos nearPos{},neighborPos{};
+        auto sim=fixture(nearPos,neighborPos,{
+            {600,MaterialKind::PlantFood,10,20,false,0,{0,0}},
+            {400,MaterialKind::PlantFood,10,20,false,0,{0,0}}});
+        sim.world().resourceNodes[0].pos=nearPos;
+        sim.world().resourceNodes[1].pos=nearPos;
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==10);
+        assert(wildlifeScopeFindNode(sim.world(),400).quantity==7);
+    }
+    // Distance is ranked before the ID tie-break.
+    {
+        GridPos nearPos{},neighborPos{};
+        auto sim=fixture(nearPos,neighborPos,{
+            {100,MaterialKind::PlantFood,10,20,false,0,{0,0}},
+            {200,MaterialKind::PlantFood,10,20,false,0,{0,0}}});
+        sim.world().resourceNodes[0].pos=neighborPos;
+        sim.world().resourceNodes[1].pos=nearPos;
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==10);
+        assert(wildlifeScopeFindNode(sim.world(),200).quantity==7);
+    }
+    // ID 0 has no generated patch match and keeps its literal position.
+    {
+        GridPos nearPos{},neighborPos{};
+        auto sim=fixture(nearPos,neighborPos,{
+            {0,MaterialKind::PlantFood,10,20,false,0,{0,0}}});
+        sim.world().resourceNodes[0].pos=nearPos;
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==7);
+    }
+    // A non-generated node falls back to its literal stored position.
+    {
+        GridPos nearPos{},neighborPos{};
+        auto sim=fixture(nearPos,neighborPos,{
+            {770001,MaterialKind::PlantFood,10,20,false,0,{0,0}}});
+        sim.world().resourceNodes[0].pos=nearPos;
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==7);
+    }
+    std::cout<<"wildlife ordering/id0/fallback passed"<<std::endl;
+}
+
+static void verifyWildlifeRequestScopeCompetition()
+{
+    constexpr int midnight=SimulationMinutesPerDay;
+    const auto build=[&](int stock){
+        Simulation sim{77,0,4};
+        auto& w=sim.world();
+        w.minute=midnight-1;
+        w.resourceNodes.clear();
+        w.wildlifeEnabled=true;
+        w.materializeNaturalChunk({25,32});
+        auto& pop=w.wildlifePopulations.front();
+        pop.animals.clear();
+        w.resourceNodes.clear();
+        GridPos nearPos{},neighborPos{};
+        findWildlifeScopeDryCells(pop,nearPos,neighborPos);
+        w.resourceNodes.push_back({880020,MaterialKind::PlantFood,stock,20,
+            false,0,nearPos});
+        wildlifeScopeAddDeer(sim,nearPos,0.5);
+        wildlifeScopeAddDeer(sim,nearPos,0.5);
+        return sim;
+    };
+    {
+        auto sim=build(5);
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==0);
+        const auto& animals=sim.world().wildlifePopulations.front().animals;
+        assert(animals.size()==2);
+        assert(std::abs(animals[0].hunger01-0.34)<1e-12);
+        assert(std::abs(animals[1].hunger01-(0.62-0.28*2.0/3.0))<1e-12);
+    }
+    {
+        auto sim=build(4);
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==0);
+        const auto& animals=sim.world().wildlifePopulations.front().animals;
+        assert(std::abs(animals[0].hunger01-0.34)<1e-12);
+        assert(std::abs(animals[1].hunger01-(0.62-0.28*1.0/3.0))<1e-12);
+    }
+    {
+        auto sim=build(0);
+        sim.step();
+        assert(sim.world().resourceNodes[0].quantity==0);
+        const auto& animals=sim.world().wildlifePopulations.front().animals;
+        assert(std::abs(animals[0].hunger01-0.62)<1e-12);
+        assert(std::abs(animals[1].hunger01-0.62)<1e-12);
+    }
+    std::cout<<"wildlife competition/live quantity0 passed"<<std::endl;
+}
+
+static void verifyWildlifeLegacyPublicContract()
+{
+    WildlifePopulation pop;
+    pop.worldSeed=77;
+    pop.generationVersion=4;
+    pop.habitat.available=true;
+    pop.habitat.coord={25,32};
+    pop.nextSerial=1;
+    const auto land=wildlifeLandAdmission(pop);
+    GridPos nearPos{},neighborPos{},firstLine{},secondLine{},endLine{};
+    findWildlifeScopeDryCells(pop,nearPos,neighborPos);
+    findWildlifeScopeDryLine(pop,firstLine,secondLine,endLine);
+    auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+    deer.sex=WildlifeSex::Male;
+    deer.position=nearPos;
+    deer.hunger01=0.5;
+
+    std::vector<ResourceNodeId> calls;
+    const WildlifePlantPosition compat=[&](const ResourceNode& node)->GridPos{
+        calls.push_back(node.id);
+        if(node.id==10) return nearPos;
+        if(node.id==14) return neighborPos;
+        return GridPos{0,0};
+    };
+    std::vector<ResourceNode> resources{
+        {0,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+        {10,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+        {11,MaterialKind::PlantFood,5,10,false,0,neighborPos},
+        {12,MaterialKind::Stone,5,10,false,0,{0,0}},
+        {13,MaterialKind::Fiber,5,10,false,0,{0,0}},
+        {14,MaterialKind::Wood,5,10,false,0,{0,0}},
+        {15,MaterialKind::Water,5,10,false,0,{0,0}}};
+    GridPos selected{};
+    const auto* nearest=wildlifeNearestPlant(
+        pop,deer,resources,1440,2,land,&compat,&selected);
+    assert(nearest==&resources[1]);
+    assert(sameGridPos(selected,nearPos));
+    // Only id!=0 plant nodes with a {0,0} stored position call the legacy
+    // callback, once each in ascending resource order.
+    assert((calls==std::vector<ResourceNodeId>{10,13,14}));
+
+    // Equal-distance selection precedence is preserved for public callers.
+    {
+        std::vector<ResourceNode> nodes{
+            {20,MaterialKind::PlantFood,5,10,false,0,nearPos},
+            {20,MaterialKind::PlantFood,5,10,false,0,nearPos}};
+        assert(wildlifeNearestPlant(pop,deer,nodes,1440,2,land)==&nodes[0]);
+    }
+    {
+        std::vector<ResourceNode> nodes{
+            {30,MaterialKind::PlantFood,5,10,false,0,nearPos},
+            {25,MaterialKind::PlantFood,5,10,false,0,nearPos}};
+        assert(wildlifeNearestPlant(pop,deer,nodes,1440,2,land)==&nodes[1]);
+    }
+    {
+        std::vector<ResourceNode> nodes{
+            {5,MaterialKind::PlantFood,5,10,false,0,neighborPos},
+            {99,MaterialKind::PlantFood,5,10,false,0,nearPos}};
+        assert(wildlifeNearestPlant(pop,deer,nodes,1440,2,land)==&nodes[1]);
+    }
+    {
+        std::vector<ResourceNode> nodes{
+            {0,MaterialKind::PlantFood,5,10,false,0,nearPos}};
+        calls.clear();
+        assert(wildlifeNearestPlant(pop,deer,nodes,1440,2,land,&compat)==&nodes[0]);
+        assert(calls.empty());
+    }
+    {
+        std::vector<ResourceNode> nodes{
+            {40,MaterialKind::PlantFood,5,10,false,0,nearPos},
+            {41,MaterialKind::PlantFood,5,10,false,0,neighborPos}};
+        std::vector<GridPos> approachCalls;
+        const WildlifePlantApproachable approachable=[&](GridPos p){
+            approachCalls.push_back(p);
+            return sameGridPos(p,neighborPos);
+        };
+        (void)approachable;
+        selected={};
+        assert(wildlifeNearestPlant(pop,deer,nodes,1440,2,land,nullptr,
+            &selected,&approachable)==&nodes[1]);
+        assert(sameGridPos(selected,neighborPos));
+        assert(approachCalls.size()==2 && sameGridPos(approachCalls[0],nearPos)
+            && sameGridPos(approachCalls[1],neighborPos));
+    }
+
+    // Public consume keeps the callback contract and debits live stock.
+    {
+        std::vector<ResourceNode> nodes{
+            {0,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+            {10,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+            {13,MaterialKind::Fiber,5,10,false,0,{0,0}},
+            {14,MaterialKind::Wood,5,10,false,0,{0,0}}};
+        calls.clear();
+        assert(wildlifeConsumePlants(pop,deer,nodes,1440,land,&compat)==3);
+        assert(nodes[1].quantity==2);
+        assert((calls==std::vector<ResourceNodeId>{10,13,14}));
+        calls.clear();
+        assert(wildlifeConsumePlants(pop,deer,nodes,1440,land,&compat)==2);
+        assert(nodes[1].quantity==0);
+        assert((calls==std::vector<ResourceNodeId>{10,13,14}));
+        assert(wildlifeConsumePlants(pop,deer,nodes,1440,land,&compat)==0);
+        assert((calls==std::vector<ResourceNodeId>{10,13,14,10,13,14}));
+        std::vector<ResourceNode> plain{
+            {10,MaterialKind::PlantFood,5,10,false,0,nearPos}};
+        deer.hunger01=0.5;
+        assert(wildlifeConsumePlants(pop,deer,plain,1440)==3);
+        assert(plain[0].quantity==2);
+    }
+    // Public approach still moves one dry step toward the resolved target.
+    {
+        auto mover=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+        mover.sex=WildlifeSex::Male;
+        mover.position=firstLine;
+        mover.hunger01=0.5;
+        const WildlifePlantPosition targetCompat=[&](const ResourceNode& node)->GridPos{
+            calls.push_back(node.id);
+            return node.id==50?endLine:GridPos{0,0};
+        };
+        std::vector<ResourceNode> nodes{
+            {50,MaterialKind::PlantFood,5,10,false,0,{0,0}}};
+        calls.clear();
+        assert(wildlifeApproachPlants(
+            pop,mover,nodes,1440,{},land,&targetCompat));
+        assert(sameGridPos(mover.position,secondLine));
+        assert((calls==std::vector<ResourceNodeId>{50}));
+    }
+    // Public hourly and daily wrappers preserve the same callback order.
+    {
+        WildlifePopulation hourly;
+        hourly.worldSeed=77;
+        hourly.generationVersion=4;
+        hourly.habitat.available=true;
+        hourly.habitat.coord={25,32};
+        hourly.nextSerial=1;
+        auto walker=wildlifeCreateAnimal(hourly,WildlifeSpecies::Deer,true);
+        walker.sex=WildlifeSex::Male;
+        walker.position=nearPos;
+        walker.hunger01=0.5;
+        hourly.animals.push_back(walker);
+        std::vector<ResourceNode> nodes{
+            {0,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+            {10,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+            {13,MaterialKind::Fiber,5,10,false,0,{0,0}},
+            {14,MaterialKind::Wood,5,10,false,0,{0,0}}};
+        calls.clear();
+        stepWildlifeHour(hourly,24,{},&nodes,&compat);
+        assert((calls==std::vector<ResourceNodeId>{10,13,14}));
+    }
+    {
+        WildlifePopulation daily;
+        daily.worldSeed=77;
+        daily.generationVersion=4;
+        daily.habitat.available=true;
+        daily.habitat.coord={25,32};
+        daily.nextSerial=1;
+        auto feeder=wildlifeCreateAnimal(daily,WildlifeSpecies::Deer,true);
+        feeder.sex=WildlifeSex::Male;
+        feeder.position=nearPos;
+        feeder.hunger01=0.5;
+        daily.animals.push_back(feeder);
+        std::vector<ResourceNode> nodes{
+            {0,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+            {10,MaterialKind::PlantFood,5,10,false,0,{0,0}},
+            {13,MaterialKind::Fiber,5,10,false,0,{0,0}},
+            {14,MaterialKind::Wood,5,10,false,0,{0,0}}};
+        calls.clear();
+        const auto report=stepWildlifeDay(daily,1,{},&nodes,&compat);
+        assert(report.advanced);
+        assert(nodes[1].quantity==2);
+        assert(std::abs(daily.animals.front().hunger01-0.34)<1e-12);
+        assert((calls==std::vector<ResourceNodeId>{10,13,14}));
+    }
+    std::cout<<"wildlife legacy public contract passed"<<std::endl;
+}
+
+static void verifyNonOriginWildlifePlantOwner()
+{
+    constexpr WorldSeed seed=77;
+    constexpr ChunkCoord region{26,27};
+    constexpr ResourceNodeId sourceId=8830580813408763938ULL;
+    constexpr GridPos canonical{846,870};
+    constexpr GridPos stale{80,80};
+    const auto node=[](World& world)->ResourceNode&{
+        const auto it=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+            [](const ResourceNode& n){return n.id==sourceId;});
+        assert(it!=world.resourceNodes.end());
+        return *it;
+    };
+    const auto save=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes;std::string error;
+        assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));return bytes;
+    };
+    const auto restore=[](Simulation& sim,const std::vector<std::uint8_t>& bytes){
+        SimulationStateSnapshot decoded;std::string error;
+        assert(decodeSimulationSnapshot(bytes,decoded,&error));
+        assert(sim.restoreSnapshot(decoded,&error));
+    };
+    bool all=true;
+    for(const bool daily:{false,true}){
+        Simulation setup{seed,0,4};
+        auto& w=setup.world();
+        w.minute=(daily?1440:60)-1;
+        w.resourceNodes.clear();
+        w.wildlifeEnabled=true;
+        w.materializeNaturalChunk(region);
+        auto& pop=w.wildlifePopulations.front();
+        pop.animals.clear();
+        auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+        deer.hunger01=0.5;
+        deer.position=canonical;
+        const auto land=wildlifeLandAdmission(pop);
+        assert(land.allows(canonical));
+        if(!daily){
+            bool found=false;
+            for(const auto d:WildlifeCardinalSteps){
+                const GridPos from{canonical.x+3*d.x,canonical.y+3*d.y};
+                const GridPos next{canonical.x+2*d.x,canonical.y+2*d.y};
+                if(wildlifeLandStepAllowed(land,from,next)){deer.position=from;found=true;break;}
+            }
+            assert(found);
+        }
+        for(auto& r:w.resourceNodes){
+            if(r.id!=sourceId&&(r.material==MaterialKind::PlantFood
+              ||r.material==MaterialKind::Fiber||r.material==MaterialKind::Wood)){
+                assert(r.trees.empty());r.quantity=0;
+            }
+        }
+        node(w).quantity=70;
+        pop.animals.push_back(deer);
+        const auto correct=save(setup);
+        node(w).pos=stale;
+        const auto displaced=save(setup);
+        Simulation normal{seed,0,4},divergent{seed,0,4},resumed{seed,0,4};
+        restore(normal,correct);restore(divergent,displaced);restore(resumed,displaced);
+        assert(save(divergent)==displaced);
+        normal.step();divergent.step();resumed.step();
+        assert(save(divergent)==save(resumed));
+        const auto& a=normal.world().wildlifePopulations.front().animals.front();
+        const auto& b=divergent.world().wildlifePopulations.front().animals.front();
+        const auto distance=[&](GridPos p){return std::abs(p.x-canonical.x)+std::abs(p.y-canonical.y);};
+        std::cout<<"wildlife-owner "<<(daily?"daily":"hourly")
+            <<" minute="<<divergent.world().minute<<" expectedDistance="<<distance(a.position)
+            <<" actualDistance="<<distance(b.position)<<" expectedStock="<<node(normal.world()).quantity
+            <<" actualStock="<<node(divergent.world()).quantity<<" expectedHunger="<<a.hunger01
+            <<" actualHunger="<<b.hunger01<<std::endl;
+        if(daily){assert(a.hunger01<deer.hunger01);}
+        else{assert(distance(a.position)==2);assert(node(normal.world()).quantity==70);}
+        all &= sameGridPos(a.position,b.position) && a.hunger01==b.hunger01
+            && node(normal.world()).quantity==node(divergent.world()).quantity;
+        assert(sameGridPos(node(divergent.world()).pos,stale));
+    }
+    // Same nonzero stale cache, now inside a real dry cell but far from the
+    // authoritative resource. A deer at the cache must not debit this source.
+    {
+        Simulation setup{seed,0,4};
+        auto& w=setup.world(); w.minute=1439;
+        w.resourceNodes.clear();w.wildlifeEnabled=true;w.materializeNaturalChunk(region);
+        auto& pop=w.wildlifePopulations.front();pop.animals.clear();
+        auto deer=wildlifeCreateAnimal(pop,WildlifeSpecies::Deer,true);
+        deer.hunger01=0.5;
+        const auto land=wildlifeLandAdmission(pop);
+        const auto origin=chunkOriginGrid(region);
+        bool found=false;
+        for(int y=0;y<WildlifeCellsPerChunk&&!found;++y)
+            for(int x=0;x<WildlifeCellsPerChunk;++x){
+                const GridPos p{origin.x+x,origin.y+y};
+                if(std::abs(p.x-canonical.x)+std::abs(p.y-canonical.y)>6 &&land.allows(p)){
+                    deer.position=p;found=true;break;
+                }
+            }
+        assert(found);
+        for(auto& r:w.resourceNodes){
+            if(r.id!=sourceId&&(r.material==MaterialKind::PlantFood
+              ||r.material==MaterialKind::Fiber||r.material==MaterialKind::Wood)){
+                assert(r.trees.empty());r.quantity=0;
+            }
+        }
+        node(w).quantity=70;
+        pop.animals.push_back(deer);
+        const auto correct=save(setup);
+        node(w).pos=deer.position;
+        const auto displaced=save(setup);
+        Simulation normal{seed,0,4},divergent{seed,0,4};
+        restore(normal,correct);restore(divergent,displaced);
+        normal.step();divergent.step();
+        const auto& a=normal.world().wildlifePopulations.front().animals.front();
+        const auto& b=divergent.world().wildlifePopulations.front().animals.front();
+        std::cout<<"wildlife-owner remote cache minute="<<divergent.world().minute
+            <<" expectedStock="<<node(normal.world()).quantity<<" actualStock="<<node(divergent.world()).quantity
+            <<" expectedHunger="<<a.hunger01<<" actualHunger="<<b.hunger01<<std::endl;
+        assert(a.hunger01>deer.hunger01);
+        all &= a.hunger01==b.hunger01 && node(normal.world()).quantity==node(divergent.world()).quantity;
+        // Without a new schema, preserve the original cached coordinate.
+        assert(sameGridPos(node(divergent.world()).pos,deer.position));
+    }
+    assert(all);
+}
+
+
 static void verifyCompatibilityPlantIdentityPrecedence()
 {
     // Synthetic duplicate IDs exercise exact selection precedence, not a
@@ -801,6 +1637,13 @@ int main()
     verifyMacroOceanResourceAccessAuthority();
     verifyNonOriginPlantOwnerAfterRestore();
     verifySameTickPlantTemperatureReuse();
+    verifyWildlifeRequestScopeStructure();
+    verifyWildlifeRequestScopeMutations();
+    verifyWildlifeRequestScopeLiveDebit();
+    verifyWildlifeRequestScopeOrdering();
+    verifyWildlifeRequestScopeCompetition();
+    verifyWildlifeLegacyPublicContract();
+    verifyNonOriginWildlifePlantOwner();
     verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
     // Real generated patch seen in the seed-77 day-72 public WASM run.

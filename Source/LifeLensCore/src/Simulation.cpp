@@ -29,6 +29,7 @@
 #include <array>
 #include <iomanip>
 #include <limits>
+#include <map>
 #include <sstream>
 #include <utility>
 namespace lifelens {
@@ -5791,6 +5792,56 @@ void Simulation::advanceAutonomousFamilyProgression()
     }
 }
 
+// Request/step-scoped plant candidate view. Constructed on the stack inside
+// the hourly wildlife boundary block, non-copyable, never stored on World and
+// never serialized. Positions are resolved from the live World on the first
+// browsing query of the boundary; live stock always stays on the real
+// resourceNodes entry addressed by index. Destroyed when the block exits.
+struct WildlifePlantRequestScope {
+    struct Entry { std::size_t index; GridPos position; };
+    explicit WildlifePlantRequestScope(const World& world):world_(world){}
+    WildlifePlantRequestScope(const WildlifePlantRequestScope&)=delete;
+    WildlifePlantRequestScope& operator=(const WildlifePlantRequestScope&)=delete;
+    const std::vector<Entry>& forHabitat(ChunkCoord coord)
+    {
+        if(!built_){
+            built_=true;
+            for(std::size_t i=0;i<world_.resourceNodes.size();++i){
+                const auto& node=world_.resourceNodes[i];
+                if(node.material!=MaterialKind::PlantFood
+                   &&node.material!=MaterialKind::Fiber
+                   &&node.material!=MaterialKind::Wood) continue;
+                const auto* patch=findGeneratedNaturalResourcePatch(world_,node);
+                const GridPos position=patch?patch->pos:node.pos;
+                slices_[chunkCoordForGrid(position)].push_back({i,position});
+            }
+        }
+        const auto it=slices_.find(coord);
+        return it==slices_.end()?empty():it->second;
+    }
+private:
+    static const std::vector<Entry>& empty()
+    {
+        static const std::vector<Entry> none;
+        return none;
+    }
+    const World& world_;
+    bool built_=false;
+    std::map<ChunkCoord,std::vector<Entry>> slices_;
+};
+
+struct ScopedWildlifePlantSource {
+    WildlifePlantRequestScope& scope;
+    const std::vector<ResourceNode>* resources=nullptr;
+    template <class Inspect>
+    void scan(const WildlifePopulation& population,Inspect&& inspect) const
+    {
+        const auto& slice=scope.forHabitat(population.habitat.coord);
+        for(const auto& entry:slice)
+            inspect((*resources)[entry.index],entry.position);
+    }
+};
+
 void Simulation::step(){
     advanceHouseholdMigration();
     advanceDependentCare();
@@ -6172,28 +6223,20 @@ void Simulation::step(){
         world_,settlementPopulationAfterMovement);
     advancePrimitiveFireOneMinute(world_);
     world_.environmentalResidues.advanceToMinute(world_.minute);
-    if(world_.minute%60==0){
+    if(world_.minute%60==0 && !world_.wildlifePopulations.empty()){
         const auto humans=livingResidentPositions();
-        // Only a positionless browsable node triggers the legacy search.
-        // One transient lookup serves all populations at this boundary.
-        GeneratedResourceCompatibilityPositions positions;
-        const WildlifePlantPosition compatibilityPosition=[this,&positions](const ResourceNode& node){
-            if(positions.empty()) findGeneratedResourceCompatibilityPositions(world_,positions,
-                [](const ResourceNode& candidate){
-                    return candidate.material==MaterialKind::PlantFood
-                        || candidate.material==MaterialKind::Fiber
-                        || candidate.material==MaterialKind::Wood;
-                });
-            return generatedResourceCompatibilityPosition(node,positions);
-        };
-        if(world_.minute%(24*60)!=0){
-            for(auto& population:world_.wildlifePopulations)
-                stepWildlifeHour(population,world_.minute/60,humans,&world_.resourceNodes,
-                    &compatibilityPosition);
-        }else{
-            for(auto& population:world_.wildlifePopulations)
-                stepWildlifeDay(population,world_.minute/(24*60),humans,&world_.resourceNodes,
-                    &compatibilityPosition);
+        // Request-scoped plant view: built lazily from the live world on the
+        // first browsing search inside this step, then discarded. It is never
+        // stored on World, never serialized, and cannot outlive the step.
+        WildlifePlantRequestScope plantScope(world_);
+        for(auto& population:world_.wildlifePopulations){
+            ScopedWildlifePlantSource plantSource{plantScope,&world_.resourceNodes};
+            if(world_.minute%(24*60)!=0)
+                detail::stepWildlifeHourFrom(population,world_.minute/60,humans,
+                    &world_.resourceNodes,&plantSource);
+            else
+                detail::stepWildlifeDayFrom(population,world_.minute/(24*60),humans,
+                    &world_.resourceNodes,&plantSource);
         }
     }
     if(world_.minute%(24*60)==0){
