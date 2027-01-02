@@ -102,7 +102,12 @@ static bool portableRngRestore(const std::vector<std::uint8_t>& base)
                 savedCursor=savedCursor*10+std::uint64_t(c-'0');
             }
             if(savedCursor>n) return false;
+            // libstdc++ and the vectorized libc++ ABI write the same canonical
+            // words + cursor; the classic libc++ ABI writes the equivalent
+            // rotated batch with cursor 0, verified by the replay below.
+#if !defined(_LIBCPP_VERSION) || defined(_LIBCPP_ABI_VECTORIZED_MERSENNE_TWISTER_ENGINE)
             if(rng==libstdcxx && cursor<n && rewritten!=libstdcxx) return false;
+#endif
             SimulationStateSnapshot again;
             if(!decodeSimulationSnapshot(reencoded,again)) return false;
             Engine expected(seed);

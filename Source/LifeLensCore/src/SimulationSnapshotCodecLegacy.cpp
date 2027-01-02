@@ -450,6 +450,24 @@ std::string writeWorldRng(const std::mt19937_64& rng)
             if(matches(candidate)){ cursor=candidate; break; }
     return ringFor(cursor)+" "+std::to_string(cursor);
 }
+#elif defined(_LIBCPP_VERSION)
+std::string writeWorldRng(const std::mt19937_64& rng)
+{
+    using Engine=std::mt19937_64;
+    constexpr std::size_t n=Engine::state_size;
+    // Classic libc++ stores the lazy ring rotated at its cursor and omits the
+    // cursor. Loading that stream and advancing one full batch leaves the
+    // twisted batch with cursor 0, which is the canonical ring for cursor 0.
+    std::ostringstream raw;
+    raw<<rng;
+    const std::string rotated=raw.str();
+    Engine probe;
+    { std::istringstream input(rotated); if(!static_cast<bool>(input>>probe)) return rotated; }
+    probe.discard(n);
+    std::ostringstream canonical;
+    canonical<<probe;
+    return canonical.str()+" 0";
+}
 #else
 std::string writeWorldRng(const std::mt19937_64& rng)
 {
@@ -484,11 +502,11 @@ bool readWorldRng(const std::string& state,std::mt19937_64& rng)
     }
     if(count!=n && (count!=n+1||words[n]>n)) return false;
 
-#if defined(_LIBCPP_VERSION)
-    // libc++ streams carry no cursor. Load the 312 ring words through the
-    // public operator>> (which sets the cursor to 0) and advance with
-    // discard(cursor). For a canonical 313-token stream this restores the
-    // exact state; for legacy 312-token text, cursor 312 advances a full
+#if defined(_LIBCPP_VERSION) && defined(_LIBCPP_ABI_VECTORIZED_MERSENNE_TWISTER_ENGINE)
+    // The vectorized libc++ stream carries no cursor. Load the 312 ring words
+    // through the public operator>> (which sets the cursor to 0) and advance
+    // with discard(cursor). For a canonical 313-token stream this restores
+    // the exact state; for legacy 312-token text, cursor 312 advances a full
     // batch and reaches the identical next batch on the vectorized ABI.
     {
         const auto cursor=count==n ? static_cast<std::size_t>(n) : static_cast<std::size_t>(words[n]);
@@ -498,6 +516,42 @@ bool readWorldRng(const std::string& state,std::mt19937_64& rng)
         if(!static_cast<bool>(input>>rng)) return false;
         rng.discard(cursor);
         return true;
+    }
+#elif defined(_LIBCPP_VERSION)
+    if(count==n+1){
+        const auto cursor=static_cast<std::size_t>(words[n]);
+        // Classic libc++ streams store the lazy ring rotated at the cursor
+        // and operator>> starts its next update at the first word. Convert
+        // the canonical twisted batch back to that layout by undoing the
+        // twist backwards. The first word's unused low bits are never read
+        // by the next twist and need not be recovered.
+        auto ring=words;
+        if(cursor<n){
+            constexpr auto m=Engine::shift_size;
+            constexpr auto lowMask=(std::uint64_t{1}<<Engine::mask_bits)-1;
+            constexpr auto xorMask=Engine::xor_mask;
+            static_assert((xorMask>>63)==1,"twist must preserve the parity bit");
+            std::array<std::uint64_t,n> preceding{};
+            for(std::size_t i=n;i--!=0;){
+                const auto tapped=i+m<n ? preceding[i+m] : words[i+m-n];
+                const auto mixed=words[i]^tapped;
+                const auto parity=mixed>>63;
+                const auto joined=((mixed^(parity ? xorMask : 0))<<1)|parity;
+                preceding[i]=(preceding[i]&lowMask)|(joined&~lowMask);
+                if(i+1<n) preceding[i+1]=(preceding[i+1]&~lowMask)|(joined&lowMask);
+                else if((joined&lowMask)!=(words[0]&lowMask)) return false;
+            }
+            std::copy(preceding.begin()+cursor,preceding.end(),ring.begin());
+            std::copy_n(words.begin(),cursor,ring.begin()+n-cursor);
+        }
+        std::string normalized;
+        normalized.reserve(state.size());
+        for(std::size_t i=0;i<n;++i){
+            if(i!=0) normalized+=' ';
+            normalized+=std::to_string(ring[i]);
+        }
+        std::istringstream input(normalized);
+        return static_cast<bool>(input>>rng);
     }
 #else
     if(count==n){
