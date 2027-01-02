@@ -153,6 +153,12 @@ inline GenerationContinuityReport assessGenerationContinuity(
     report.lineageCycleDetected=generationDepths.cycleDetected
         || generationDepths.safetyLimitReached;
 
+    std::unordered_set<CharacterId> livingResidents;
+    livingResidents.reserve(residents.size());
+    for(const Character* resident:residents){
+        if(resident!=nullptr && resident->alive) livingResidents.insert(resident->id);
+    }
+
     for(const Character* resident:residents){
         if(resident==nullptr || !resident->alive) continue;
 
@@ -161,8 +167,21 @@ inline GenerationContinuityReport assessGenerationContinuity(
             ++report.reproductiveAdults;
         }
 
+        // A recorded parent who already died is history, not a present
+        // next-generation signal: only living parents keep this resident in
+        // livingWithParents so dead ancestry cannot mask AtRisk.
         const GenealogyNode* node=genealogy.find(resident->id);
-        if(node!=nullptr && !node->parents.empty()) ++report.livingWithParents;
+        bool hasLivingParent=false;
+        if(node!=nullptr){
+            for(CharacterId parent:node->parents){
+                if(parent!=0 && parent!=resident->id
+                   && livingResidents.count(parent)!=0){
+                    hasLivingParent=true;
+                    break;
+                }
+            }
+        }
+        if(hasLivingParent) ++report.livingWithParents;
         const auto depthIt=
             generationDepths.depthByCharacter.find(resident->id);
         const int depth=depthIt!=generationDepths.depthByCharacter.end()
@@ -209,7 +228,10 @@ inline GenerationContinuityReport assessGenerationContinuity(
         report.status=ContinuityStatus::AtRisk;
     } else if(report.maxGenerationDepth>=2 && !report.adultShortage && futureCohort){
         report.status=ContinuityStatus::Stable;
-    } else if(futureCohort){
+    } else if(futureCohort || report.maxGenerationDepth>0){
+        // A lineage that has already produced a later generation stays
+        // Transitioning even when that generation's parents are no longer
+        // alive; only an unextended founding cohort is Founding.
         report.status=ContinuityStatus::Transitioning;
     } else {
         report.status=ContinuityStatus::Founding;

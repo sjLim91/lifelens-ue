@@ -135,5 +135,54 @@ int main()
         cyclicResidents,cyclic,noPregnancies);
     CHECK(cyclicReport.lineageCycleDetected);
 
+    // Next-generation evidence must come from living people. Recording dead
+    // parents of an aging, non-reproductive cohort must not erase AtRisk.
+    Character orphanA=makeResident(70,LifeStage::Elderly,0.0);
+    Character orphanB=makeResident(71,LifeStage::Elderly,0.0);
+    std::vector<Character*> orphans={&orphanA,&orphanB};
+    GenealogyBook deadParents;
+    CHECK(deadParents.registerBirth(orphanA.id,60,61));
+    CHECK(deadParents.registerBirth(orphanB.id,60,61));
+    const auto orphanReport=assessGenerationContinuity(orphans,deadParents,noPregnancies);
+    CHECK(orphanReport.livingWithParents==0);
+    CHECK(orphanReport.nextGenerationAbsent);
+    CHECK(orphanReport.reproductiveBaseLow);
+    CHECK(orphanReport.status==ContinuityStatus::AtRisk);
+    CHECK(orphanReport.atRisk());
+    const auto unrecordedOrphans=assessGenerationContinuity(
+        orphans,GenealogyBook{},noPregnancies);
+    CHECK(orphanReport.status==unrecordedOrphans.status);
+    // Only the recorded lineage depth remains in the score; dead parents
+    // must not add a next-generation credit.
+    const double lineageOnlyScore=0.30*1.0+0.25*0.0+0.30*0.0+0.15*0.5;
+    CHECK(orphanReport.continuityScore==lineageOnlyScore);
+
+    // A living child with a living parent still counts as a next generation.
+    Character parentA2=makeResident(72,LifeStage::Adult,1.0);
+    Character parentB2=makeResident(76,LifeStage::Adult,1.0);
+    Character minor=makeResident(73,LifeStage::Child,0.0);
+    CHECK(deadParents.registerBirth(minor.id,parentA2.id,77));
+    std::vector<Character*> livingLine={&parentA2,&parentB2,&minor};
+    const auto livingLineReport=assessGenerationContinuity(
+        livingLine,deadParents,noPregnancies);
+    CHECK(livingLineReport.livingWithParents==1);
+    CHECK(!livingLineReport.nextGenerationAbsent);
+    CHECK(livingLineReport.status==ContinuityStatus::Transitioning);
+
+    // A second-generation adult cohort with only dead parents has already
+    // crossed the founding generation, but no next generation has arrived.
+    Character secondGenA=makeResident(74,LifeStage::Adult,1.0);
+    Character secondGenB=makeResident(75,LifeStage::Adult,1.0);
+    std::vector<Character*> secondGeneration={&secondGenA,&secondGenB};
+    GenealogyBook secondGenerationLineage;
+    CHECK(secondGenerationLineage.registerBirth(secondGenA.id,80,81));
+    CHECK(secondGenerationLineage.registerBirth(secondGenB.id,80,81));
+    const auto secondGenerationReport=assessGenerationContinuity(
+        secondGeneration,secondGenerationLineage,noPregnancies);
+    CHECK(secondGenerationReport.livingWithParents==0);
+    CHECK(secondGenerationReport.nextGenerationAbsent);
+    CHECK(secondGenerationReport.status==ContinuityStatus::Transitioning);
+    CHECK(!secondGenerationReport.atRisk());
+
     return 0;
 }
