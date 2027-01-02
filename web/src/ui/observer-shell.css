@@ -17,7 +17,8 @@ button:disabled { opacity: .45; }
 .world-style-switch { position: absolute; z-index: 6; top: 143px; right: 14px; min-height: 36px; padding: 7px 12px; border-radius: 11px; border: 1px solid #6b8c65; background: rgba(20, 43, 29, .93); color: #e9f2d8; font-size: 11px; box-shadow: 0 4px 18px #0003; }
 .world-style-switch:hover:not(:disabled) { background: #315a37; }
 @media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
-  .world-style-switch { top: 131px; right: max(12px, env(safe-area-inset-right)); padding: 7px 9px; font-size: 10px; }
+  /* A-6: the class rule above outranks the shared mobile button floor. */
+  .world-style-switch { top: 131px; right: max(12px, env(safe-area-inset-right)); padding: 7px 9px; font-size: 10px; min-height: 48px; }
 }
 
 .asset-credits-link { color: var(--shell-muted); background: transparent; border-color: transparent; }
@@ -94,7 +95,7 @@ button:disabled { opacity: .45; }
   .world-playback, .world-recenter, .mobile-navigation { pointer-events: auto; background: #112219; border: 1px solid #53654b; box-shadow: 0 4px 16px #0003; }
   .world-playback { display: flex; align-items: center; gap: 3px; padding: 4px; border-radius: 16px; }
   .playback-label { padding: 0 9px; color: #c1ceb2; font-size: 10px; }
-  .world-playback button { display: grid; place-items: center; min-width: 44px; min-height: 40px; padding: 0 9px; border: 0; border-radius: 11px; background: transparent; font-size: 13px; font-weight: 650; }
+  .world-playback button { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0 9px; border: 0; border-radius: 11px; background: transparent; font-size: 13px; font-weight: 650; }
   .world-playback button.active { background: #d4e6bc; color: #18281a; }
   .world-playback .observer-icon { width: 18px; height: 18px; }
   .world-recenter { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; min-height: 48px; padding: 0; border-radius: 16px; color: #d4e6bc; }
@@ -208,9 +209,11 @@ button:disabled { opacity: .45; }
 @media (max-width: 360px) { .brand > .brand-mark { display: none; } }
 
 @media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
-  .world-playback button { min-height: 44px; }
-  .earth-globe-open { min-height: 44px; }
-  .mobile-asset-credits { min-height: 44px; display: flex; align-items: center; }
+  /* A-6: these class rules outrank the shared `button { min-height: 48px }`
+     mobile floor, so the 48px touch target is declared where they win. */
+  .world-playback button { min-height: 48px; }
+  .earth-globe-open { min-height: 48px; }
+  .mobile-asset-credits { min-height: 48px; display: flex; align-items: center; }
 }
 @media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
   .mobile-world-summary > button, .mobile-world-summary > div { display: grid; align-content: center; text-align: left; }
@@ -340,8 +343,8 @@ button:disabled { opacity: .45; }
     background: rgba(12, 23, 18, .78);
   }
   .field-observer-world .mobile-navigation button { min-height: 49px; gap: 3px; }
-  .field-observer-world .world-playback button { min-height: 37px; }
-  .field-observer-world .world-recenter { min-height: 44px; width: 44px; }
+  .field-observer-world .world-playback button { min-height: 48px; }
+  .field-observer-world .world-recenter { min-height: 48px; width: 48px; }
 }
 
 .mobile-resident-observation { display: none; }

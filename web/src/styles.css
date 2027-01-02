@@ -1472,6 +1472,11 @@ button:disabled { opacity: .33; cursor: default; }
 }
 .earth-life-unbound { color: #efcf94 !important; }
 .earth-world-error { color: #ffbdbd !important; }
+/* A-6: the compact class targets above outrank the shared mobile button floor. */
+@media (max-width: 800px) {
+  .earth-scale-controls button { min-width: 48px; min-height: 48px; }
+  .earth-life-region button, .earth-start-world { min-height: 48px; }
+}
 @media (max-width: 800px) {
   .earth-globe-dialog { height: 100%; max-height: none; }
   .earth-globe-stage { aspect-ratio: auto; flex: 1 1 auto; }
