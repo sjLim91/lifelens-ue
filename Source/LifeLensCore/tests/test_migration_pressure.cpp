@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/CivilizationSnapshotCodec.h"
@@ -122,9 +123,72 @@ static int verifyLegacyUnresolvedStock()
     return 0;
 }
 
+static int verifyLargeReserveStockSummation()
+{
+    // A resident reserve can already fill the int stock range. Adding nearby
+    // node stock on top of it must saturate instead of wrapping negative into
+    // a false scarcity that nominates a well-supplied area for migration.
+    const GridPos anchor{0,0};
+    World supplied(606003);
+    supplied.characters.clear();
+    supplied.resourceNodes.clear();
+    supplied.storageSites.clear();
+    supplied.facilities.clear();
+    supplied.generatedNaturalChunks.clear();
+    supplied.characters.push_back(makeResident(1));
+
+    addResource(supplied,1,MaterialKind::Water,32,{2,0});
+    addResource(supplied,2,MaterialKind::PlantFood,32,{3,0});
+    addResource(supplied,3,MaterialKind::Wood,24,{4,0});
+    addResource(supplied,4,MaterialKind::Stone,20,{5,0});
+    addResource(supplied,5,MaterialKind::Fiber,20,{6,0});
+    addResource(supplied,6,MaterialKind::Clay,16,{7,0});
+
+    Character& resident=supplied.characters.front();
+    resident.civilization.inventory=Inventory{};
+    resident.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Wood,
+        std::numeric_limits<int>::max(),0.5,1.0});
+    const std::size_t woodIndex=static_cast<std::size_t>(
+        migrationFoundationalMaterialIndex(MaterialKind::Wood));
+    CHECK(scanMigrationResources(supplied,anchor).localUnits[woodIndex]==24);
+    CHECK(migrationLocalResourceUnits(supplied,MaterialKind::Wood,anchor)==24);
+    CHECK(migrationLocalReserveUnits(supplied,resident,MaterialKind::Wood,anchor)
+        ==std::numeric_limits<int>::max());
+
+    SettlementPopulation population{{1,anchor}};
+    const MigrationPressureObservation observation=
+        observeMigrationPressure(supplied,resident,anchor,&population);
+    CHECK(observation.bottleneckMaterial!=MaterialKind::Wood);
+    CHECK(observation.resourceScarcity01<0.10);
+    CHECK(observation.pressure01<MigrationCandidatePressureThreshold);
+    CHECK(!observation.candidate);
+    CHECK(!observation.hasFrontierTarget);
+
+    // Two nearby nodes whose quantities alone exceed the int range saturate in
+    // both the one-pass scan and the per-material stock reader.
+    World nodes(606004);
+    nodes.characters.clear();
+    nodes.resourceNodes.clear();
+    nodes.storageSites.clear();
+    nodes.facilities.clear();
+    nodes.generatedNaturalChunks.clear();
+    nodes.characters.push_back(makeResident(1));
+    addResource(nodes,11,MaterialKind::Stone,
+        std::numeric_limits<int>::max()-1,{2,0});
+    addResource(nodes,12,MaterialKind::Stone,7,{3,0});
+    const std::size_t stoneIndex=static_cast<std::size_t>(
+        migrationFoundationalMaterialIndex(MaterialKind::Stone));
+    CHECK(scanMigrationResources(nodes,anchor).localUnits[stoneIndex]
+        ==std::numeric_limits<int>::max());
+    CHECK(migrationLocalResourceUnits(nodes,MaterialKind::Stone,anchor)
+        ==std::numeric_limits<int>::max());
+    return 0;
+}
+
 int main()
 {
     if(verifyLegacyUnresolvedStock()!=0) return 1;
+    if(verifyLargeReserveStockSummation()!=0) return 1;
     const GridPos anchor{0,0};
 
     // A locally supplied camp has no reason to become a migration candidate.
