@@ -113,6 +113,15 @@ int main()
     CHECK(!households.addMember(40,a.id));
     CHECK(!households.create(50,{b.id},505,100.0));
 
+    // One household per character is also enforced within a single create()
+    // member list: a duplicated resident must not become two member records.
+    {
+        HouseholdBook duplicateBook;
+        CHECK(!duplicateBook.create(70,{9,9},707,100.0));
+        CHECK(duplicateBook.householdOf(9)==nullptr);
+        CHECK(duplicateBook.all().empty());
+    }
+
     // Friends can also choose to cohabit; romance is a bonus, not a hard requirement.
     Character c=makeCharacter(3,"C");
     Character d=makeCharacter(4,"D");

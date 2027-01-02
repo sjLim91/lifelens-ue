@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <sstream>
@@ -138,7 +139,7 @@ public:
         std::uint64_t bits=0;
         if(!u64(bits)) return false;
         std::memcpy(&value,&bits,sizeof(bits));
-        return true;
+        return std::isfinite(value);
     }
 
     bool string(std::string& value)
@@ -697,13 +698,19 @@ bool readRuntime(Reader& r,SimulationRuntimeSnapshot& x)
 bool rebuildRelationshipBook(const std::vector<Relationship>& items,RelationshipBook& book)
 {
     RelationshipBook result;
-    for(const auto& item:items) result.getOrCreate(item.from,item.to)=item;
+    for(const auto& item:items){
+        if(result.find(item.from,item.to)!=nullptr) return false;
+        result.getOrCreate(item.from,item.to)=item;
+    }
     book=std::move(result); return true;
 }
 bool rebuildGenealogyBook(const std::vector<GenealogyNode>& items,GenealogyBook& book)
 {
     GenealogyBook result;
-    for(const auto& item:items) result.getOrCreate(item.characterId)=item;
+    for(const auto& item:items){
+        if(result.find(item.characterId)!=nullptr) return false;
+        result.getOrCreate(item.characterId)=item;
+    }
     book=std::move(result); return true;
 }
 bool rebuildRomanceBook(const std::vector<RomancePair>& items,RomanceBook& book)

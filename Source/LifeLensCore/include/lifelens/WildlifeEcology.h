@@ -1126,9 +1126,13 @@ inline int stepWildlifeHour(
         };
         if(behavior==WildlifeBehavior::Hunt || behavior==WildlifeBehavior::Flee) selectTarget(false);
         const int range=behavior==WildlifeBehavior::Flee?2:1;
-        if(behavior==WildlifeBehavior::Flee && nearest==0){
-            // The sign away from a co-located predator is (0,0), even in
-            // an open field. Resolve only this ambiguity using real threats.
+        if(behavior==WildlifeBehavior::Flee){
+            // Keep a successful straight retreat, even if its second step is
+            // blocked. Only try a safer side step when no progress was made.
+            if(nearest!=0 && wildlifeLandAdvance(land,animal,dx,dy,range)>0){
+                ++moved;
+                continue;
+            }
             std::vector<GridPos> threats;
             for(const auto& other:population.animals){
                 if(other.alive && (other.species==WildlifeSpecies::Wolf

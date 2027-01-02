@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "Civilization.h"
@@ -503,9 +504,7 @@ inline bool technologyOperational(
     const TechniqueRecipe recipe=techniqueRecipe(technique);
     if(recipe.technique==TechniqueId::None) return false;
     if(recipe.producesItem && recipe.outputQuantity>0){
-        const bool anyMaterial=recipe.outputMaterial==MaterialKind::Unknown;
-        if(inventory.count(
-            recipe.outputKind,recipe.outputMaterial,anyMaterial)>0) return true;
+        if(techniqueOutputStock(inventory,recipe)>0) return true;
     }
     return hasIngredients(inventory,recipe.inputs);
 }
@@ -779,6 +778,17 @@ inline int civilizationLivingResidentCount(const World& world)
     return count;
 }
 
+// Valid persisted technique records can each carry a nonnegative i32
+// successfulUses count (up to INT_MAX); summing living residents' evidence
+// must stay representable instead of overflowing signed int.
+inline int civilizationProgressionAddEvidence(int total,int added)
+{
+    if(added<=0) return total;
+    if(total>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    return total+added;
+}
+
 inline CivilizationTechnologyPopulationStatus observeTechnologyPopulationStatus(
     const World& world,
     TechnologyId technology,
@@ -813,7 +823,9 @@ inline CivilizationTechnologyPopulationStatus observeTechnologyPopulationStatus(
         if(residentStatus.reproducible){
             status.meanAcceptance01+=residentStatus.adoptionAcceptance01;
         }
-        status.successfulUseCount+=std::max(0,residentStatus.successfulUses);
+        status.successfulUseCount=civilizationProgressionAddEvidence(
+            status.successfulUseCount,
+            std::max(0,residentStatus.successfulUses));
     }
 
     if(status.reproducibleKnowerCount>0){
@@ -926,7 +938,9 @@ struct CivilizationTransformationStatus {
     CivilizationTransformationId transformation=CivilizationTransformationId::None;
     bool active=false;
     double magnitude01=0.0;
-    int evidenceCount=0;
+    // Persisted stacks may each hold up to INT_MAX units; summing them must
+    // stay representable and agree with the observer's 64-bit storage totals.
+    std::int64_t evidenceCount=0;
     int supportingTechnologyCount=0;
 };
 
@@ -957,7 +971,7 @@ buildCivilizationTransformationStatuses(
     result.reserve(5);
     const int living=std::max(1,civilizationLivingResidentCount(world));
 
-    int storedUnits=0;
+    std::int64_t storedUnits=0;
     for(const StorageSite& storage:world.storageSites){
         for(const ItemStack& stack:storage.inventory.stacks()){
             storedUnits+=std::max(0,stack.quantity);

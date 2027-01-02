@@ -85,7 +85,9 @@ export class ResidentLifeEventLayer {
   }
 
   setSimulationSpeed(speed: number): void { this.paused = speed <= 0; }
-  captureDepartures(residents: Resident[]): void {this.presentation.captureDepartures(residents);}
+  captureDepartures(residents: Resident[], confirmedDeaths: readonly Resident[] = []): void {
+    this.presentation.captureDepartures(residents, confirmedDeaths);
+  }
   observe(residents: Resident[], minute: number): void {
     if (!this.disposed) this.presentation.observe(residents, minute);
   }

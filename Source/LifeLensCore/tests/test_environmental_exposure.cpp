@@ -1,7 +1,10 @@
 #include <cassert>
+#include <limits>
 #include <string>
 
+#include "lifelens/EnvironmentalConsequences.h"
 #include "lifelens/EnvironmentalExposure.h"
+#include "lifelens/PrimitiveFireProgression.h"
 #include "lifelens/Simulation.h"
 
 using namespace lifelens;
@@ -141,6 +144,53 @@ int main()
     assert(restored.recommendedOutdoorReliefPosition(actorId,restoredRecommendation));
     assert(restoredRecommendation.x==nextRecommended.x);
     assert(restoredRecommendation.y==nextRecommended.y);
+
+    // Environmental wet/growing multipliers applied to a large valid resource
+    // renewal rate must saturate at int max instead of wrapping negative.
+    EnvironmentalConsequenceProfile generous;
+    generous.waterReplenishmentMultiplier=2.0;
+    generous.plantFoodRegenerationMultiplier=1.25;
+    assert(environmentalRegenerationUnits(
+               MaterialKind::Water,std::numeric_limits<int>::max(),generous)
+           ==std::numeric_limits<int>::max());
+    assert(environmentalRegenerationUnits(
+               MaterialKind::PlantFood,std::numeric_limits<int>::max(),generous)
+           ==std::numeric_limits<int>::max());
+    // Ordinary natural rates keep their exact previous values.
+    assert(environmentalRegenerationUnits(MaterialKind::Water,28,generous)==56);
+    assert(environmentalRegenerationUnits(MaterialKind::PlantFood,9,generous)==11);
+
+    // End-to-end: a saved generated water patch carries any valid non-negative
+    // renewal rate; wet weather must not zero it through an int wrap.
+    World world(42,0,4);
+    world.resourceNodes.clear();
+    world.storageSites.clear();
+    world.facilities.clear();
+    world.characters.clear();
+    constexpr ChunkCoord chunkCoord{-18,-33};
+    world.materializeNaturalChunk(chunkCoord);
+    auto& chunk=world.materializeNaturalChunk(chunkCoord);
+    auto patchIt=std::find_if(chunk.resourcePatches.begin(),chunk.resourcePatches.end(),
+        [](const NaturalResourcePatch& patch){
+            return patch.material==MaterialKind::Water && patch.renewable;
+        });
+    assert(patchIt!=chunk.resourcePatches.end());
+    patchIt->regenerationPerDay=std::numeric_limits<int>::max();
+    auto nodeIt=std::find_if(world.resourceNodes.begin(),world.resourceNodes.end(),
+        [&](const ResourceNode& node){return node.id==patchIt->nodeId;});
+    assert(nodeIt!=world.resourceNodes.end());
+    int wetMidnight=-1;
+    for(int day=1;day<=365 && wetMidnight<0;++day){
+        const int minute=day*SimulationMinutesPerDay;
+        const DynamicEnvironmentObservation weather=
+            deriveDynamicEnvironment(world.genesisIdentity(),chunkCoord,minute);
+        if(deriveEnvironmentalConsequences(weather).waterReplenishmentMultiplier>1.0)
+            wetMidnight=minute;
+    }
+    assert(wetMidnight>0);
+    world.minute=wetMidnight;
+    prepareEnvironmentalResourceRegeneration(world);
+    assert(nodeIt->regenerationPerDay==std::numeric_limits<int>::max());
 
     return 0;
 }

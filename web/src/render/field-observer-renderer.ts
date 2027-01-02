@@ -432,7 +432,10 @@ export function paintFieldWorld(
     if(item && building){
       item.building=building;
       const stage=fieldImprovement(trace.improvementStep??0);
-      if(stage && trace.state==='Operational' && trace.active)
+      // The grade-zero bed's paid Fiber reinforcement is not a timber beam on stone piers.
+      const fiberBed=trace.facilityKind==='SleepingPlace' && trace.buildingGrade===0
+        && trace.improvementStep===2 && trace.nextComponentMaterial==='Fiber' && trace.nextComponentUnits===1;
+      if(stage && trace.state==='Operational' && trace.active && !fiberBed)
         item.improvement=art.building?.(stage);
     }
     else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};

@@ -30,6 +30,17 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+# D14: exact offline derivatives of the LifeLens original artwork from #1546.
+# No external art or runtime synthesis. New pixels require reviewed provenance
+# and a reproducible generation/visual acceptance, not an arbitrary replacement.
+CROP_STAGE_SOURCE = 'c9153bce5c69ad937692534fcd9f2ae74ad3c154e76379c8de0d529e6ad6a24d'
+CROP_STAGE_PINS = {
+    'dwell-land-crop-young.png': (149459, '147d4b64071a557910cc2ea760ca0d6415c0bef35bd580c7e4d987a1633cd022'),
+    'dwell-land-crop-sprout.png': (151211, 'db3bcee5ed302181f9fb82dc7b06c58886eb824b078f7adffecf493912cbd4de'),
+    'dwell-land-crop-developing.png': (152943, '8f5418a06c632fac0f1260354e12e65957e76a56f97071a1dcd242e7acb1162c'),
+}
+
+
 def image_size(data):
     if data[:8] == b'\x89PNG\r\n\x1a\n' and data[12:16] == b'IHDR':
         return struct.unpack_from('>II', data, 16)
@@ -94,6 +105,13 @@ def field_contract(render):
     artwork = alias[2]
     files[f'{artwork}.svg'] = None
     files[f'{artwork}.webp'] = (512,512)
+    # Follow the real loader declaration, demand only these three pinned PNGs.
+    crop_names = re.findall(r"['\"](dwell-land-crop-[\w-]+\.png)['\"]",
+                            section(atlas, r'const FIELD_CROP_STAGE_ASSETS\s*=\s*\{(.*?)\}'))
+    require(len(crop_names) == 3 and set(crop_names) == set(CROP_STAGE_PINS),
+            'Crop stage loader declaration changed; review provenance')
+    for name in crop_names:
+        files[name] = (337,253)
     return files
 
 
@@ -118,6 +136,12 @@ def inventory(repo, dist=None):
         data = register(path)
         if dimensions is not None:
             require(image_size(data) == dimensions, f'Wrong atlas dimensions: {path}')
+        if name == 'dwell-land.webp':
+            require(sha256(data) == CROP_STAGE_SOURCE, f'Crop stage source pin mismatch: {path}')
+        if name in CROP_STAGE_PINS:
+            size, digest = CROP_STAGE_PINS[name]
+            require(len(data) == size and sha256(data) == digest,
+                    f'Offline crop stage receipt mismatch: {path}')
 
     def verified_rows(directory, entries):
         names = set()
@@ -188,6 +212,10 @@ def inventory(repo, dist=None):
         p.startswith('field/') for p in packaged), wildlife=len(native_names|tiger_names),
         residents=len(names), staged=len(staged) if dist else 'not_checked',
         wildlife_receipt_status=receipt['status'], tiger_receipt_status=tiger['status'],
+        crop_stage_provenance=dict(source_commit='5951da2eac10a1b55a3a158318fdf7f06ef9c262',
+            source_sha256=CROP_STAGE_SOURCE, source_art='LifeLens original #1546; no external art',
+            generated_bytes=sum(size for size, _ in CROP_STAGE_PINS.values()),
+            maximum_decoded_rgba_bytes=3*337*253*4),
         warnings=warnings, not_checked=['browser rendering', 'runtime/WASM and compatibility',
                                        'device performance', 'unreferenced assets outside declared families'])
 

@@ -116,11 +116,9 @@ export function reservedConsumptionStage(resident:Resident,objects?:WorldObjects
  * authoritative resident observation, unlike the slower world-object cache.
  * Only contradictions in that resident observation can suppress the pose
  * here; keep all established handling of unknown/cached reservation facts. */
-function blocksFieldObjectConsumption(resident:Resident,p:ResidentPresentationDirective,
-  objects?:WorldObjectsPayload):boolean {
-  if(reservedConsumptionStage(resident,objects)==='pending')return true;
-  if(p.hasObjectTarget!==true||p.directNaturalWaterSource===true)return false;
-  const expected=p.physicalGoal==='Eat'?'Fridge':'Sink';
+function contradictsReportedObjectContact(resident:Resident,p:ResidentPresentationDirective,
+  expected:'Bed'|'Fridge'|'Sink'):boolean {
+  if(p.hasObjectTarget!==true)return false;
   if(typeof p.objectKind==='string'&&['Bed','Toilet','Sink','Fridge','Chair','Table','Sofa'].includes(p.objectKind)
     &&p.objectKind!==expected)return true;
   return p.hasTargetGrid===true&&Number.isSafeInteger(p.targetGridX)
@@ -130,6 +128,13 @@ function blocksFieldObjectConsumption(resident:Resident,p:ResidentPresentationDi
     &&(resident.gridX!==p.targetGridX||resident.gridY!==p.targetGridY);
 }
 
+function blocksFieldObjectConsumption(resident:Resident,p:ResidentPresentationDirective,
+  objects?:WorldObjectsPayload):boolean {
+  if(reservedConsumptionStage(resident,objects)==='pending')return true;
+  return p.directNaturalWaterSource!==true
+    &&contradictsReportedObjectContact(resident,p,p.physicalGoal==='Eat'?'Fridge':'Sink');
+}
+
 const none:FieldResidentAction={pose:'idle',tool:null};
 /** Core event/phase only: no simulated items, no promised outcomes. */
 export function fieldResidentAction(resident:Resident,x:number,y:number,target?:{x:number;y:number},animals?:readonly WildlifeAnimalObservation[],objects?:WorldObjectsPayload):FieldResidentAction {
@@ -137,7 +142,8 @@ export function fieldResidentAction(resident:Resident,x:number,y:number,target?:
   if(resident.alive===false||!p?.active||p.phase!=='Interacting')return none;
   if(p.kind==='Physical') {
     switch(p.physicalGoal){
-      case 'Sleep':return {pose:'sleep',tool:null};
+      case 'Sleep':return contradictsReportedObjectContact(resident,p,'Bed')
+        ?none:{pose:'sleep',tool:null};
       case 'Eat':
       case 'Drink':
         if(blocksFieldObjectConsumption(resident,p,objects))return none;

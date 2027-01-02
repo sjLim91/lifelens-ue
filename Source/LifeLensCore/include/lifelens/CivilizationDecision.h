@@ -401,6 +401,18 @@ inline int worldItemCount(const World& world,const Character& self,ItemKind kind
     return total;
 }
 
+inline int worldTechniqueOutputStock(const World& world,const Character& self,const TechniqueRecipe& recipe)
+{
+    if(!techniqueOutputHasStoneFlintVariants(recipe))
+        return worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+    std::int64_t total=techniqueOutputStock(self.civilization.inventory,recipe);
+    for(const auto& storage:world.storageSites){
+        total+=techniqueOutputStock(storage.inventory,recipe);
+        if(total>=std::numeric_limits<int>::max()) return std::numeric_limits<int>::max();
+    }
+    return static_cast<int>(total);
+}
+
 // Settlement logistics is shared infrastructure: committed projects and
 // restoration work may be supplied by a common stockpile rather than requiring
 // the same resident who gathered a material to remain its permanent carrier.
@@ -2765,7 +2777,7 @@ inline CivilizationUtilityDecision bestCraftDecisionAtPosition(
             stockNeed=std::any_of(items.begin(),items.end(),isWearablePrimitiveWrap) ? 0.0 : 1.0;
         }else if(recipe.producesItem && recipe.outputQuantity>0){
             const int desired=desiredTechniqueOutputStock(technique);
-            const int available=worldItemCount(world,self,recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+            const int available=worldTechniqueOutputStock(world,self,recipe);
             stockNeed=desired>0 ? clampCivilization01(static_cast<double>(std::max(0,desired-available))/static_cast<double>(desired)) : 0.0;
         }else{
             stockNeed=successfulUses<3 ? 1.0 : 0.0;
@@ -2833,6 +2845,19 @@ inline CivilizationUtilityDecision bestCraftDecision(
         world,self,civilizationSanitationReferencePosition(world));
 }
 
+// Only a filled ordinary container can change owners. The home user's
+// structural vessels still count for personal drinking and refilling.
+inline int retrievableProvisionWaterUnits(
+    const Inventory& storage,const Inventory& recipient,int limit)
+{
+    // The existing provision targets request at most two units. If only one
+    // can be paid (or accepted), issue that exact quantity from the outset.
+    for(int count=std::min(limit,PortableProvisionCarryTarget);count>0;--count){
+        if(canTransferPortableWater(storage,recipient,count)) return count;
+    }
+    return 0;
+}
+
 inline CivilizationUtilityDecision bestRetrieveDecisionAtPosition(
     const World& world,
     const Character& self,
@@ -2869,7 +2894,9 @@ inline CivilizationUtilityDecision bestRetrieveDecisionAtPosition(
             if(held>=PortableProvisionCarryTarget) continue;
 
             const int stored=material==MaterialKind::Water
-                ? portableWaterCount(storage.inventory)
+                ? retrievableProvisionWaterUnits(
+                    storage.inventory,self.civilization.inventory,
+                    PortableProvisionCarryTarget-held)
                 : storage.inventory.count(
                     ItemKind::RawMaterial,material);
             if(stored<=0) continue;

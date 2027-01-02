@@ -18,7 +18,46 @@ export function readAdjacentTerrainWindow(
   const dx = x - old.centerChunkX;
   const dy = y - old.centerChunkY;
   if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !Number.isInteger(dx) || !Number.isInteger(dy)) return null;
+  return readShiftedTerrainWindow(old, x, y, radius, dx, dy, readTerrain, readDynamics);
+}
 
+/** Reuse a bounded exact overlap only when the caller is actually recentering. */
+export function readRecenteredTerrainWindow(
+  old: TerrainWindow | null,
+  x: number,
+  y: number,
+  radius: number,
+  readTerrain: TerrainRead,
+  readDynamics: DynamicRead,
+): TerrainWindow | null {
+  // The same signed Core coordinate safety margin as the growth path.
+  const safeCenter = (n: number) => Number.isInteger(n) && Math.abs(n) < 2 ** 31 - 20;
+  if (!old?.available || !old.worldSeed || old.radiusChunks !== radius
+    || !Number.isSafeInteger(radius) || radius < 8 || radius > 16
+    || !safeCenter(x) || !safeCenter(y)
+    || !safeCenter(old.centerChunkX) || !safeCenter(old.centerChunkY)) return null;
+  const dx = x - old.centerChunkX, dy = y - old.centerChunkY;
+  const step = Math.max(Math.abs(dx), Math.abs(dy));
+  if (step < 2 || step > 5) return null;
+  const span = 2 * radius + 1;
+  const entering = span * span - (span - Math.abs(dx)) * (span - Math.abs(dy));
+  // A real radius-10 recenter (-1,-5) admitted 121 new chunks. Beyond
+  // that measured call budget, or without substantial overlap, prefer the
+  // existing full observation rather than multiplying individual reads.
+  if (entering > 121 || entering * 3 > span * span) return null;
+  return readShiftedTerrainWindow(old, x, y, radius, dx, dy, readTerrain, readDynamics);
+}
+
+function readShiftedTerrainWindow(
+  old: TerrainWindow,
+  x: number,
+  y: number,
+  radius: number,
+  dx: number,
+  dy: number,
+  readTerrain: TerrainRead,
+  readDynamics: DynamicRead,
+): TerrainWindow | null {
   const span = 2 * radius + 1;
   if (!Array.isArray(old.chunks) || old.chunks.length !== span * span) return null;
   for (let i = 0; i < old.chunks.length; i++) {
@@ -28,8 +67,8 @@ export function readAdjacentTerrainWindow(
   }
 
   const chunks: TerrainChunk[] = [];
-  // Traverse the new window once. A diagonal entry adds one row and one
-  // column; their shared corner is one physical chunk, never a second read.
+  // Traverse the new window once. All entering rows and columns share
+  // corners; each new physical chunk is read exactly once.
   for (let row = 0; row < span; row++) {
     for (let col = 0; col < span; col++) {
       const srcCol = col + dx, srcRow = row + dy;

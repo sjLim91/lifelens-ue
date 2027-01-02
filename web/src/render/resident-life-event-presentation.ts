@@ -24,6 +24,7 @@ export class ResidentLifeEventPresentation {
   private readonly cursors = new Map<string, HistoryCursor>();
   private readonly seen = new Set<string>();
   private readonly departures = new Map<string, SocialEventAnchor>();
+  private readonly confirmedDepartures = new Map<string, { resident: Resident; minute: number }>();
   private cues: LifeCue[] = [];
   constructor(private readonly resolve: SocialEventAnchorResolver,
     private readonly clock: () => number = () => performance.now()/1000) {}
@@ -35,12 +36,27 @@ export class ResidentLifeEventPresentation {
     return new Map(this.cues.filter(c => c.kind === 'relationship' && c.targetId)
       .map(c => [lifePairKey(c.actorId, c.targetId!), c.minute]));
   }
-  captureDepartures(residents: Resident[]): void {
+  captureDepartures(residents: Resident[], confirmedDeaths: readonly Resident[] = []): void {
     for (const r of residents) if (r.alive === false && r.lifeHistory?.some(e => e.type === 'Death')) {
       const anchor = this.resolve(r.id);
       if (valid(anchor)) this.departures.set(r.id, {...anchor});
     }
+    // The live render list excludes dead residents. WorldSession separately
+    // supplies deaths confirmed over a complete advancing observation interval.
+    // Only the actual previously visible anchor can locate this cue.
+    if (this.initialized) for (const r of confirmedDeaths) {
+      const minute = r.deathMinute;
+      if (r.alive !== false || typeof minute !== 'number' || !Number.isSafeInteger(minute) || minute < 0
+        || !this.initialResidents.has(r.id) || residents.some(live => live.id === r.id && live.alive !== false)) continue;
+      const key = lifeEventPresentationKey(r.id, {type:'Death', minute});
+      if (this.seen.has(key) || this.confirmedDepartures.has(key)) continue;
+      const anchor = this.resolve(r.id);
+      if (!valid(anchor)) continue;
+      this.departures.set(r.id, {...anchor});
+      this.confirmedDepartures.set(key, {resident:r, minute});
+    }
     while (this.departures.size > C.maxActive) this.departures.delete(this.departures.keys().next().value!);
+    while (this.confirmedDepartures.size > C.maxActive) this.confirmedDepartures.delete(this.confirmedDepartures.keys().next().value!);
   }
   private remember(key: string): void {
     this.seen.add(key);
@@ -51,7 +67,12 @@ export class ResidentLifeEventPresentation {
     for (const r of residents) if (!this.initialResidents.has(r.id)) this.initialResidents.set(r.id, !this.presenceInitialized);
     if (residents.length) this.presenceInitialized = true;
     while (this.initialResidents.size > C.maxResidentCursors) this.initialResidents.delete(this.initialResidents.keys().next().value!);
-    if (!Number.isFinite(minute) || !residents.some(r => Array.isArray(r.lifeHistory))) return;
+    if (!Number.isFinite(minute)) {
+      for (const {resident} of this.confirmedDepartures.values()) this.departures.delete(resident.id);
+      this.confirmedDepartures.clear();
+      return;
+    }
+    if (!residents.some(r => Array.isArray(r.lifeHistory)) && this.confirmedDepartures.size === 0) return;
     const baseline = !this.initialized, byId = new Map(residents.map(r => [r.id,r]));
     const fresh: LifeCue[] = [];
     for (const r of residents) {
@@ -80,6 +101,15 @@ export class ResidentLifeEventPresentation {
       this.cursors.set(r.id,{length:history.length,first,last,minute:latest});
     }
     while (this.cursors.size > C.maxResidentCursors) this.cursors.delete(this.cursors.keys().next().value!);
+    // Use the same event identity and cue classifier as an exact Death history
+    // entry, but do not append a history entry or feed a dead actor to rendering.
+    // A complete later history cannot display this one receipt again.
+    if (!baseline && Number.isSafeInteger(minute)) for (const [key, receipt] of this.confirmedDepartures) {
+      if (this.seen.has(key) || receipt.minute > minute || minute - receipt.minute > C.replayWindowMinutes) continue;
+      const cue = this.classify(receipt.resident, {type:'Death', minute:receipt.minute}, byId);
+      if (cue) {this.remember(key); fresh.push(cue);}
+    }
+    this.confirmedDepartures.clear();
     this.initialized = true;
     const unique = new Map(this.cues.map(c => [c.key,c]));
     for (const cue of fresh) {
@@ -130,6 +160,6 @@ export class ResidentLifeEventPresentation {
     for (const c of this.cues) for (const p of [c.actor,c.target]) if (p) {p.x+=dx;p.z+=dz;}
     for (const p of this.departures.values()) {p.x+=dx;p.z+=dz;}
   }
-  clearActive(): void {this.cues=[];this.departures.clear();}
+  clearActive(): void {this.cues=[];this.departures.clear();this.confirmedDepartures.clear();}
   reset(): void {this.clearActive();this.seen.clear();this.cursors.clear();this.initialResidents.clear();this.presenceInitialized=false;this.initialized=false;}
 }

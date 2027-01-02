@@ -1,5 +1,6 @@
 #include <cassert>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -381,6 +382,54 @@ int main()
         ItemKind::RawMaterial,MaterialKind::Bronze)==3);
     assert(metalFurnace->furnaceChargeMaterial==MaterialKind::Unknown);
     assert(metalFurnace->furnaceOutputMaterial==MaterialKind::Unknown);
+
+    // 2027-01-02 S19: the durable metal output counter is persisted and
+    // admitted as any non-negative int. A charged furnace at INT_MAX and one
+    // more real smelt must saturate rather than wrap into a negative count that
+    // the loader then rejects as an invalid civilization snapshot extension.
+    const int ceiling=std::numeric_limits<int>::max();
+    metalworker.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::CopperOre,4,0.5,1.0});
+    metalworker.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Charcoal,4,0.55,1.0});
+    assert(loadPrimitiveFurnaceCopperCharge(
+        restored.world(),metalworker,furnaceId,1)==1);
+    assert(ignitePrimitiveFurnace(restored.world(),metalworker,furnaceId));
+    metalFurnace=primitiveFurnaceProject(restored.world());
+    assert(metalFurnace!=nullptr && metalFurnace->oreUnits==1
+           && metalFurnace->fuelUnits==1);
+    metalFurnace->metalUnits=ceiling;
+    assert(validConstructedFacility(*metalFurnace));
+
+    bytes.clear();
+    error.clear();
+    assert(encodeSimulationSnapshot(restored.captureSnapshot(),bytes,&error));
+    assert(error.empty());
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(error.empty());
+    const auto decodedMetal=[](const World& world,FacilityId id){
+        for(const auto& facility:world.facilities){
+            if(facility.id==id) return facility.metalUnits;
+        }
+        return -1;
+    };
+    assert(decodedMetal(decoded.world,furnaceId)==ceiling);
+
+    for(int i=0;i<PrimitiveFurnaceSmeltMinutesPerCopperUnit;++i){
+        ++restored.world().minute;
+        advancePrimitiveFurnaceOneMinute(restored.world());
+    }
+    metalFurnace=primitiveFurnaceProject(restored.world());
+    assert(metalFurnace->metalUnits==ceiling);
+    assert(metalFurnace->oreUnits==0 && metalFurnace->fuelUnits==0);
+    assert(validConstructedFacility(*metalFurnace));
+    bytes.clear();
+    error.clear();
+    assert(encodeSimulationSnapshot(restored.captureSnapshot(),bytes,&error));
+    assert(error.empty());
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(error.empty());
+    assert(decodedMetal(decoded.world,furnaceId)==ceiling);
 
     return 0;
 }

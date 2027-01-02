@@ -1,4 +1,7 @@
+#include <array>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <random>
 
@@ -41,6 +44,33 @@ static bool sameGenetics(const GeneticsProfile& a,const GeneticsProfile& b)
         a.healthPotential==b.healthPotential &&
         a.learningPotential==b.learningPotential &&
         a.temperamentSensitivity==b.temperamentSensitivity;
+}
+
+static std::uint64_t doubleBits(double value)
+{
+    std::uint64_t bits=0;
+    std::memcpy(&bits,&value,sizeof(bits));
+    return bits;
+}
+
+static Character makePublishedParent(CharacterId id,const char* name,bool first)
+{
+    Character c;
+    c.id=id;
+    c.name=name;
+    const std::array<double,9> values=first
+        ? std::array<double,9>{.22,.24,.26,.28,.30,.32,.34,.36,.38}
+        : std::array<double,9>{.70,.72,.74,.76,.78,.80,.82,.84,.86};
+    c.genetics.faceShape=values[0];
+    c.genetics.eyePigment=values[1];
+    c.genetics.hairPigment=values[2];
+    c.genetics.skinTone=values[3];
+    c.genetics.heightPotential=values[4];
+    c.genetics.buildPotential=values[5];
+    c.genetics.healthPotential=values[6];
+    c.genetics.learningPotential=values[7];
+    c.genetics.temperamentSensitivity=values[8];
+    return c;
 }
 
 static bool bounded(const GeneticsProfile& g)
@@ -133,6 +163,59 @@ int main()
     BirthOutcome wrong=performBirth(
         parentA,wrongPartner,101,"WrongBaby",pregnancies,households,births,wrongRng,secondDue,0.08);
     CHECK(wrong.result==BirthResult::WrongPartner);
+
+    // Published v4 Web builds consume the normal polar pair in libc++ order.
+    // Native libstdc++ returns the second sample first, so the v4 birth path
+    // must use the fixed FounderRandomV4::Normal order or every newborn's
+    // genetics differs between Native and Web for the same save and seed.
+    Character publishedA=makePublishedParent(11,"PublishedA",true);
+    Character publishedB=makePublishedParent(12,"PublishedB",false);
+    const std::uint64_t publishedWeb[9]={
+        0x3fe185290682aadfULL,0x3fe0bf2ad365b1afULL,0x3fe14801fbcf286aULL,
+        0x3fe1d4ae8e19778cULL,0x3fdff4abd322f581ULL,0x3fe04eea31458c07ULL,
+        0x3fe439aacee7b114ULL,0x3fe4e7c08dc4468bULL,0x3fe4f6ec49369418ULL};
+    std::mt19937_64 publishedRng(99123);
+    const GeneticsProfile publishedExpected=
+        inheritGenetics<FounderRandomV4::Normal>(
+            publishedA.genetics,publishedB.genetics,publishedRng,0.08);
+    const double publishedGot[9]={
+        publishedExpected.faceShape,publishedExpected.eyePigment,
+        publishedExpected.hairPigment,publishedExpected.skinTone,
+        publishedExpected.heightPotential,publishedExpected.buildPotential,
+        publishedExpected.healthPotential,publishedExpected.learningPotential,
+        publishedExpected.temperamentSensitivity};
+    for(int i=0;i<9;i++) CHECK(doubleBits(publishedGot[i])==publishedWeb[i]);
+    CHECK(publishedRng()==0x4a3b9a886a108562ULL);
+
+    PregnancyBook publishedPregnancies;
+    CHECK(publishedPregnancies.start(publishedA.id,publishedB.id,5000)!=nullptr);
+    HouseholdBook publishedHouseholds;
+    BirthBook publishedBirths;
+    std::mt19937_64 publishedBirthRng(99123);
+    BirthOutcome publishedBorn=performBirth(
+        publishedA,publishedB,200,"PublishedBaby",
+        publishedPregnancies,publishedHouseholds,publishedBirths,
+        publishedBirthRng,5000+PregnancyGestationMinutes,0.08,nullptr,true);
+    CHECK(publishedBorn.result==BirthResult::Success);
+    CHECK(sameGenetics(publishedBorn.child.genetics,publishedExpected));
+    CHECK(publishedBirthRng()==0x4a3b9a886a108562ULL);
+
+    // Earlier generations keep the platform's original normal distribution.
+    std::mt19937_64 legacyRng(99123);
+    const GeneticsProfile legacyExpected=inheritGenetics(
+        publishedA.genetics,publishedB.genetics,legacyRng,0.08);
+    CHECK(legacyRng()==0x4a3b9a886a108562ULL);
+    PregnancyBook legacyPregnancies;
+    CHECK(legacyPregnancies.start(publishedA.id,publishedB.id,5000)!=nullptr);
+    HouseholdBook legacyHouseholds;
+    BirthBook legacyBirths;
+    std::mt19937_64 legacyBirthRng(99123);
+    BirthOutcome legacyBorn=performBirth(
+        publishedA,publishedB,201,"LegacyBaby",
+        legacyPregnancies,legacyHouseholds,legacyBirths,
+        legacyBirthRng,5000+PregnancyGestationMinutes,0.08,nullptr,false);
+    CHECK(legacyBorn.result==BirthResult::Success);
+    CHECK(sameGenetics(legacyBorn.child.genetics,legacyExpected));
 
     return 0;
 }

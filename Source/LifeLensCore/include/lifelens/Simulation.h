@@ -594,10 +594,43 @@ inline bool Simulation::completeExternalPhysicalAction(
             if(directWater==nullptr) return false;
             --directWater->quantity;
             if(runtime.goal==Goal::Drink){
+                const double waterExposure=world_.environmentalResidues.exposureAt(resolvedPosition);
                 recordContaminatedWaterExposure(
-                    character->health,
-                    world_.environmentalResidues.exposureAt(resolvedPosition),
-                    world_.minute);
+                    character->health,waterExposure,world_.minute);
+                // External Planner uses one non-settling Idle sentinel at
+                // INT_MAX, distinct from ordinary Goal::Idle five-tick plans.
+                // Its exhausted/ambiguous short tail cannot establish this
+                // additional payment. Existing physical ACK clears the live
+                // plan after settlement; never use post-ACK escort syncing
+                // as evidence that a child was already at the water source.
+                if(emergencyFallback && !runtime.pendingContext.active()
+                   && runtime.plan.size()==1 && runtime.actionIndex==0
+                   && runtime.plan.front().type==ActionType::Idle
+                   && runtime.plan.front().objectId==0
+                   && runtime.plan.front().remainingTicks>5
+                   && runtime.navigationHasTarget && runtime.navigationArrived
+                   && runtime.navigationTarget.x==resolvedPosition.x
+                   && runtime.navigationTarget.y==resolvedPosition.y
+                   && runtime.pos.x==resolvedPosition.x && runtime.pos.y==resolvedPosition.y
+                   && runtime.dependentEscort.active()
+                   && runtime.dependentEscort.child!=id && directWater->quantity>0){
+                    const auto childId=runtime.dependentEscort.child;
+                    const auto held=runtime_.find(childId);
+                    if(held!=runtime_.end() && held->second.pos.x==resolvedPosition.x
+                       && held->second.pos.y==resolvedPosition.y){
+                        auto child=std::find_if(world_.characters.begin(),world_.characters.end(),
+                            [childId](const Character& candidate){return candidate.id==childId;});
+                        if(child!=world_.characters.end() && child->alive
+                           && requiresDirectCare(child->lifeStage)
+                           && child->needs.thirst>ParentingFeedNeedThreshold
+                           && child->needs.thirst>=ruleset_.utilityAI.urgentThreshold){
+                            --directWater->quantity;
+                            child->needs.apply({0,-ParentingWaterRelief,0,0,0});
+                            recordContaminatedWaterExposure(child->health,waterExposure,world_.minute);
+                            emit(character->name+" gave "+child->name+" water at the source");
+                        }
+                    }
+                }
             }
         }
     }

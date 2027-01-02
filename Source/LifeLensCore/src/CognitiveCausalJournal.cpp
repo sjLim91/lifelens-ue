@@ -107,11 +107,17 @@ void Simulation::recordCognitiveExchange(CharacterId actor,CharacterId target,st
 }
 
 void Simulation::reconcileCognitiveSteps() {
-    for(auto& entry:runtime_) {
-        auto& p=entry.second.productionPlan;
+    // runtime_ is an unordered map. Walk residents in stable CharacterId order so
+    // closure logs emitted below never depend on hash/bucket layout.
+    std::vector<CharacterId> residentIds;residentIds.reserve(runtime_.size());
+    for(const auto& entry:runtime_) residentIds.push_back(entry.first);
+    std::sort(residentIds.begin(),residentIds.end());
+    for(CharacterId residentId:residentIds) {
+        auto& entry=runtime_.at(residentId);
+        auto& p=entry.productionPlan;
         if(p.open() &&!p.steps.empty() &&p.steps.back().result==CognitiveStepResult::Pending
-           &&entry.second.pendingContext.token!=p.steps.back().token)
-            finishProductionStep(entry.first,p.steps.back().token,CognitiveStepResult::Cancelled,"closed-without-execution-evidence",false);
+           &&entry.pendingContext.token!=p.steps.back().token)
+            finishProductionStep(residentId,p.steps.back().token,CognitiveStepResult::Cancelled,"closed-without-execution-evidence",false);
     }
     for(auto& t:cognitiveCausalJournal_)for(auto& s:t.steps)if(s.result==CognitiveStepResult::Pending){
         const auto r=runtime_.find(t.origin.actor);
