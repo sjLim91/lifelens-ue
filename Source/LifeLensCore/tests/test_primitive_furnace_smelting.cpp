@@ -145,6 +145,126 @@ void checkCollectionAfterReplacement(World world,FacilityId id,GridPos pos)
         && paid.event.material==MaterialKind::TinMetal && paid.event.quantity==1 && furnace->metalUnits==0);
 }
 
+int rawMaterialCount(const Character& character,MaterialKind material)
+{
+    return character.civilization.inventory.count(
+        ItemKind::RawMaterial,material);
+}
+
+struct ChargeConservationCase {
+    TechniqueId technique=TechniqueId::None;
+    MaterialKind charge=MaterialKind::Unknown;
+    MaterialKind primaryInput=MaterialKind::Unknown;
+    int primaryPerUnit=0;
+    MaterialKind secondaryInput=MaterialKind::Unknown;
+    int secondaryPerUnit=0;
+    MaterialKind output=MaterialKind::Unknown;
+    int outputPerCharge=1;
+};
+
+// A charge may only consume the inputs whose fuel share fits in the persisted
+// fuel counter. Every case checks returned loaded units, the exact inventory
+// debit, facility counters, validation and a full save/restore round-trip.
+void checkChargeConservationCase(
+    Simulation& sim,
+    CharacterId workerId,
+    FacilityId furnaceId,
+    const ChargeConservationCase& spec,
+    int startingFuel,
+    int requested,
+    int expectedLoaded)
+{
+    Character* worker=nullptr;
+    for(auto& character:sim.world().characters){
+        if(character.id==workerId){ worker=&character; break; }
+    }
+    assert(worker!=nullptr);
+    const int needPrimary=spec.primaryPerUnit*requested;
+    const int needSecondary=spec.secondaryPerUnit*requested;
+    worker->civilization.inventory.add(
+        {ItemKind::RawMaterial,spec.primaryInput,needPrimary,0.50,1.0});
+    worker->civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Charcoal,requested,0.55,1.0});
+    if(needSecondary>0){
+        worker->civilization.inventory.add(
+            {ItemKind::RawMaterial,spec.secondaryInput,needSecondary,0.60,1.0});
+    }
+
+    ConstructedFacility* furnace=nullptr;
+    for(auto& facility:sim.world().facilities){
+        if(facility.id==furnaceId){ furnace=&facility; break; }
+    }
+    assert(furnace!=nullptr && furnace->kind==FacilityKind::Furnace
+           && furnace->state==FacilityState::Operational && furnace->active);
+    furnace->lit=false;
+    furnace->heatLevel=0.0;
+    furnace->burnMinutesRemaining=0;
+    furnace->fuelUnits=startingFuel;
+    furnace->oreUnits=0;
+    furnace->metalUnits=0;
+    furnace->charcoalUnits=0;
+    furnace->furnaceChargeMaterial=spec.charge;
+    furnace->furnaceOutputMaterial=spec.output;
+    furnace->furnaceOutputPerCharge=spec.outputPerCharge;
+
+    const int beforePrimary=rawMaterialCount(*worker,spec.primaryInput);
+    const int beforeCharcoal=rawMaterialCount(*worker,MaterialKind::Charcoal);
+    const int beforeSecondary=needSecondary>0
+        ? rawMaterialCount(*worker,spec.secondaryInput) : 0;
+
+    const int loaded=loadPrimitiveFurnaceCharge(
+        sim.world(),*worker,furnaceId,spec.technique,requested);
+    assert(loaded==expectedLoaded);
+
+    const int consumedPrimary=spec.primaryPerUnit*expectedLoaded;
+    const int consumedSecondary=spec.secondaryPerUnit*expectedLoaded;
+    assert(rawMaterialCount(*worker,spec.primaryInput)
+           ==beforePrimary-consumedPrimary);
+    assert(rawMaterialCount(*worker,MaterialKind::Charcoal)
+           ==beforeCharcoal-expectedLoaded);
+    if(needSecondary>0){
+        assert(rawMaterialCount(*worker,spec.secondaryInput)
+               ==beforeSecondary-consumedSecondary);
+    }
+    assert(furnace->oreUnits==expectedLoaded);
+    assert(furnace->fuelUnits==startingFuel+expectedLoaded);
+    assert(furnace->metalUnits==0);
+    assert(validConstructedFacility(*furnace));
+
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    assert(encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error));
+    assert(error.empty());
+    SimulationStateSnapshot decoded;
+    assert(decodeSimulationSnapshot(bytes,decoded,&error));
+    assert(error.empty());
+    const ConstructedFacility* decodedFurnace=nullptr;
+    for(const auto& facility:decoded.world.facilities){
+        if(facility.id==furnaceId){ decodedFurnace=&facility; break; }
+    }
+    assert(decodedFurnace!=nullptr);
+    assert(decodedFurnace->oreUnits==expectedLoaded);
+    assert(decodedFurnace->fuelUnits==startingFuel+expectedLoaded);
+    assert(decodedFurnace->metalUnits==0);
+    assert(decodedFurnace->furnaceChargeMaterial==spec.charge);
+    assert(decodedFurnace->furnaceOutputMaterial==spec.output);
+    assert(decodedFurnace->furnaceOutputPerCharge==spec.outputPerCharge);
+    assert(validConstructedFacility(*decodedFurnace));
+    const Character* decodedWorker=nullptr;
+    for(const auto& character:decoded.world.characters){
+        if(character.id==workerId){ decodedWorker=&character; break; }
+    }
+    assert(decodedWorker!=nullptr);
+    assert(rawMaterialCount(*decodedWorker,spec.primaryInput)
+           ==beforePrimary-consumedPrimary);
+    assert(rawMaterialCount(*decodedWorker,MaterialKind::Charcoal)
+           ==beforeCharcoal-expectedLoaded);
+    if(needSecondary>0){
+        assert(rawMaterialCount(*decodedWorker,spec.secondaryInput)
+               ==beforeSecondary-consumedSecondary);
+    }
+}
+
 } // namespace
 
 int main()
@@ -431,36 +551,43 @@ int main()
     assert(error.empty());
     assert(decodedMetal(decoded.world,furnaceId)==ceiling);
 
-    // 2027-01-02 P04: the same persisted furnace fuel counter is admitted at
-    // INT_MAX. Charging one more real ore+charcoal batch into an otherwise
-    // empty firebox adds its fuel per loaded unit and must saturate instead of
-    // wrapping the fuel counter negative, which would make the next save an
-    // invalid civilization snapshot extension the loader rejects.
-    metalFurnace->fuelUnits=ceiling;
+    // 2027-01-02 K05/S09 material conservation: a persisted furnace may hold
+    // up to INT_MAX fuel units. A charge must consume only the ore and
+    // charcoal whose fuel share fits in the remaining representable fuel
+    // capacity. At INT_MAX the charge is refused before any inventory debit;
+    // at INT_MAX-1 a two-unit request loads exactly one unit. Copper, tin and
+    // bronze are each checked for normal, INT_MAX-1 and INT_MAX boundaries
+    // with request 2, including inventory, facility counters and a save and
+    // restore round-trip.
     metalFurnace->metalUnits=0;
-    assert(validConstructedFacility(*metalFurnace));
-    bytes.clear();
-    error.clear();
-    assert(encodeSimulationSnapshot(restored.captureSnapshot(),bytes,&error));
-    assert(error.empty());
-    assert(decodeSimulationSnapshot(bytes,decoded,&error));
-    assert(error.empty());
-    metalworker.civilization.inventory.add(
-        {ItemKind::RawMaterial,MaterialKind::CopperOre,1,0.5,1.0});
-    metalworker.civilization.inventory.add(
-        {ItemKind::RawMaterial,MaterialKind::Charcoal,1,0.55,1.0});
-    assert(loadPrimitiveFurnaceCopperCharge(
-        restored.world(),metalworker,furnaceId,1)==1);
     metalFurnace=primitiveFurnaceProject(restored.world());
-    assert(metalFurnace!=nullptr && metalFurnace->oreUnits==1
-           && metalFurnace->fuelUnits==ceiling);
-    assert(validConstructedFacility(*metalFurnace));
-    bytes.clear();
-    error.clear();
-    assert(encodeSimulationSnapshot(restored.captureSnapshot(),bytes,&error));
-    assert(error.empty());
-    assert(decodeSimulationSnapshot(bytes,decoded,&error));
-    assert(error.empty());
+    assert(metalFurnace!=nullptr);
+    const ChargeConservationCase copperCase{
+        TechniqueId::CopperSmelting,
+        MaterialKind::CopperOre,MaterialKind::CopperOre,1,
+        MaterialKind::Unknown,0,
+        MaterialKind::CopperMetal,1};
+    const ChargeConservationCase tinCase{
+        TechniqueId::TinSmelting,
+        MaterialKind::TinOre,MaterialKind::TinOre,1,
+        MaterialKind::Unknown,0,
+        MaterialKind::TinMetal,1};
+    const ChargeConservationCase bronzeCase{
+        TechniqueId::BronzeAlloying,
+        MaterialKind::Bronze,MaterialKind::CopperMetal,2,
+        MaterialKind::TinMetal,1,
+        MaterialKind::Bronze,3};
+    for(const auto& chargeCase:{copperCase,tinCase,bronzeCase}){
+        // Normal charge: request 2 loads both units and both charcoal.
+        checkChargeConservationCase(
+            restored,metalworker.id,furnaceId,chargeCase,0,2,2);
+        // Just below the persisted ceiling: only one fuel unit fits.
+        checkChargeConservationCase(
+            restored,metalworker.id,furnaceId,chargeCase,ceiling-1,2,1);
+        // At the persisted ceiling: refuse cleanly, debit nothing.
+        checkChargeConservationCase(
+            restored,metalworker.id,furnaceId,chargeCase,ceiling,2,0);
+    }
 
     return 0;
 }

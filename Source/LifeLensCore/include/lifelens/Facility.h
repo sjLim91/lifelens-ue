@@ -251,6 +251,16 @@ inline void addBoundedFacilityUnits(int& units,int added)
         : units+added;
 }
 
+// Real material transferred into a persisted facility counter is limited to
+// what that counter can still represent. Saturation alone would consume
+// inventory without crediting the facility, destroying real resources.
+inline int remainingFacilityUnitCapacity(int units)
+{
+    if(units<0) return 0;
+    const int maximum=std::numeric_limits<int>::max();
+    return units>=maximum ? 0 : maximum-units;
+}
+
 inline bool recordFacilityUse(
     ConstructedFacility& facility,
     CharacterId user,
@@ -754,7 +764,9 @@ inline int loadFurnaceSmeltCharge(
     const int availableCharcoal=source.count(
         ItemKind::RawMaterial,MaterialKind::Charcoal);
     const int capacity=std::max(0,2-facility.oreUnits);
-    const int loaded=std::min({requested,availableOre,availableCharcoal,capacity});
+    const int fuelHeadroom=remainingFacilityUnitCapacity(facility.fuelUnits);
+    const int loaded=std::min({
+        requested,availableOre,availableCharcoal,capacity,fuelHeadroom});
     if(loaded<=0) return 0;
     if(!source.remove(ItemKind::RawMaterial,ore,loaded)) return 0;
     if(!source.remove(ItemKind::RawMaterial,MaterialKind::Charcoal,loaded)){
@@ -763,10 +775,9 @@ inline int loadFurnaceSmeltCharge(
     }
     assignFurnaceProcess(facility,ore,metal,1);
     facility.oreUnits+=loaded;
-    // Persisted furnace fuel is admitted up to INT_MAX. One more real ore and
-    // charcoal charge must saturate the fuel counter instead of wrapping it
-    // negative, which would invalidate the next saved civilization snapshot.
-    addBoundedFacilityUnits(facility.fuelUnits,loaded);
+    // loaded is bounded by the remaining representable fuel capacity, so the
+    // charcoal removed from inventory is credited exactly to fuelUnits.
+    facility.fuelUnits+=loaded;
     return loaded;
 }
 
@@ -805,12 +816,14 @@ inline int loadFurnaceBronzeAlloyCharge(
     const int availableCharcoal=source.count(
         ItemKind::RawMaterial,MaterialKind::Charcoal);
     const int capacity=std::max(0,2-facility.oreUnits);
+    const int fuelHeadroom=remainingFacilityUnitCapacity(facility.fuelUnits);
     const int loaded=std::min({
         requested,
         availableCopper/2,
         availableTin,
         availableCharcoal,
-        capacity
+        capacity,
+        fuelHeadroom
     });
     if(loaded<=0) return 0;
     if(!source.remove(
@@ -832,7 +845,9 @@ inline int loadFurnaceBronzeAlloyCharge(
     assignFurnaceProcess(
         facility,MaterialKind::Bronze,MaterialKind::Bronze,3);
     facility.oreUnits+=loaded;
-    addBoundedFacilityUnits(facility.fuelUnits,loaded);
+    // Same conservation boundary as loadFurnaceSmeltCharge: only the charge
+    // that fits in fuelUnits is deducted from copper, tin and charcoal.
+    facility.fuelUnits+=loaded;
     return loaded;
 }
 
