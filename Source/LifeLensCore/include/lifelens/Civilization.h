@@ -645,6 +645,24 @@ inline MaterialKind techniquePaidOutputMaterial(const TechniqueRecipe& recipe,co
     return recipe.outputMaterial;
 }
 
+// A craft/experiment credit must remain inside the existing representable
+// int-valued stock selection before any ingredient is paid or a success is
+// recorded. Same boundary as ResourceNode::harvest and storage transfer;
+// this is not a carrying-capacity or output-quantity rule.
+inline bool canRepresentRecipeOutputStock(
+    const Inventory& inventory,
+    const TechniqueRecipe& recipe,
+    MaterialKind outputMaterial)
+{
+    return !recipe.producesItem || recipe.outputQuantity<=0
+        || canRepresentCivilizationStockSelection(
+            inventory,
+            recipe.outputKind,
+            outputMaterial,
+            recipe.outputQuantity,
+            false);
+}
+
 inline bool hasIngredients(const Inventory& inventory,const std::vector<Ingredient>& inputs)
 {
     for(const auto& input:inputs){
@@ -833,6 +851,10 @@ inline ExperimentResult attemptExperiment(
     const double base=experimentBaseChance(context.kind,context.material);
     if(base<=0.0) return result;
 
+    const auto outputMaterial=techniquePaidOutputMaterial(recipe,inventory);
+    if(!canRepresentRecipeOutputStock(inventory,recipe,outputMaterial))
+        return result;
+
     result.attempted=true;
     result.roll=civilizationRoll(context);
     result.successChance=clampCivilization01(
@@ -841,7 +863,6 @@ inline ExperimentResult attemptExperiment(
         +clampCivilization01(context.curiosity)*0.12
         +clampCivilization01(context.patience)*0.08);
 
-    const auto outputMaterial=techniquePaidOutputMaterial(recipe,inventory);
     consumeIngredients(inventory,recipe.inputs);
 
     if(result.roll>=result.successChance){
@@ -906,6 +927,8 @@ inline CraftResult reproduceTechnique(
     if(!adapter.knowledgeQualified ||!adapter.inputsAvailable)return result;
     const TechniqueRecipe& recipe=adapter.recipe;
     const auto outputMaterial=techniquePaidOutputMaterial(recipe,inventory);
+    if(!canRepresentRecipeOutputStock(inventory,recipe,outputMaterial))
+        return result;
     if(!consumeIngredients(inventory,recipe.inputs)) return result;
 
     result.success=true;
