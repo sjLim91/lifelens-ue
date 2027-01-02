@@ -232,6 +232,7 @@ bool nearestNaturalProvisionResource(
 template<typename Blocked>
 bool nearestStoredProvision(
     const World& world,
+    const Inventory& recipient,
     MaterialKind material,
     GridPos from,
     StorageId& outStorage,
@@ -243,12 +244,13 @@ bool nearestStoredProvision(
     StorageId bestId=0;
 
     for(const StorageSite& storage:world.storageSites){
-        const int available=
-            material==MaterialKind::Water
-                ? portableWaterCount(storage.inventory)
-                : storage.inventory.count(
-                    ItemKind::RawMaterial,material);
-        if(storage.id==0 || available<=0) continue;
+        if(storage.id==0) continue;
+        // Care retrieves one unit: a personal vessel that can hold water in
+        // place is not necessarily a loaded pair this caregiver can receive.
+        const bool available=material==MaterialKind::Water
+            ? canTransferPortableWater(storage.inventory,recipient,1)
+            : storage.inventory.count(ItemKind::RawMaterial,material)>0;
+        if(!available) continue;
 
         GridPos position{};
         if(!resolveCivilizationStorageGridPosition(
@@ -4712,7 +4714,8 @@ void Simulation::advanceDependentCare()
                 StorageId storage=0;
                 GridPos storagePos{};
                 if(nearestStoredProvision(
-                    world_,material,from,storage,storagePos,isBlocked)){
+                    world_,caregiver.civilization.inventory,material,
+                    from,storage,storagePos,isBlocked)){
                     return manhattan(from,storagePos);
                 }
 
@@ -4944,7 +4947,8 @@ void Simulation::advanceDependentCare()
             const auto isBlocked=[&](GridPos source){return provisionProvenBlocked(runtime,source);};
 
             if(nearestStoredProvision(
-                world_,provisionMaterial,runtime.pos,storage,target,isBlocked)){
+                world_,provisionCaregiver->civilization.inventory,provisionMaterial,
+                runtime.pos,storage,target,isBlocked)){
                 decision.intent=CivilizationIntent::Retrieve;
                 decision.storage=storage;
             }else{
