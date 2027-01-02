@@ -1,5 +1,8 @@
 #include <cassert>
 #include <cmath>
+#include <limits>
+#include <string>
+#include <vector>
 
 #include "lifelens/PrimitiveFireProgression.h"
 #include "lifelens/CivilizationDecision.h"
@@ -262,8 +265,110 @@ void checkFirePitProtectsLegacyResourceFootprints()
 
 } // namespace
 
+namespace {
+
+// S19 heat/fuel runtime counters are persisted and validated as non-negative
+// ints only. Every admitted boundary value must survive one more real fueling,
+// burn or smelt without wrapping into a negative counter that the save
+// validator then rejects on the next load.
+bool reloadHeatCounters(
+    World& source,CharacterId keeper,const GridPos& keeperPos,FacilityId id,int& fuel,int& charcoal)
+{
+    SimulationStateSnapshot state;
+    state.world=source;
+    state.runtime[keeper].pos=keeperPos;
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    if(!encodeSimulationSnapshot(state,bytes,&error)) return false;
+    SimulationStateSnapshot decoded;
+    if(!decodeSimulationSnapshot(bytes,decoded,&error)) return false;
+    for(const auto& facility:decoded.world.facilities){
+        if(facility.id!=id) continue;
+        fuel=facility.fuelUnits;
+        charcoal=facility.charcoalUnits;
+        return true;
+    }
+    return false;
+}
+
+void checkHeatRuntimeCounterCeiling()
+{
+    const int ceiling=std::numeric_limits<int>::max();
+    World world(9917);
+    world.facilities.clear();
+    world.storageSites.clear();
+    Character fireKeeper=makeFireKeeper(7);
+    fireKeeper.name="FireKeeper";
+    fireKeeper.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Stone,5,0.5,1.0});
+    fireKeeper.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Wood,9,0.5,1.0});
+    world.characters.push_back(fireKeeper);
+    Character& keeper=world.characters.front();
+    const GridPos anchor=world.hasInitialStartRegionSelection
+        ? world.initialStartRegionCenterGrid()
+        : GridPos{};
+    const PrimitiveFirePitSiteOpportunity site=
+        choosePrimitiveFirePitSite(world,keeper.id,anchor);
+    assert(site.available);
+    ConstructedFacility* project=establishPrimitiveFirePitProject(world,keeper,site.pos);
+    assert(project!=nullptr);
+    const FacilityId id=project->id;
+    assert(deliverFacilityMaterial(
+        *project,keeper.civilization.inventory,MaterialKind::Stone,5)==5);
+    assert(deliverFacilityMaterial(
+        *project,keeper.civilization.inventory,MaterialKind::Wood,2)==2);
+    PrimitiveFirePitWorkResult work;
+    for(int i=0;i<8 && !work.completed;++i){
+        work=workOnPrimitiveFirePit(world,keeper,1.25);
+        assert(work.worked);
+    }
+    assert(work.completed);
+    project=primitiveFirePitProject(world);
+    assert(project!=nullptr && project->state==FacilityState::Operational);
+
+    // A persisted fire pit may legitimately hold INT_MAX-1 cords: the durable
+    // file validator admits it, so loading it must be unaffected.
+    project->fuelUnits=ceiling-1;
+    project->charcoalUnits=0;
+    assert(validConstructedFacility(*project));
+    int fuel=-1,charcoal=-1;
+    assert(reloadHeatCounters(world,keeper.id,site.pos,id,fuel,charcoal));
+    assert(fuel==ceiling-1 && charcoal==0);
+
+    // Feeding two real wood units is ordinary gameplay and must saturate.
+    assert(fuelPrimitiveFirePit(world,keeper,id,2)==2);
+    project=primitiveFirePitProject(world);
+    assert(project->fuelUnits==ceiling);
+    assert(validConstructedFacility(*project));
+    assert(reloadHeatCounters(world,keeper.id,site.pos,id,fuel,charcoal));
+    assert(fuel==ceiling);
+
+    // Burning a full cord at the charcoal ceiling keeps the counter readable
+    // and the reloaded snapshot valid instead of producing a negative count.
+    project->fuelUnits=2;
+    project->charcoalUnits=ceiling;
+    assert(validConstructedFacility(*project));
+    assert(reloadHeatCounters(world,keeper.id,site.pos,id,fuel,charcoal));
+    assert(charcoal==ceiling);
+    assert(ignitePrimitiveFirePit(world,keeper,id));
+    for(int i=0;i<PrimitiveFireBurnMinutesPerWoodUnit*2;++i){
+        advancePrimitiveFireOneMinute(world);
+        ++world.minute;
+    }
+    project=primitiveFirePitProject(world);
+    assert(project->charcoalUnits==ceiling);
+    assert(project->fuelUnits==0);
+    assert(validConstructedFacility(*project));
+    assert(reloadHeatCounters(world,keeper.id,site.pos,id,fuel,charcoal));
+    assert(fuel==0 && charcoal==ceiling);
+}
+
+} // namespace
+
 int main()
 {
+    checkHeatRuntimeCounterCeiling();
     checkFirePitProtectsLegacyResourceFootprints();
     checkFirePitDryGroundAdmission();
     const FacilityConstructionSpec spec=facilityConstructionSpec(FacilityKind::FirePit);
