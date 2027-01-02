@@ -228,6 +228,8 @@ export function SelectedResidentReadout({
       (entry): entry is [string, number] => (
         entry[0] in emotionLabels
         && typeof entry[1] === 'number'
+        && Number.isFinite(entry[1])
+        && entry[1] > 0
       ),
     )
     .sort((a, b) => b[1] - a[1])[0];
