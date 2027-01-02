@@ -2,6 +2,7 @@
 #include "lifelens/Simulation.h"
 #include "lifelens/CoreNavigation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
+#include "lifelens/DependentEscortSnapshotCodec.h"
 using namespace lifelens;
 
 static void checkPlayDuringDependentRest()
@@ -90,9 +91,210 @@ static void checkPlayDuringDependentRest()
     }
 }
 
+// A saved escort is physical custody authorized by its matching ToiletAssist
+// phase token, or by the approved critical-survival preemption path that pauses
+// the return leg and issues a real urgent provision action (Retrieve/Gather/
+// Explore/Hunt of PlantFood or Water). Corrupted unrelated active waiting tokens
+// and mismatched target/site/direction must never encode or restore as custody.
+static void checkEscortRequiresMatchingPendingAuthority()
+{
+    Simulation setup(909090);
+    setup.setupNewGame();
+    auto source=setup.captureSnapshot();
+    const CharacterId actorId=source.world.characters[0].id;
+    const CharacterId otherId=source.world.characters[1].id;
+    Character child;
+    child.id=998879; child.parentIds={actorId,otherId}; child.civilization.character=child.id;
+    child.hasBirthMinute=true; child.birthMinute=0; child.alive=true; child.lifeStage=LifeStage::Toddler;
+    child.needs={.05,.05,.05,.05,.05}; child.development.health=1;
+    applyLifeStageProfile(child,LifeStage::Toddler);
+    source.world.characters.push_back(child);
+    assert(source.genealogy.registerBirth(child.id,actorId,otherId));
+    const GridPos home=source.runtime.at(actorId).pos;
+    source.runtime[child.id].pos=home;
+    PrimitiveSanitationSite site;
+    site.id=7001; site.kind=PrimitiveSanitationSiteKind::DesignatedArea;
+    site.pos=home; site.establishedBy=actorId; site.establishedMinute=source.world.minute;
+    site.active=true;
+    source.world.primitiveSanitationSites.push_back(site);
+    StorageSite storage;
+    storage.id=7002; storage.pos=home;
+    storage.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,5,0.8,1.0});
+    source.world.storageSites.push_back(storage);
+    auto& runtime=source.runtime.at(actorId);
+    runtime.pos=home; runtime.goal=Goal::Idle; runtime.plan.clear(); runtime.actionIndex=0;
+    runtime.pendingContext.clear();
+    auto issueToiletAssist=[&](SimulationStateSnapshot& s){
+        auto& r=s.runtime.at(actorId);
+        r.pendingContext.clear();
+        auto& p=r.pendingContext;
+        p.token=s.nextContextActionToken++;
+        p.kind=ContextActionKind::Parenting;
+        p.parentingAction=ParentingAction::ToiletAssist;
+        p.parentingTarget=child.id;
+        p.sanitationSiteId=site.id;
+        p.civilization.hasFacilityTarget=true;
+        p.civilization.facilityTargetPos=home;
+        p.issuedMinute=s.world.minute;
+    };
+    // The matching outbound ToiletAssist token authorizes the recorded custody.
+    auto valid=source;
+    issueToiletAssist(valid);
+    valid.runtime.at(actorId).dependentEscort={child.id,home,site.id,valid.world.minute,false};
+    assert(validDependentEscorts(valid));
+    std::vector<std::uint8_t> bytes;
+    assert(encodeSimulationSnapshot(valid,bytes));
+    SimulationStateSnapshot decoded;
+    assert(decodeSimulationSnapshot(bytes,decoded));
+
+    // An approved survival preemption pauses custody on its return leg and then
+    // issues a real urgent provision command (stored food Retrieve) while the
+    // dependent is still escorted. This legitimate state must save and restore.
+    auto survival=valid;
+    survival.runtime.at(actorId).dependentEscort.returning=true;
+    auto& provision=survival.runtime.at(actorId).pendingContext;
+    provision.clear();
+    provision.token=survival.nextContextActionToken++;
+    provision.kind=ContextActionKind::Civilization;
+    provision.issuedMinute=survival.world.minute;
+    provision.civilization.intent=CivilizationIntent::Retrieve;
+    provision.civilization.material=MaterialKind::PlantFood;
+    provision.civilization.item=ItemKind::RawMaterial;
+    provision.civilization.storage=storage.id;
+    provision.civilization.quantity=2;
+    provision.civilization.utility=1.0;
+    assert(validDependentEscorts(survival));
+    std::vector<std::uint8_t> survivalBytes;
+    assert(encodeSimulationSnapshot(survival,survivalBytes));
+    assert(!survivalBytes.empty());
+    SimulationStateSnapshot survivalDecoded;
+    assert(decodeSimulationSnapshot(survivalBytes,survivalDecoded));
+    std::vector<std::uint8_t> reencoded;
+    assert(encodeSimulationSnapshot(survivalDecoded,reencoded));
+    assert(reencoded==survivalBytes);
+    Simulation survivalRun(909090);
+    assert(survivalRun.restoreSnapshot(survivalDecoded));
+
+    // A paused return with no active pending action is the approved state while
+    // the resident fulfils another need before the pending return is resumed.
+    auto paused=valid;
+    paused.runtime.at(actorId).pendingContext.clear();
+    paused.runtime.at(actorId).dependentEscort.returning=true;
+    assert(validDependentEscorts(paused));
+    std::vector<std::uint8_t> pausedBytes;
+    assert(encodeSimulationSnapshot(paused,pausedBytes));
+
+    // Replacing the pending authority with an unrelated active Social action
+    // leaves the escort active with no authorizing token.
+    auto mismatched=valid;
+    {
+        auto& pending=mismatched.runtime.at(actorId).pendingContext;
+        pending.clear();
+        pending.token=mismatched.nextContextActionToken++;
+        pending.kind=ContextActionKind::Social;
+        pending.issuedMinute=mismatched.world.minute;
+        pending.social.target=otherId;
+        pending.social.intent=SocialIntent::Approach;
+    }
+    assert(mismatched.runtime.at(actorId).dependentEscort.active());
+    assert(!validDependentEscorts(mismatched));
+    // A rejected save must not clobber the caller's last valid saved bytes.
+    std::vector<std::uint8_t> rejected=bytes;
+    assert(!encodeSimulationSnapshot(mismatched,rejected));
+    assert(rejected==bytes);
+
+    // ToiletAssist target, sanitation site and outbound/return direction must
+    // match the escort record exactly.
+    auto wrongTarget=valid;
+    wrongTarget.runtime.at(actorId).pendingContext.parentingTarget=otherId;
+    assert(!validDependentEscorts(wrongTarget));
+    auto wrongSite=valid;
+    wrongSite.runtime.at(actorId).pendingContext.sanitationSiteId=site.id+1;
+    assert(!validDependentEscorts(wrongSite));
+    auto wrongDirection=valid;
+    wrongDirection.runtime.at(actorId).dependentEscort.returning=true;
+    assert(!validDependentEscorts(wrongDirection));
+    auto returningToken=valid;
+    returningToken.runtime.at(actorId).dependentEscort.returning=true;
+    returningToken.runtime.at(actorId).pendingContext.civilization.quantity=2;
+    assert(validDependentEscorts(returningToken));
+
+    // Only a real urgent provision shape is allowed during the paused return.
+    auto plannedWork=survival;
+    plannedWork.runtime.at(actorId).pendingContext.civilization.intent=CivilizationIntent::Craft;
+    assert(!validDependentEscorts(plannedWork));
+    auto unknownMaterial=survival;
+    unknownMaterial.runtime.at(actorId).pendingContext.civilization.material=MaterialKind::Wood;
+    assert(!validDependentEscorts(unknownMaterial));
+    auto retrievalWithoutStorage=survival;
+    retrievalWithoutStorage.runtime.at(actorId).pendingContext.civilization.storage=0;
+    assert(!validDependentEscorts(retrievalWithoutStorage));
+    auto retrievalWithoutQuantity=survival;
+    retrievalWithoutQuantity.runtime.at(actorId).pendingContext.civilization.quantity=0;
+    assert(!validDependentEscorts(retrievalWithoutQuantity));
+    auto outboundProvision=survival;
+    outboundProvision.runtime.at(actorId).dependentEscort.returning=false;
+    assert(!validDependentEscorts(outboundProvision));
+
+    // Every real provision shape Core can issue during the paused return stays
+    // valid: Retrieve/Gather/Explore of PlantFood or Water, and Hunt of
+    // PlantFood only. Hunt is issued solely as PlantFood qty 1 against a real
+    // live prey (CivilizationDecision bestHuntDecisionAtPosition).
+    struct ProvisionShape
+    {
+        CivilizationIntent intent; MaterialKind material;
+        StorageId storage; int quantity; ResourceNodeId node;
+    };
+    const ProvisionShape provisionShapes[]={
+        {CivilizationIntent::Retrieve,MaterialKind::PlantFood,storage.id,2,0},
+        {CivilizationIntent::Retrieve,MaterialKind::Water,storage.id,1,0},
+        {CivilizationIntent::Gather,MaterialKind::PlantFood,0,3,7003},
+        {CivilizationIntent::Gather,MaterialKind::Water,0,3,7004},
+        {CivilizationIntent::Explore,MaterialKind::PlantFood,0,0,0},
+        {CivilizationIntent::Explore,MaterialKind::Water,0,0,0},
+        {CivilizationIntent::Hunt,MaterialKind::PlantFood,0,1,12637703181262913546ULL}
+    };
+    for(const auto& shape:provisionShapes){
+        auto shaped=survival;
+        auto& provision=shaped.runtime.at(actorId).pendingContext.civilization;
+        provision.intent=shape.intent; provision.material=shape.material;
+        provision.storage=shape.storage; provision.quantity=shape.quantity;
+        provision.resourceNode=shape.node;
+        assert(validDependentEscorts(shaped));
+        std::vector<std::uint8_t> shapedBytes;
+        assert(encodeSimulationSnapshot(shaped,shapedBytes));
+        assert(!shapedBytes.empty());
+        SimulationStateSnapshot shapedDecoded;
+        assert(decodeSimulationSnapshot(shapedBytes,shapedDecoded));
+    }
+
+    // Corrupt Hunt authority: mutating only the material of the real Hunt
+    // PlantFood shape to Water must be rejected as custody authority, and a
+    // rejected save must leave the previous valid saved bytes untouched.
+    auto huntFood=survival;
+    {
+        auto& provision=huntFood.runtime.at(actorId).pendingContext.civilization;
+        provision.intent=CivilizationIntent::Hunt;
+        provision.material=MaterialKind::PlantFood;
+        provision.storage=0; provision.quantity=1;
+        provision.resourceNode=12637703181262913546ULL;
+    }
+    assert(validDependentEscorts(huntFood));
+    std::vector<std::uint8_t> huntBytes;
+    assert(encodeSimulationSnapshot(huntFood,huntBytes));
+    assert(!huntBytes.empty());
+    auto huntWater=huntFood;
+    huntWater.runtime.at(actorId).pendingContext.civilization.material=MaterialKind::Water;
+    assert(!validDependentEscorts(huntWater));
+    std::vector<std::uint8_t> rejectedHunt=huntBytes;
+    assert(!encodeSimulationSnapshot(huntWater,rejectedHunt));
+    assert(rejectedHunt==huntBytes);
+}
+
 int main()
 {
     checkPlayDuringDependentRest();
+    checkEscortRequiresMatchingPendingAuthority();
     Character caregiver,child;
     caregiver.id=1;
     caregiver.lifeStage=LifeStage::Adult;
