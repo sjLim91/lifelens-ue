@@ -10,6 +10,24 @@
 - 독립 6명 GPT-6.2 Astra Ultra 13:46 KST 재개: D14 #2018 actual 565px, 동일 fixture 6/6 및 official6/6(제품 병합 전), 담당 즉시 I05 재배정. S07 #2017 [HOLD](https://github.com/sjLim91/lifelens-ue/pull/2017#issuecomment-8299294242): 직접 함수만 개선, 활동 경로 미사용/같은 WASM. 담당 즉시 I01 실 RED. D01 실제 숨긴 모델 5/5 오선택과 trusted touch, I10 실제 해결된 ContainerMissing로 같은 수원 유효해도 5분 지연·2셀 이동(통제), E13 같은 마른 타일 실제 후퇴/관찰 Hunt 불일치(통제), C04 기존 저장 3개 재저장 및 임시 writer 동시316560B (피크 절감 미확인), L07 지급 가능 창고 vs 현장 전용 그릇(통제, 기존 자연 돌봄 결핍 원인과 구분). 각 실제 증거/마커는 정확 등록 행. L03 STRICT HOLD, P11 기존 격리만, E17 wet 부모 번식 정책 미승인 HOLD. #1629 [중복 종료 근거](https://github.com/sjLim91/lifelens-ue/pull/1629#issuecomment-8299175854), #1623/#1747 기존 소형 CPU/무효화 계약 HOLD. #1765는 #2024 S03 보완 실제 조합 검증 및 정확 공식/브라우저/PAGES 전 HOLD. #1854/#1855/#1919/#1975 외부 실제 화면 확인 별도.
 - 실제 /tmp 부족, 고유 TMPDIR/EM_CACHE/EM_CONFIG 적용; 기존 타인 소스·증거 삭제 없음. ISSUE-SYNC #1179 신규·수정 댓글 paginated, latest [8299428065](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8299428065). 30분 워치독 활성 유지. 다음: 통합 장부 정확 공식3종 및 본선 병합, 등록 8행 사용자 승인 범위 담당에게 즉시 착수, 외부 검증 4건·S03 구출 인계·정확 최종 main CI/Pages 외부 probe, #2018 개별 인수.
 
+
+## 2027-01-02 14:05 KST — 외부 Dot병합 Wave 1·2 직렬 병합 상세 기록 (장부 11 + 제품 34 + 제품 29 = 74건)
+
+- **Wave 2 마지막 병합 커밋:** `93bb0ed4eedd373a20710aca6d179f65cc121338` (Merge #1925, 14:03 KST). 1건씩 직렬로 병합 직전 `MERGEABLE`/`CLEAN`·최신 체크 전부 SUCCESS를 재확인하고, Wave 2는 `gh pr ready` → `Ledger admission (trusted base)` 재실행 완료 → 로컬 `git merge-tree` 충돌 없음 확인 → `gh pr merge --merge`로 병합했습니다. 충돌·실패 강제 병합 0건, L03 `Pregnancy.h` 접촉 0건, 기존 실패·HOLD PR 미접촉.
+- **Wave 1 (45건, 12:48~13:32 KST, 상세 [체크포인트 8298933343](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8298933343)):**
+  - 장부 11건: #1990 `c1e8e743f` · #1992 `6d27d7c33` · #1994 `0cd29a0b4` · #1999 `f1bab484c` · #2002 `c7b04ec87` · #2005 `70ec812ca` · #2006 `015b2b243` · #2009 `8e269d9fb` · #2011 `37fa293c2` · #2013 `5875c7519` · #2015 `239da0b23`
+  - 제품 34건: #1983 `d27b197f7` · #1986 `d61032060` · #1973 `15a736fd6` · #1971 `1a57eb6ee` · #1963 `e60fcf964` · #1965 `b71e04ccc` · #1967 `2ee1650d9` · #1955 `b1af8708a` · #1961 `1134b1e7c` · #1951 `aef0ef4a0` · #1947 `33eec2113` · #1943 `d818cedb8` · #1945 `065a84c45` · #1937 `d8ebb0fd6` · #1933 `be1af04c0` · #1931 `e806811c5` · #1923 `a78ee74d7` · #1921 `bb2e63376` · #1917 `83d900a73` · #1904 `a3731084e` · #1899 `baeeb17a0` · #1895 `52df65c42` · #1893 `bb3c09621` · #1889 `e5d03df8b` · #1887 `460edabad` · #1883 `7f30d72b5` · #1881 `6240c6d92` · #1879 `b6eed677c` · #1875 `ec05878b5` · #1871 `95907afc3` · #1867 `479770115` · #1847 `348ad3767` · #1844 `2e959f92e` · #1834 `d8e7c4bcf`
+- **Wave 2 (29건, 13:36~14:03 KST):** 브리프의 Draft 27건 + 13:32~13:33 KST에 CI가 끝난 #2012(S04)·#2014(L10) 2건(짝 장부 #2013·#2015는 13:31~13:32 KST main 병합). 전부 `Ledger admission` PASS 후 병합.
+  - Core 15건: #2010(I06) `cd9f97d6d` · #2003(E08) `e025ca054` · #2001(S20) `ad6500a81` · #1998(P05) `7b648b37a` · #1991(S11) `6e7324104` · #1989(E04) `39e50d72d` · #1864(E14) `237fb9ae9` · #1862(K06) `fc783b432` · #1861(C01) `81bd7d428` · #1858(I05) `c2ca985ba` · #1856(C01) `1a0efb19d` · #1869(C01) `bb17c1d34` · #1850(K06) `98ad5b404` · #2012(S04) `d3b3fb25e` · #2014(L10) `114d2d22b`
+  - Web/Tools 14건: #2008(D16) `ead677e83` · #2004(D03) `b7d1135f8` · #1993(I04) `acb17532b` · #1979(D17) `e0f847ace` · #1969(D17) `886a9cc99` · #1959(D17) `9a0866096` · #1957(D17) `8036b0e3c` · #1949(D17) `3c8d38f0a` · #1941(D18) `b91540e3e` · #1939(D17) `7661aaa21` · #1935(D17) `343865265` · #1929(D04) `5ae178fdf` · #1927(D17) `08ed3c2dc` · #1925(D18) `93bb0ed4e`
+- **병합 후 본선 push CI (14:07 KST 관측, 이후 상태는 #1179 체크포인트):**
+  - 웹 전용 마지막 병합 `93bb0ed4e`(#1925): Preflight `53251680573` success · Source Health `53251680621` success · Web Preview `53251680633` success · Web Checks `53251680644` 진행 중 · External Preview Probe `53251703027` skipped(workflow_run).
+  - Core 변경이 있는 마지막 커밋 `114d2d22b`(#2014 L10): Web WASM `53250319690` success · Web Runtime Release `53250319768` success · Preflight `53250319747` success · Source Health `53250319750` success · Core Tests `53250319714` 진행 중.
+  - 병합 커밋 29건 모두 Preflight·Source Health success. 중간 커밋의 Core Tests·Web Checks·Web Runtime Release cancelled와 일부 Web Preview failure는 연속 push concurrency 영향(런타임 릴리스 취소 → preview held)이며 코드 실패가 아닙니다.
+- **Wave 2 종료 직후 열린 대기열(14:04 KST, 29건):**
+  - 기존 보류·실패 유지 20건: 비-Draft 3건 #1765(S03 HOLD) · #1854(D13 별도) · #1855(S13 별도), Draft 17건 #1145 · #1147 · #1148 · #1149 · #1150 · #1476 · #1615 · #1623 · #1646 · #1650 · #1656 · #1747 · #1800 · #1805 · #1821 · #1919 · #1975. (#1629는 중복 확인 후 Dot이 닫음.)
+  - Dot 복귀(13:48 KST) 후 신규 9건: 장부 Ready #2016 · #2019 · #2020 · #2021 · #2022 · #2023, 제품 Draft #2017 · #2018 · #2024. 이후 병합·인수는 Dot 총괄이 진행합니다.
+
 ## 2027-01-02 — #1977 공개 실행 및 #1953 검증기 병합
 
 - #1843 본선·공개 성공 후 #1977 c24b44a2 병합. S08 공개 실행 성공. [본선 Core](https://github.com/sjLim91/lifelens-ue/actions/runs/53241614412) 및 검증 전용 #1953 cd9cde89 검사 확인 후 #1983 재대조. #1855 실제 브라우저 확인 별도.
