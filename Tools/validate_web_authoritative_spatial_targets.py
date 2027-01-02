@@ -35,6 +35,9 @@ materials_block = natural.split(
     "const std::array<MaterialKind, 9> materials = {",
     1,
 )[1].split("};", 1)[0]
+# A commented-out entry is not a generated material: parse code, not comments.
+materials_block = re.sub(r"/\*.*?\*/", "", materials_block, flags=re.S)
+materials_block = re.sub(r"//[^\n]*", "", materials_block)
 core_natural_materials = set(re.findall(r"MaterialKind::([A-Za-z0-9_]+)", materials_block))
 assert "Water" in core_natural_materials
 core_non_water_materials = core_natural_materials - {"Water"}
@@ -43,6 +46,9 @@ resource_list = layer.split(
     "export const AUTHORITATIVE_NATURAL_RESOURCE_MATERIALS = [",
     1,
 )[1].split("] as const;", 1)[0]
+# A commented-out entry is not a rendered material: parse code, not comments.
+resource_list = re.sub(r"/\*.*?\*/", "", resource_list, flags=re.S)
+resource_list = re.sub(r"//[^\n]*", "", resource_list)
 web_natural_materials = set(re.findall(r"'([A-Za-z0-9_]+)'", resource_list))
 assert web_natural_materials == core_non_water_materials, (
     f"Core/Web natural resource visual coverage differs: "
