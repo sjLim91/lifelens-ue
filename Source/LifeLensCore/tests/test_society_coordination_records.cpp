@@ -4,6 +4,8 @@
 #include "lifelens/CivilizationSnapshotCodec.h"
 #include "lifelens/SocialUtility.h"
 #include "lifelens/SocietyEconomy.h"
+#include "lifelens/Simulation.h"
+#include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
 
@@ -25,6 +27,324 @@ static Character makeAdult(CharacterId id)
     c.civilization.craftingSkill=0.5;
     c.civilization.learningSkill=0.5;
     return c;
+}
+
+static std::vector<std::uint8_t> encodeRecordTest(
+    const SimulationStateSnapshot& snapshot)
+{
+    std::vector<std::uint8_t> bytes;
+    std::string error;
+    assert(encodeSimulationSnapshot(snapshot,bytes,&error));
+    return bytes;
+}
+
+static void transmit(
+    SocialKnowledgeBook& book,Character& from,Character& to,
+    SocialFactId factId,int minute,WorldSeed seed)
+{
+    const auto statement=book.makeStatement(factId,from.id,minute,seed);
+    assert(statement.has_value());
+    const auto result=book.receiveStatement(
+        *statement,to.id,1.0,to.memory,to.beliefs,minute,seed);
+    assert(result.result==StatementReceptionResult::Accepted);
+}
+
+static SocialFactId createPaidDiscovery(
+    WorldSeed seed,Character& maker,SocialKnowledgeBook& book,int minute)
+{
+    ExperimentContext trial;
+    trial.worldSeed=seed;
+    trial.actor=maker.id;
+    trial.kind=ExperimentKind::StrikeStone;
+    trial.material=MaterialKind::Stone;
+    trial.learningSkill=maker.civilization.learningSkill;
+    trial.curiosity=maker.personality.curiosity;
+    trial.patience=maker.personality.patience;
+    const double chance=clampCivilization01(
+        experimentBaseChance(trial.kind,trial.material)
+        +trial.learningSkill*0.22+trial.curiosity*0.12+trial.patience*0.08);
+    // Controlled, reproducible successful paid input, not a natural-rate claim.
+    while(civilizationRoll(trial)>=chance) ++trial.attemptIndex;
+    maker.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Stone,2,0.5,1.0});
+    const auto result=attemptExperiment(
+        trial,maker.civilization.inventory,maker.civilization.knowledge);
+    assert(result.success &&result.output.kind==ItemKind::SharpFlake
+        &&result.output.material==MaterialKind::Stone);
+    assert(maker.civilization.inventory.count(
+        ItemKind::RawMaterial,MaterialKind::Stone)==0);
+    const auto* receipt=registerTechniqueOrigin(
+        book,maker,result.discovered,minute,result.event.type,seed);
+    assert(receipt);
+    return receipt->factId;
+}
+
+static SocialFactId createPaidCraft(
+    WorldSeed seed,Character& maker,SocialKnowledgeBook& book,int minute)
+{
+    maker.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Flint,2,0.5,1.0});
+    const auto result=reproduceTechnique(
+        maker.id,TechniqueId::SharpFlake,maker.civilization.inventory,
+        maker.civilization.knowledge,maker.civilization.craftingSkill);
+    assert(result.success &&result.output.kind==ItemKind::SharpFlake
+        &&result.event.type==CivilizationEventType::Crafted);
+    assert(maker.civilization.inventory.count(
+        ItemKind::RawMaterial,MaterialKind::Flint)==0);
+    const auto* receipt=registerTechniqueOrigin(
+        book,maker,result.event.technique,minute,result.event.type,seed);
+    assert(receipt);
+    return receipt->factId;
+}
+
+static void testDurableRecordKnowledgeAuthority()
+{
+    // Prepare one supported controlled historical state, including the paid
+    // actions and actual receipts required by the existing recordkeeping gate.
+    constexpr WorldSeed seed=919292;
+    Simulation init(seed);
+    init.setupNewGame();
+    auto raw=init.captureSnapshot();
+    assert(raw.world.characters.size()==4);
+    auto& maker=raw.world.characters[0];
+    auto& intermediary=raw.world.characters[1];
+    auto& other=raw.world.characters[2];
+    auto& recorder=raw.world.characters[3];
+    auto& book=raw.socialKnowledge;
+    raw.world.minute=719;
+    raw.world.facilities.clear();
+    raw.world.storageSites.clear();
+
+    const auto pos=raw.runtime.at(recorder.id).pos;
+    StorageSite storage;
+    storage.id=501;
+    storage.pos=pos;
+    storage.inventory.add({ItemKind::RawMaterial,MaterialKind::Stone,1,0.5,1.0});
+    raw.world.storageSites.push_back(storage);
+    auto facility=makeFacilityConstructionSite(
+        501,FacilityKind::PrimitiveStorage,pos,recorder.id,600);
+    for(auto& requirement:facility.requirements){
+        requirement.delivered=requirement.required;
+    }
+    facility.constructionWork=facility.requiredWork;
+    assert(activateConstructedFacility(facility,storage.id,600));
+    raw.world.facilities.push_back(facility);
+
+    for(auto& peer:raw.world.characters){
+        peer.civilization.inventory=Inventory{};
+        peer.needs={0.02,0.02,0.02,0.02,0.02};
+        auto& runtime=raw.runtime.at(peer.id);
+        runtime.goal=Goal::Idle;
+        runtime.plan={{ActionType::Idle,0,120}};
+        runtime.actionIndex=0;
+        runtime.pendingContext.clear();
+        runtime.navigationRoute.clear();
+        runtime.navigationRouteIndex=0;
+        runtime.navigationHasTarget=false;
+        runtime.navigationArrived=false;
+        runtime.navigationRouteFailed=false;
+        runtime.socialActive=false;
+        runtime.penaltyUntilMinute=10000;
+    }
+
+    const auto target=createPaidDiscovery(seed,maker,book,490);
+    std::vector<SocialFactId> otherFacts;
+    for(int i=0;i<5;++i){
+        otherFacts.push_back(createPaidCraft(seed,maker,book,500+i*10));
+    }
+    // Actual material debit and existing bilateral exchange receipts.
+    intermediary.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Fiber,5,0.6,1.0});
+    other.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Flint,5,0.7,1.0});
+    const SocietyExchangePlan exchange{
+        intermediary.id,other.id,MaterialKind::Fiber,MaterialKind::Flint,1,0.9};
+    for(int i=0;i<2;++i){
+        assert(executeMutualExchange(intermediary,other,exchange));
+        assert(registerSocietyExchangeFact(
+            book,intermediary,other,exchange,560+i*10,seed));
+    }
+    // The same accepted provenance path as the existing rumor/association tests.
+    for(int i=0;i<2;++i){
+        transmit(book,maker,intermediary,otherFacts[i],590+i*10,seed);
+        transmit(book,intermediary,other,otherFacts[i],610+i*10,seed);
+        const auto* receipt=book.findReceipt(other.id,otherFacts[i]);
+        assert(receipt &&receipt->hopCount()==2);
+    }
+    const auto* membership=registerSocietyInstitutionMembership(
+        book,recorder,SocietyInstitutionKind::StorageCommons,630,seed);
+    assert(membership);
+    const auto membershipId=membership->id;
+    recorder.civilization.inventory.add(
+        {ItemKind::RawMaterial,MaterialKind::Clay,5,0.81,0.93});
+    assert(observeCollectiveRecordStage(raw.world,book)
+        ==CollectiveRecordStage::ProtoRecordkeeping);
+
+    // Unrecorded target rank remains global, but only among facts actually
+    // available to an eligible writer. A known lower-priority fact remains
+    // writable, and an unaware higher-ranked writer cannot take precedence.
+    struct Scenario {
+        bool targetKnown;
+        bool material;
+        bool priorMembershipRecord;
+        bool knownLower;
+        bool competing;
+        bool competitorKnows;
+        bool tie;
+        bool noNewMembership;
+    };
+    const std::array<Scenario,10> cases={{
+        {false,false,false,false,false,false,false,false},
+        {true,false,false,false,false,false,false,false},
+        {false,true,false,false,false,false,false,false},
+        {true,true,false,false,false,false,false,false},
+        {false,true,true,false,false,false,false,false},
+        {false,true,true,false,false,false,false,true},
+        {false,true,false,true,false,false,false,false},
+        {true,true,false,false,true,false,false,false},
+        {true,true,false,false,true,true,false,false},
+        {true,true,false,false,true,true,true,false}
+    }};
+    int scenarioIndex=0;
+    for(const Scenario& scenario:cases){
+        auto state=raw;
+        auto& writer=state.world.characters[3];
+        auto& competitor=state.world.characters[2];
+        auto& receipts=state.socialKnowledge;
+        if(scenario.targetKnown)transmit(receipts,state.world.characters[0],writer,target,650,seed);
+        if(scenario.knownLower)transmit(receipts,state.world.characters[0],writer,otherFacts[0],651,seed);
+        if(!scenario.material)assert(writer.civilization.inventory.remove(ItemKind::RawMaterial,MaterialKind::Clay,5));
+        if(scenario.priorMembershipRecord){
+            // Already-paid historical record of the known membership. A
+            // newly joined institution can later supply a legitimate receipt.
+            const auto* known=receipts.findFact(membershipId);
+            assert(known && receipts.findReceipt(writer.id,membershipId));
+            writer.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Clay,1,.81,.93});
+            assert(writer.civilization.inventory.remove(ItemKind::RawMaterial,MaterialKind::Clay,1));
+            writer.civilization.inventory.add({ItemKind::RecordTablet,MaterialKind::Clay,1,.72,.92});
+            assert(registerSocietyDurableRecordFact(
+                receipts,writer,*known,MaterialKind::Clay,660,seed));
+        }
+        if(scenario.noNewMembership){
+            // Still a historical member, but not eligible to gain a new
+            // institution receipt in this particular scheduling pass.
+            writer.civilization.gatheringSkill=0.0;
+            writer.civilization.craftingSkill=0.0;
+            writer.civilization.learningSkill=0.0;
+            writer.personality.curiosity=0.0;
+            writer.personality.patience=0.0;
+            writer.personality.adaptability=0.0;
+            writer.personality.conscientiousness=0.0;
+            writer.personality.orderliness=0.0;
+            writer.personality.empathy=0.0;
+            writer.personality.agreeableness=0.0;
+            writer.personality.sociability=0.0;
+            writer.health.careKnowledge01=0.0;
+            assert(observeResidentSocietyStatus(writer).role==SocietyRole::Generalist);
+        }
+        if(scenario.competing){
+            assert(registerSocietyInstitutionMembership(receipts,competitor,SocietyInstitutionKind::StorageCommons,632,seed));
+            competitor.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Clay,5,.81,.93});
+            if(scenario.competitorKnows)transmit(receipts,state.world.characters[0],competitor,target,652,seed);
+            if(scenario.tie){
+                competitor.personality=writer.personality;
+                competitor.civilization.gatheringSkill=writer.civilization.gatheringSkill;
+                competitor.civilization.craftingSkill=writer.civilization.craftingSkill;
+                competitor.civilization.learningSkill=writer.civilization.learningSkill;
+                competitor.health.careKnowledge01=writer.health.careKnowledge01;
+                assert(observeResidentSocietyStatus(competitor).role==observeResidentSocietyStatus(writer).role);
+            }else{
+                competitor.civilization.learningSkill=1.0;
+                competitor.personality.conscientiousness=1.0;
+                competitor.personality.orderliness=1.0;
+                writer.civilization.learningSkill=0.1;
+                writer.personality.conscientiousness=0.1;
+                writer.personality.orderliness=0.1;
+            }
+        }
+        const auto start=encodeRecordTest(state);
+        SimulationStateSnapshot parsed;std::string error;
+        assert(decodeSimulationSnapshot(start,parsed,&error));
+        Simulation control(seed),replay(seed);
+        assert(control.restoreSnapshot(parsed,&error));
+        assert(replay.restoreSnapshot(parsed,&error));
+        const auto before=control.captureSnapshot();
+        assert(encodeRecordTest(before)==start);
+        assert(before.socialKnowledge.hasReceipt(writer.id,target)==scenario.targetKnown);
+
+        SocialFactId expectedTarget=0;
+        CharacterId expectedAuthor=0;
+        if(scenario.material){
+            if(scenario.targetKnown){
+                expectedTarget=target;
+                expectedAuthor=scenario.competing &&scenario.competitorKnows
+                    ?competitor.id:writer.id;
+            }else if(scenario.knownLower){
+                expectedTarget=otherFacts[0];expectedAuthor=writer.id;
+            }else if(!scenario.priorMembershipRecord){
+                expectedTarget=membershipId;expectedAuthor=writer.id;
+            }
+        }
+        control.step();replay.step();
+        const auto after=control.captureSnapshot();
+        assert(encodeRecordTest(after)==encodeRecordTest(replay.captureSnapshot()));
+        assert(after.world.minute==720);
+        const bool newlyJoined=scenario.priorMembershipRecord
+            &&!scenario.noNewMembership;
+        if(newlyJoined){
+            // Institution formation occurs earlier in the same minute.
+            // A genuine new membership receipt is an accessible lower fact.
+            for(const auto& fact:after.socialKnowledge.facts()){
+                if(fact.subject==writer.id &&fact.eventMinute==720
+                   &&fact.proposition==societyInstitutionMembershipProposition(
+                        SocietyInstitutionKind::ProductionNetwork)){
+                    assert(expectedTarget==0);
+                    expectedTarget=fact.id;
+                    expectedAuthor=writer.id;
+                }
+            }
+            assert(expectedTarget!=0
+                &&!before.socialKnowledge.findReceipt(writer.id,expectedTarget));
+        }
+        assert(after.socialKnowledge.hasReceipt(writer.id,target)==scenario.targetKnown);
+        assert(societyFactAlreadyDurablyRecorded(after.socialKnowledge,target)
+               ==(expectedTarget==target));
+        int newRecords=0;
+        for(const auto& record:after.socialKnowledge.facts()){
+            if(!isSocietyDurableRecordFact(record)||record.eventMinute!=720)continue;
+            ++newRecords;
+            if(expectedTarget==0 || record.subject!=expectedAuthor
+               || record.proposition!="durable-record:"+std::to_string(expectedTarget)){
+                std::cerr<<"record scenario "<<scenarioIndex<<" expected target "
+                    <<expectedTarget<<" author "<<expectedAuthor<<" got "
+                    <<record.proposition<<" author "<<record.subject<<'\n';
+            }
+            assert(expectedTarget!=0 &&record.subject==expectedAuthor);
+            assert(record.proposition=="durable-record:"+std::to_string(expectedTarget));
+            const auto* actualReceipt=after.socialKnowledge.findReceipt(
+                record.subject,expectedTarget);
+            assert(actualReceipt &&actualReceipt->learnedMinute<=record.eventMinute);
+            if(!newlyJoined){
+                assert(before.socialKnowledge.findReceipt(record.subject,expectedTarget));
+            }else{
+                assert(actualReceipt->learnedMinute==720
+                    &&actualReceipt->source==MemorySource::DirectWitness);
+            }
+        }
+        assert(newRecords==(expectedTarget!=0?1:0));
+        for(std::size_t i=0;i<before.world.characters.size();++i){
+            const auto& old=before.world.characters[i];
+            const auto& now=after.world.characters[i];
+            const auto& a=old.civilization.inventory;
+            const auto& b=now.civilization.inventory;
+            const int payment=old.id==expectedAuthor?1:0;
+            assert(b.count(ItemKind::RawMaterial,MaterialKind::Clay)==
+                   a.count(ItemKind::RawMaterial,MaterialKind::Clay)-payment);
+            assert(b.count(ItemKind::RecordTablet,MaterialKind::Clay)==
+                   a.count(ItemKind::RecordTablet,MaterialKind::Clay)+payment);
+        }
+        ++scenarioIndex;
+    }
 }
 
 int main()
@@ -143,9 +463,21 @@ int main()
     target.confidence=0.95;
     assert(book.registerFact(target));
 
+    // A globally registered fact is not yet the resident's own knowledge.
+    const std::vector<CharacterId> writers={world.characters[0].id};
+    const SocialFact* absent=book.findFact(target.id);
+    assert(absent &&!book.findReceipt(world.characters[0].id,target.id));
+    assert(registerSocietyDurableRecordFact(
+        book,world.characters[0],*absent,MaterialKind::Clay,179,seed)==nullptr);
+    const SocialFact* fallback=bestSocietyDurableRecordCandidate(book,writers);
+    assert(fallback &&fallback->id!=target.id);
+    assert(!bestSocietyDurableRecordCandidate(book,{}));
+    assert(book.recordDirectWitness(
+        target.id,world.characters[0].id,world.characters[0].memory,
+        world.characters[0].beliefs,179));
     const SocialFact* candidate=
-        bestSocietyDurableRecordCandidate(book);
-    assert(candidate!=nullptr);
+        bestSocietyDurableRecordCandidate(book,writers);
+    assert(candidate &&candidate->id==target.id);
     const SocialFactId candidateId=candidate->id;
     assert(registerSocietyDurableRecordFact(
         book,world.characters[0],*candidate,
@@ -173,6 +505,7 @@ int main()
     assert(observation.coordinatedResidentCount>=1);
     assert(!observation.coordination.empty());
 
+    testDurableRecordKnowledgeAuthority();
     std::cout<<"society coordination + ownership + durable records passed\n";
     return 0;
 }

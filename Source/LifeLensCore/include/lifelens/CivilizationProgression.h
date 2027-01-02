@@ -938,7 +938,9 @@ struct CivilizationTransformationStatus {
     CivilizationTransformationId transformation=CivilizationTransformationId::None;
     bool active=false;
     double magnitude01=0.0;
-    int evidenceCount=0;
+    // Persisted stacks may each hold up to INT_MAX units; summing them must
+    // stay representable and agree with the observer's 64-bit storage totals.
+    std::int64_t evidenceCount=0;
     int supportingTechnologyCount=0;
 };
 
@@ -969,7 +971,7 @@ buildCivilizationTransformationStatuses(
     result.reserve(5);
     const int living=std::max(1,civilizationLivingResidentCount(world));
 
-    int storedUnits=0;
+    std::int64_t storedUnits=0;
     for(const StorageSite& storage:world.storageSites){
         for(const ItemStack& stack:storage.inventory.stacks()){
             storedUnits+=std::max(0,stack.quantity);

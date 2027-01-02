@@ -586,6 +586,16 @@ button:disabled { opacity: .33; cursor: default; }
   border-radius: 999px;
   background: rgba(20, 32, 24, .8);
 }
+/* The compact × rules above and the trace heading rule outrank the shared
+   mobile button minimum by specificity, so restore the 48px touch floor. */
+@media (max-width: 800px) {
+  .observation-focus-banner button,
+  .human-trace-heading .human-trace-close {
+    width: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
 
 @media (max-width: 800px) {
   .observation-focus-banner {

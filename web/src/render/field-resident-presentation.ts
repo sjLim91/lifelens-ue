@@ -622,6 +622,38 @@ export function drawFieldResident(
     ctx.beginPath();ctx.moveTo(-broad*.75+n*3,-40);
     ctx.lineTo(-broad*.68+n*3,-37);ctx.stroke();
   }
+  // The original vector body is the last-resort legacy painter when its
+  // motion sheet is missing. Keep that neutral silhouette and its animation,
+  // but do not lose an explicitly observed Fiber PrimitiveWrap. A small
+  // diagonal woven panel lies entirely on the existing torso, not on skin,
+  // legs or held items. The normal rig and loaded legacy sheet return above.
+  if(wrapped){
+    const direction=back?-1:1;
+    const panel=[
+      [direction*broad*.41,-72],[direction*broad*.76,-67],
+      [-direction*broad*.23,-41],[-direction*broad*.76,-41],
+    ] as const;
+    path(ctx,panel,'#b3976b','#735438');
+    const point=(u:number,v:number)=>{
+      const topX=panel[0][0]+u*(panel[1][0]-panel[0][0]);
+      const topY=panel[0][1]+u*(panel[1][1]-panel[0][1]);
+      const bottomX=panel[3][0]+u*(panel[2][0]-panel[3][0]);
+      const bottomY=panel[3][1]+u*(panel[2][1]-panel[3][1]);
+      return [topX+v*(bottomX-topX),topY+v*(bottomY-topY)] as const;
+    };
+    // Fixed, short crossing strand lines inset from the panel edges.
+    // Convex interpolation needs no clip, new asset, or per-frame image.
+    ctx.beginPath();
+    for(const u of [.25,.5,.75]){
+      ctx.moveTo(...point(u,.07));ctx.lineTo(...point(u,.93));
+    }
+    ctx.strokeStyle='#72563b';ctx.lineWidth=.9;ctx.stroke();
+    ctx.beginPath();
+    for(const v of [.2,.4,.6,.8]){
+      ctx.moveTo(...point(.08,v));ctx.lineTo(...point(.92,v));
+    }
+    ctx.strokeStyle='#e0c394';ctx.lineWidth=.85;ctx.stroke();
+  }
   ctx.restore();
 
   // Core-confirmed interaction creates hand motion, never imagined tools.
