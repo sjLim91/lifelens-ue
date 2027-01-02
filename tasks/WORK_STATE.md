@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 21:08 KST — I09 독립 API 후보 처리
+
+- #2092 정확 I09 배정 official3/3 main82ba881b. #2091 exact911da5ec [실제 independent evidence](https://github.com/sjLim91/lifelens-ue/pull/2091#issuecomment-8306457726), direct C++ API controlled 19×2 PASS/actual official201/201+365 PASS이나 현행 shipped nonzero 호출0, 실제 released API/raw save/restore/+1 양쪽 동일. [미병합 종료](https://github.com/sjLim91/lifelens-ue/pull/2091#issuecomment-8306462865), 원본·증거 보존, 제품 count 추가0. I09 actual 시간/재료/위험·생존 선점/재개 기존 조건 유지. Tier B 승인·E09 좁은 대안 새 정확 후보 대기, 기존 HOLD 유지.
+
 ## 2027-01-02 20:35 KST — Tier B 인수 준비 및 후속 검증
 
 - #2089 공식3/3 main7c25c530, L03 승인 [8305754530](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8305754530) 반영. [L05 및 Tier B 인수 준비8305912190](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8305912190) 기존 회복 gate/실제 생리 구분, 60 fixture·OFF/ON/restore/receipt 실제 검사 행렬 준비(NOT RUN, 후보 미도착). Pickle 실제 격리 후보 및 C14 등록 대기; 기존 정책 HOLD.
