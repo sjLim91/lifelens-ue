@@ -119,5 +119,75 @@ int main()
             == ridge.webBits);
     }
 
+    // Extreme i32 grid positions must not overflow lattice origins, neighbour
+    // cells or corner lookups and wrap to the opposite side of the world.
+    // Every generation branch stays finite, in range and on the same chunk.
+    {
+        const int maximum = std::numeric_limits<int>::max();
+        const int minimum = std::numeric_limits<int>::min();
+        const GridPos extremeGrids[] = {
+            {maximum, maximum}, {maximum, 0}, {0, maximum},
+            {maximum - 1, 0}, {0, maximum - 1},
+            {minimum, minimum}, {minimum, 0}, {0, minimum},
+            {minimum + 1, 0}, {0, minimum + 1}
+        };
+        for (const unsigned version : {1u, 2u, 3u, 4u})
+        {
+            const WorldGenesisIdentity identity =
+                makeWorldGenesisIdentity(seed, 111, version);
+            for (const GridPos grid : extremeGrids)
+            {
+                const ContinuousTerrainSample sample =
+                    deriveContinuousTerrainSample(identity, grid);
+                assert(sample.grid.x == grid.x && sample.grid.y == grid.y);
+                assert(sample.chunk.x == chunkCoordForGrid(grid).x
+                    && sample.chunk.y == chunkCoordForGrid(grid).y);
+                assert(std::isfinite(sample.elevation01));
+                assert(sample.elevation01 >= 0.0 && sample.elevation01 <= 1.0);
+                assert(std::isfinite(sample.macroElevation01));
+                assert(sample.macroElevation01 >= 0.0 && sample.macroElevation01 <= 1.0);
+                assert(std::isfinite(sample.gradientXPerGrid));
+                assert(std::isfinite(sample.gradientYPerGrid));
+                if (version >= ContinuousTerrainGenerationVersion)
+                {
+                    // At an i32 limit the neighbour saturates onto the boundary
+                    // cell, never wrapping to the opposite side of the world.
+                    if (grid.x == maximum)
+                        assert(sample.gradientXPerGrid == (sample.elevation01
+                            - deriveContinuousSurfaceElevation01(
+                                identity, {maximum - 1, grid.y})) * 0.5);
+                    if (grid.x == minimum)
+                        assert(sample.gradientXPerGrid == (
+                            deriveContinuousSurfaceElevation01(
+                                identity, {minimum + 1, grid.y})
+                            - sample.elevation01) * 0.5);
+                    if (grid.y == maximum)
+                        assert(sample.gradientYPerGrid == (sample.elevation01
+                            - deriveContinuousSurfaceElevation01(
+                                identity, {grid.x, maximum - 1})) * 0.5);
+                    if (grid.y == minimum)
+                        assert(sample.gradientYPerGrid == (
+                            deriveContinuousSurfaceElevation01(
+                                identity, {grid.x, minimum + 1})
+                            - sample.elevation01) * 0.5);
+                }
+                if (version < ContinuousTerrainGenerationVersion)
+                {
+                    assert(sample.elevation01
+                        == deriveMacroRegionFacts(identity, chunkCoordForGrid(grid)).elevation);
+                }
+            }
+            for (const int span : {1, 16, 768})
+            {
+                for (const GridPos grid : extremeGrids)
+                {
+                    const double value = surfaceValueNoiseAtGrid(
+                        identity, grid, 0x573254455252434fULL, span);
+                    assert(std::isfinite(value) && value >= 0.0 && value <= 1.0);
+                }
+            }
+        }
+    }
+
     return 0;
 }

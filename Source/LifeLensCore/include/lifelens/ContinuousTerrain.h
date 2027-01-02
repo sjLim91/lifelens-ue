@@ -4,11 +4,27 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 #include "DeterministicPow.h"
 #include "MacroWorldGenesis.h"
 
 namespace lifelens {
+
+// Adding one grid cell to an i32 limit overflows int and wraps to the opposite
+// boundary of the world. Saturate the sampled neighbour cell instead; every
+// in-range coordinate keeps its exact neighbour.
+inline GridPos continuousTerrainNeighbourGrid(GridPos position,int dx,int dy)
+{
+    const std::int64_t x=static_cast<std::int64_t>(position.x)+dx;
+    const std::int64_t y=static_cast<std::int64_t>(position.y)+dy;
+    return {
+        static_cast<int>(std::clamp<std::int64_t>(
+            x,std::numeric_limits<int>::min(),std::numeric_limits<int>::max())),
+        static_cast<int>(std::clamp<std::int64_t>(
+            y,std::numeric_limits<int>::min(),std::numeric_limits<int>::max()))
+    };
+}
 
 // World Architecture v2 continuous-terrain contract. The current production
 // generation version remains unchanged until terrain + hydrology + presentation
@@ -34,13 +50,20 @@ inline double surfaceValueNoiseAtGrid(
     const int span = std::max(1, latticeSpanGridCells);
     const int cellX = floorDivWorldGrid(grid.x, span);
     const int cellY = floorDivWorldGrid(grid.y, span);
-    const int originX = cellX * span;
-    const int originY = cellY * span;
+    // A lattice origin at the edge of i32 cannot be represented as an int
+    // product (floorDiv(INT_MIN,768)*768 overflows). Keep the origin and the
+    // subtraction in 64 bits; in-range inputs keep the identical fraction.
+    const std::int64_t originX =
+        static_cast<std::int64_t>(cellX) * static_cast<std::int64_t>(span);
+    const std::int64_t originY =
+        static_cast<std::int64_t>(cellY) * static_cast<std::int64_t>(span);
 
     const double fx =
-        static_cast<double>(grid.x - originX) / static_cast<double>(span);
+        static_cast<double>(static_cast<std::int64_t>(grid.x) - originX)
+        / static_cast<double>(span);
     const double fy =
-        static_cast<double>(grid.y - originY) / static_cast<double>(span);
+        static_cast<double>(static_cast<std::int64_t>(grid.y) - originY)
+        / static_cast<double>(span);
     const double sx = macroSmoothStep(fx);
     const double sy = macroSmoothStep(fy);
 
@@ -66,11 +89,15 @@ inline double surfaceValueNoiseAtGrid(
     if(!slot.valid || slot.worldSeed != identity.worldSeed
         || slot.generation != identity.generationVersion
         || slot.domain != domain || slot.x != cellX || slot.y != cellY){
+        // cellX/cellY reach the i32 limit only for a one-cell lattice; keep
+        // the corner lookup representable instead of overflowing.
+        const int nextCellX = cellX == std::numeric_limits<int>::max() ? cellX : cellX + 1;
+        const int nextCellY = cellY == std::numeric_limits<int>::max() ? cellY : cellY + 1;
         slot = {identity.worldSeed, domain, identity.generationVersion, cellX, cellY, true, {
             macroLatticeValue(identity, cellX, cellY, domain),
-            macroLatticeValue(identity, cellX + 1, cellY, domain),
-            macroLatticeValue(identity, cellX, cellY + 1, domain),
-            macroLatticeValue(identity, cellX + 1, cellY + 1, domain),
+            macroLatticeValue(identity, nextCellX, cellY, domain),
+            macroLatticeValue(identity, cellX, nextCellY, domain),
+            macroLatticeValue(identity, nextCellX, nextCellY, domain),
         }};
     }
 
@@ -155,10 +182,10 @@ inline ContinuousTerrainSample deriveContinuousTerrainSample(
     result.elevation01 =
         deriveContinuousSurfaceElevation01(identity, grid);
 
-    const GridPos west{grid.x - 1, grid.y};
-    const GridPos east{grid.x + 1, grid.y};
-    const GridPos south{grid.x, grid.y - 1};
-    const GridPos north{grid.x, grid.y + 1};
+    const GridPos west=continuousTerrainNeighbourGrid(grid,-1,0);
+    const GridPos east=continuousTerrainNeighbourGrid(grid,1,0);
+    const GridPos south=continuousTerrainNeighbourGrid(grid,0,-1);
+    const GridPos north=continuousTerrainNeighbourGrid(grid,0,1);
 
     result.gradientXPerGrid =
         (deriveContinuousSurfaceElevation01(identity, east)
