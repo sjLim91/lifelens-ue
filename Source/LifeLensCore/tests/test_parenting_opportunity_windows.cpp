@@ -91,10 +91,11 @@ static void checkPlayDuringDependentRest()
     }
 }
 
-// A saved escort is physical custody authorized by the matching ToiletAssist
-// pending action. A snapshot whose escort token was replaced by an unrelated
-// active pending action is not a valid Core state: it must never encode as
-// escort authority, and it must not be restored as custody either.
+// A saved escort is physical custody authorized by its matching ToiletAssist
+// phase token, or by the approved critical-survival preemption path that pauses
+// the return leg and issues a real urgent provision action (Retrieve/Gather/
+// Explore/Hunt of PlantFood or Water). Corrupted unrelated active waiting tokens
+// and mismatched target/site/direction must never encode or restore as custody.
 static void checkEscortRequiresMatchingPendingAuthority()
 {
     Simulation setup(909090);
@@ -116,6 +117,10 @@ static void checkEscortRequiresMatchingPendingAuthority()
     site.pos=home; site.establishedBy=actorId; site.establishedMinute=source.world.minute;
     site.active=true;
     source.world.primitiveSanitationSites.push_back(site);
+    StorageSite storage;
+    storage.id=7002; storage.pos=home;
+    storage.inventory.add({ItemKind::RawMaterial,MaterialKind::PlantFood,5,0.8,1.0});
+    source.world.storageSites.push_back(storage);
     auto& runtime=source.runtime.at(actorId);
     runtime.pos=home; runtime.goal=Goal::Idle; runtime.plan.clear(); runtime.actionIndex=0;
     runtime.pendingContext.clear();
@@ -132,7 +137,7 @@ static void checkEscortRequiresMatchingPendingAuthority()
         p.civilization.facilityTargetPos=home;
         p.issuedMinute=s.world.minute;
     };
-    // The matching token authorizes the recorded custody; this fixture is valid.
+    // The matching outbound ToiletAssist token authorizes the recorded custody.
     auto valid=source;
     issueToiletAssist(valid);
     valid.runtime.at(actorId).dependentEscort={child.id,home,site.id,valid.world.minute,false};
@@ -142,20 +147,94 @@ static void checkEscortRequiresMatchingPendingAuthority()
     SimulationStateSnapshot decoded;
     assert(decodeSimulationSnapshot(bytes,decoded));
 
+    // An approved survival preemption pauses custody on its return leg and then
+    // issues a real urgent provision command (stored food Retrieve) while the
+    // dependent is still escorted. This legitimate state must save and restore.
+    auto survival=valid;
+    survival.runtime.at(actorId).dependentEscort.returning=true;
+    auto& provision=survival.runtime.at(actorId).pendingContext;
+    provision.clear();
+    provision.token=survival.nextContextActionToken++;
+    provision.kind=ContextActionKind::Civilization;
+    provision.issuedMinute=survival.world.minute;
+    provision.civilization.intent=CivilizationIntent::Retrieve;
+    provision.civilization.material=MaterialKind::PlantFood;
+    provision.civilization.item=ItemKind::RawMaterial;
+    provision.civilization.storage=storage.id;
+    provision.civilization.quantity=2;
+    provision.civilization.utility=1.0;
+    assert(validDependentEscorts(survival));
+    std::vector<std::uint8_t> survivalBytes;
+    assert(encodeSimulationSnapshot(survival,survivalBytes));
+    assert(!survivalBytes.empty());
+    SimulationStateSnapshot survivalDecoded;
+    assert(decodeSimulationSnapshot(survivalBytes,survivalDecoded));
+    std::vector<std::uint8_t> reencoded;
+    assert(encodeSimulationSnapshot(survivalDecoded,reencoded));
+    assert(reencoded==survivalBytes);
+    Simulation survivalRun(909090);
+    assert(survivalRun.restoreSnapshot(survivalDecoded));
+
+    // A paused return with no active pending action is the approved state while
+    // the resident fulfils another need before the pending return is resumed.
+    auto paused=valid;
+    paused.runtime.at(actorId).pendingContext.clear();
+    paused.runtime.at(actorId).dependentEscort.returning=true;
+    assert(validDependentEscorts(paused));
+    std::vector<std::uint8_t> pausedBytes;
+    assert(encodeSimulationSnapshot(paused,pausedBytes));
+
     // Replacing the pending authority with an unrelated active Social action
-    // leaves the escort active with no matching ToiletAssist token.
+    // leaves the escort active with no authorizing token.
     auto mismatched=valid;
-    auto& pending=mismatched.runtime.at(actorId).pendingContext;
-    pending.clear();
-    pending.token=mismatched.nextContextActionToken++;
-    pending.kind=ContextActionKind::Social;
-    pending.issuedMinute=mismatched.world.minute;
-    pending.social.target=otherId;
-    pending.social.intent=SocialIntent::Approach;
+    {
+        auto& pending=mismatched.runtime.at(actorId).pendingContext;
+        pending.clear();
+        pending.token=mismatched.nextContextActionToken++;
+        pending.kind=ContextActionKind::Social;
+        pending.issuedMinute=mismatched.world.minute;
+        pending.social.target=otherId;
+        pending.social.intent=SocialIntent::Approach;
+    }
     assert(mismatched.runtime.at(actorId).dependentEscort.active());
     assert(!validDependentEscorts(mismatched));
-    std::vector<std::uint8_t> rejected;
+    // A rejected save must not clobber the caller's last valid saved bytes.
+    std::vector<std::uint8_t> rejected=bytes;
     assert(!encodeSimulationSnapshot(mismatched,rejected));
+    assert(rejected==bytes);
+
+    // ToiletAssist target, sanitation site and outbound/return direction must
+    // match the escort record exactly.
+    auto wrongTarget=valid;
+    wrongTarget.runtime.at(actorId).pendingContext.parentingTarget=otherId;
+    assert(!validDependentEscorts(wrongTarget));
+    auto wrongSite=valid;
+    wrongSite.runtime.at(actorId).pendingContext.sanitationSiteId=site.id+1;
+    assert(!validDependentEscorts(wrongSite));
+    auto wrongDirection=valid;
+    wrongDirection.runtime.at(actorId).dependentEscort.returning=true;
+    assert(!validDependentEscorts(wrongDirection));
+    auto returningToken=valid;
+    returningToken.runtime.at(actorId).dependentEscort.returning=true;
+    returningToken.runtime.at(actorId).pendingContext.civilization.quantity=2;
+    assert(validDependentEscorts(returningToken));
+
+    // Only a real urgent provision shape is allowed during the paused return.
+    auto plannedWork=survival;
+    plannedWork.runtime.at(actorId).pendingContext.civilization.intent=CivilizationIntent::Craft;
+    assert(!validDependentEscorts(plannedWork));
+    auto unknownMaterial=survival;
+    unknownMaterial.runtime.at(actorId).pendingContext.civilization.material=MaterialKind::Wood;
+    assert(!validDependentEscorts(unknownMaterial));
+    auto retrievalWithoutStorage=survival;
+    retrievalWithoutStorage.runtime.at(actorId).pendingContext.civilization.storage=0;
+    assert(!validDependentEscorts(retrievalWithoutStorage));
+    auto retrievalWithoutQuantity=survival;
+    retrievalWithoutQuantity.runtime.at(actorId).pendingContext.civilization.quantity=0;
+    assert(!validDependentEscorts(retrievalWithoutQuantity));
+    auto outboundProvision=survival;
+    outboundProvision.runtime.at(actorId).dependentEscort.returning=false;
+    assert(!validDependentEscorts(outboundProvision));
 }
 
 int main()

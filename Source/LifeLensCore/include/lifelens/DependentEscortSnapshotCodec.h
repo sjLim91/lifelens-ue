@@ -28,14 +28,37 @@ inline bool validDependentEscorts(const SimulationStateSnapshot& snapshot){
         for(const auto& site:snapshot.world.primitiveSanitationSites)
             siteExists|=site.id==e.site;
         if(!actorExists ||!childExists ||!siteExists)return false;
-        // An active pending action must be the matching ToiletAssist token.
-        // Any other active kind (or a mismatched target/action/site) leaves the
-        // recorded custody without its authorizing token.
+        // An active pending action must be authorized for this custody record.
+        // The normal contract is the matching ToiletAssist token in its matching
+        // phase (outbound carries quantity 0 and returning equals quantity==2).
+        // Approved critical-survival preemption (Simulation::preemptForCriticalSurvival)
+        // pauses custody on its return leg and may then issue a real urgent
+        // provision action (Retrieve/Gather/Explore/Hunt of PlantFood or Water)
+        // while the dependent is still escorted. Any other active kind or a
+        // mismatched target/action/site/direction is not a Core state.
         const auto& p=entry.second.pendingContext;
-        if(p.active()
-           &&(p.kind!=ContextActionKind::Parenting
-              ||p.parentingTarget!=e.child ||p.parentingAction!=ParentingAction::ToiletAssist
-              ||p.sanitationSiteId!=e.site))return false;
+        if(p.active()){
+            if(p.kind==ContextActionKind::Parenting){
+                if(p.parentingTarget!=e.child ||p.parentingAction!=ParentingAction::ToiletAssist
+                   ||p.sanitationSiteId!=e.site
+                   ||e.returning!=(p.civilization.quantity==2))return false;
+            }else if(p.kind==ContextActionKind::Civilization &&e.returning){
+                const auto& provision=p.civilization;
+                const bool provisionIntent=
+                    provision.intent==CivilizationIntent::Retrieve
+                    ||provision.intent==CivilizationIntent::Gather
+                    ||provision.intent==CivilizationIntent::Explore
+                    ||provision.intent==CivilizationIntent::Hunt;
+                const bool provisionMaterial=
+                    provision.material==MaterialKind::PlantFood
+                    ||provision.material==MaterialKind::Water;
+                if(!provisionIntent ||!provisionMaterial
+                   ||(provision.intent==CivilizationIntent::Retrieve
+                      &&(provision.storage==0 ||provision.quantity<=0)))return false;
+            }else{
+                return false;
+            }
+        }
     }
     return true;
 }
