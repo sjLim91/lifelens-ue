@@ -1,0 +1,72 @@
+{
+ "generated_at_kst": "2027-01-02",
+ "source_baseline": {
+  "phase1_main": "bd0728a8abaf8f8f731381e36d10bd69bb06218c",
+  "evidence_time_main": "f4de66d5d1a31148100e1337ecdd1d73de5ccd65",
+  "checkout": "cc943e89f80cd0e2c24c6951034c289fb7c4a45f",
+  "product_source_identical": true
+ },
+ "harness": {
+  "path": "/workspace/l03-tier-a/harness/l03_tier_a.cpp",
+  "sha256": "8fd16697be12565a7791e669334fe74a5aafa820c1d82b5d7fe53ac521f4aa3f",
+  "library_sha256": "5626e43503607288ce4666e08bac575730c49af6718717fa1f59ff561b9553cb",
+  "compiler": "g++-14 (Ubuntu 14.2.0-4ubuntu2~24.04.2) 14.2.0"
+ },
+ "cells_total": 36,
+ "cells_all_ok": true,
+ "families": {
+  "pregnancy_matrix": 24,
+  "postpartum": 9,
+  "natural_long_gestation_postpartum": 3
+ },
+ "checkpoint_comparisons": 125,
+ "off_on_byte_identical": 125,
+ "resave_roundtrip_identical": 125,
+ "restore_plus1_checked": 83,
+ "restore_plus1_identical": 83,
+ "cross_checks": [
+  {
+   "seed": 42,
+   "birth_snapshot_sha": "ed3b732603bee3b6601e8a6cc555c95a74444547bf758150980af7c26239bd58",
+   "pp_branch_start_sha": "ed3b732603bee3b6601e8a6cc555c95a74444547bf758150980af7c26239bd58",
+   "branch_start_equals_birth_snapshot": true,
+   "branch_checkpoints_equal_continuous_long": {
+    "1440": true,
+    "10080": true,
+    "43200": true
+   }
+  },
+  {
+   "seed": 77,
+   "birth_snapshot_sha": "a33c6a4b14162da3dd875a5661555f838afd5c7c6ebd3f3ba7d48568a17079ab",
+   "pp_branch_start_sha": "a33c6a4b14162da3dd875a5661555f838afd5c7c6ebd3f3ba7d48568a17079ab",
+   "branch_start_equals_birth_snapshot": true,
+   "branch_checkpoints_equal_continuous_long": {
+    "1440": true,
+    "10080": true,
+    "43200": true
+   }
+  },
+  {
+   "seed": 874213954,
+   "birth_snapshot_sha": "4b3aed635e5a961cdef174840632455c341ab9f47d4e1a13d868a358936caf6e",
+   "pp_branch_start_sha": "4b3aed635e5a961cdef174840632455c341ab9f47d4e1a13d868a358936caf6e",
+   "branch_start_equals_birth_snapshot": true,
+   "branch_checkpoints_equal_continuous_long": {
+    "1440": true,
+    "10080": true,
+    "43200": true
+   }
+  }
+ ],
+ "unobservable_marked_unknown": [
+  "body_weight_g",
+  "food_mass_g",
+  "water_ml",
+  "energy_intake_kJ",
+  "energy_expenditure_kJ",
+  "nutrient_composition",
+  "milk_volume_mL",
+  "fetal_state"
+ ]
+}

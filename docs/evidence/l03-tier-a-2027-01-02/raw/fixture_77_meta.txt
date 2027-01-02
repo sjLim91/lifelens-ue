@@ -1,0 +1,13 @@
+seed=77
+conception_minute=480
+due_minute=403680
+gestational_parent=4
+genetic_partner=2
+founders=4
+generation_version=2
+food_nodes=554
+water_node_stock=257
+facilities=0
+objects=0
+base_start_sha256=94517700611a9ea1182bca870f98c83fa227f43746bf97d3f4779d858a5c3fa2
+base_start_bytes=16229

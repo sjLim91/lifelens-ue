@@ -1,0 +1,33 @@
+# L03 Tier A toolchain / library identification (2027-01-02 18:30 KST (repro appendix))
+compiler_version=g++-14 (Ubuntu 14.2.0-4ubuntu2~24.04.2) 14.2.0
+compiler_package_version=14.2.0-4ubuntu2~24.04.2 (g++-14, gcc-14; Ubuntu 24.04 noble packages)
+cmake_version=cmake version 3.31.6
+make_version=GNU Make 4.3
+liblifelens_core.a_sha256=5626e43503607288ce4666e08bac575730c49af6718717fa1f59ff561b9553cb
+harness_source_sha256=8fd16697be12565a7791e669334fe74a5aafa820c1d82b5d7fe53ac521f4aa3f
+harness_build_command=/workspace/.tools/k02toolchain/bin/g++ -std=c++17 -O1 -ffp-contract=off -I <checkout>/Source/LifeLensCore/include harness/l03_tier_a.cpp liblifelens_core.a -o l03_tier_a
+core_build_command=cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=/workspace/.tools/k02toolchain/bin/g++ -DCMAKE_CXX_FLAGS_RELEASE=-O1 <checkout>/Source/LifeLensCore && make -j1 lifelens_core
+# Core compile flags (build/CMakeFiles/lifelens_core.dir/flags.make): -O1 -std=c++17 -ffp-contract=off
+# NOTE: the 1-line compiler_version above is recorded from the original 2027-01-02 environment;
+#       sha256 values below identify the exact toolchain files when that toolchain tree is present.
+114052636e77b769a4a89fa1f0215f0eb68c21090a4920853fe8e43dc0881cb0  k02toolchain/root/usr/bin/x86_64-linux-gnu-g++-14
+ba2a9fe997751b41a28af4443b92baf29c868fa12b0ee563b3c85b40cf21b205  k02toolchain/root/usr/bin/x86_64-linux-gnu-gcc-14
+63b1b31a8ea86adbbbe209d1de827379be1b2706f32b4b0c23b738b4a531f983  k02toolchain/root/usr/bin/x86_64-linux-gnu-as
+41e1b3cc98a1248d89ed85d25eb2b89cc198e6b84827d4ca0d11c08c57a90426  k02toolchain/root/usr/bin/x86_64-linux-gnu-ld.bfd
+755d43ba6e4e024cfb86148704ab2471c9d013bc467a19935a8f54778601783a  k02toolchain/root/usr/bin/x86_64-linux-gnu-ar
+8f42c907b89d19d90e24d784639508ffbd698a32b47eb2ad3d635402c1f5f873  k02toolchain/root/usr/libexec/gcc/x86_64-linux-gnu/14/cc1plus
+d78b8f1d099fbcfb6f2f49ab87223b9b68fb3956642f92d6ec6de812e8afa965  k02toolchain/root/usr/bin/make
+c4b3b237dc7a013590db9e90f70fca2dfdedde09521e920d3339569ea364230a  k02toolchain/cmake-3.31.6-linux-x86_64/bin/cmake
+5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf  k02toolchain/cmake.tar.gz
+0f5be03f1a6237bb7f156f0e8a25223cf2f209b75c591e4e741214f2e203aa48  k02toolchain/debs/binutils-common_2.42-4ubuntu2_amd64.deb
+1f3770dce907c26493217393ed24ca7484443381cafd04c81d6a6bef702b7416  k02toolchain/debs/binutils-x86-64-linux-gnu_2.42-4ubuntu2_amd64.deb
+da90122a4711baa677e291627414c700c56b4c723700541af496a1c78999ccc7  k02toolchain/debs/binutils_2.42-4ubuntu2_amd64.deb
+a16423fa03ca9179045311adf4cfb0b4ace55e5b9d1c3d096d9e0003d5875759  k02toolchain/debs/g++-14-x86-64-linux-gnu_14-20240412-0ubuntu1_amd64.deb
+590c8bbcf0c0b4472773490ac7c99df6137ba1141b5504e796b33c0571c570c6  k02toolchain/debs/g++-14_14-20240412-0ubuntu1_amd64.deb
+20bd6b6109c0649fe1152def8e7fac2d8f8fbe174137966617c6e6ae5946ea63  k02toolchain/debs/gcc-14-x86-64-linux-gnu_14-20240412-0ubuntu1_amd64.deb
+74072967d49015bd070b035bc680c6ce1a0a92be86693352de8ec4139f113614  k02toolchain/debs/gcc-14_14-20240412-0ubuntu1_amd64.deb
+379b737386276ec099bf1fa4802d1ca6a4f020f2a81085b14caafac42ef7aec2  k02toolchain/debs/libbinutils_2.42-4ubuntu2_amd64.deb
+1f03b79223d9cf1a6ed3a648f6942619dcb97b2884dba8fd12e262b6771e247a  k02toolchain/debs/libc6-dev_2.39-0ubuntu8_amd64.deb
+f5c61bc23e1aefef6cbba05c6e08d25edba4f991be7342b1492a505db28e6b93  k02toolchain/debs/libgcc-14-dev_14-20240412-0ubuntu1_amd64.deb
+42e554d0ef364dce8614770c8c7c99e049078f0f91329cfd3918c51c44f9c6ca  k02toolchain/debs/libstdc++-14-dev_14-20240412-0ubuntu1_amd64.deb
+4863e880d6ee538e4734c430c5579c1ac933b88a42c25bc9980d0f148c54b21e  k02toolchain/debs/libstdc++6_14-20240412-0ubuntu1_amd64.deb

@@ -1,0 +1,10 @@
+{
+ "seed": 42,
+ "group": "IDLE",
+ "mode": "OFF",
+ "start_minute": 480,
+ "end_minute": 446880,
+ "start_sha256": "60585e771cf00df17b90b0ddad52e9d883b8cd03ba94bea251cffef252790e48",
+ "end_snapshot_sha256": "a826bf7e65c6b33bef08e8d9cf4a41b34a9686fa132009d0fc388f84c5a9dc60",
+ "checkpoints": {}
+}

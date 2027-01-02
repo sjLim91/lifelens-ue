@@ -1,0 +1,96 @@
+{
+ "seed": 42,
+ "group": "IDLE",
+ "mode": "OFF",
+ "start_minute": 480,
+ "end_minute": 43680,
+ "minutes": 43200,
+ "start_sha256": "60585e771cf00df17b90b0ddad52e9d883b8cd03ba94bea251cffef252790e48",
+ "end_snapshot_sha256": "6cf8b3a0f4380cd110759f2dfd559c6fc953daef8bf0a4c818fe70d57f72eaac",
+ "mother_alive": 1,
+ "mother_health_stage": "Well",
+ "alive": 4,
+ "chars": 4,
+ "births": 0,
+ "events": {
+  "meals": 0,
+  "drinks": 0,
+  "sleep_wake": 0,
+  "births": 0,
+  "death_events": 0
+ },
+ "lanes": {
+  "eat_goal_min": 0,
+  "drink_goal_min": 0,
+  "sleep_goal_min": 0,
+  "toilet_min": 0,
+  "wash_min": 0,
+  "work_interacting_min": 0,
+  "work_moving_min": 0,
+  "care_min": 0,
+  "care_mother_events": 0,
+  "feed_mother_events": 0,
+  "care_reject_mother_events": 0,
+  "teaching_min": 0,
+  "social_min": 0,
+  "trade_min": 0,
+  "idle_min": 1
+ },
+ "all_caregivers": {
+  "care_events": 0,
+  "feed_events": 0,
+  "reject_events": 0
+ },
+ "sleep_diag": {
+  "recovery_minutes": [
+   0,
+   0,
+   0
+  ],
+  "session_starts": 0,
+  "session_closed": 0,
+  "gross_recovery_sum": 0,
+  "session_ends": {
+   "Rested": 0,
+   "UrgentNeed": 0,
+   "Budget": 0,
+   "Replan": 0,
+   "Failure": 0,
+   "Death": 0
+  },
+  "failed_plans_by_goal": {
+   "Eat": 0,
+   "Drink": 0,
+   "Sleep": 0,
+   "UseToilet": 0,
+   "Wash": 0,
+   "Idle": 0
+  },
+  "replans": 0,
+  "backoff_rest_starts": 0
+ },
+ "birth_records": [],
+ "end_mother": {
+  "alive": 1,
+  "health_stage": "Well",
+  "hunger": 0.30940592360975117,
+  "thirst": 0.25633713391474017,
+  "sleep": 0.2806292082444603,
+  "food_cnt": 6,
+  "water_cnt": 2,
+  "illness_severity": 0,
+  "injury_severity": 0,
+  "pathogen_load": 0.055411046668213434
+ },
+ "unobservable": {
+  "body_weight_g": "unknown",
+  "food_mass_g": "unknown",
+  "water_ml": "unknown",
+  "energy_intake_kJ": "unknown",
+  "energy_expenditure_kJ": "unknown",
+  "nutrient_composition": "unknown",
+  "milk_volume_mL": "unknown",
+  "fetal_state": "unknown"
+ },
+ "checkpoints": {}
+}

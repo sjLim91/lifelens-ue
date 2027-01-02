@@ -1,0 +1,104 @@
+{
+ "seed": 874213954,
+ "group": "PP_EAT",
+ "mode": "OFF",
+ "start_minute": 403680,
+ "end_minute": 446880,
+ "minutes": 43200,
+ "start_sha256": "71f3831e20b4169a02c6b7afd32ebccf00b862f18a2e43bf5afe35bf18b6c8f8",
+ "end_snapshot_sha256": "b109319336128a50ce7c7e7506c4625066351892c39eeb3668c174cc75f49a98",
+ "mother_alive": 1,
+ "mother_health_stage": "Critical",
+ "alive": 3,
+ "chars": 5,
+ "births": 1,
+ "events": {
+  "meals": 0,
+  "drinks": 0,
+  "sleep_wake": 0,
+  "births": 0,
+  "death_events": 0
+ },
+ "lanes": {
+  "eat_goal_min": 0,
+  "drink_goal_min": 0,
+  "sleep_goal_min": 0,
+  "toilet_min": 1,
+  "wash_min": 0,
+  "work_interacting_min": 0,
+  "work_moving_min": 0,
+  "care_min": 0,
+  "care_mother_events": 0,
+  "feed_mother_events": 0,
+  "care_reject_mother_events": 0,
+  "teaching_min": 0,
+  "social_min": 0,
+  "trade_min": 0,
+  "idle_min": 0
+ },
+ "all_caregivers": {
+  "care_events": 0,
+  "feed_events": 0,
+  "reject_events": 0
+ },
+ "sleep_diag": {
+  "recovery_minutes": [
+   0,
+   0,
+   0
+  ],
+  "session_starts": 0,
+  "session_closed": 0,
+  "gross_recovery_sum": 0,
+  "session_ends": {
+   "Rested": 0,
+   "UrgentNeed": 0,
+   "Budget": 0,
+   "Replan": 0,
+   "Failure": 0,
+   "Death": 0
+  },
+  "failed_plans_by_goal": {
+   "Eat": 0,
+   "Drink": 0,
+   "Sleep": 0,
+   "UseToilet": 0,
+   "Wash": 0,
+   "Idle": 0
+  },
+  "replans": 0,
+  "backoff_rest_starts": 0
+ },
+ "birth_records": [
+  {
+   "child_id": 5,
+   "parentA": 4,
+   "parentB": 2,
+   "birth_minute": 403680,
+   "household_id": 0
+  }
+ ],
+ "end_mother": {
+  "alive": 1,
+  "health_stage": "Critical",
+  "hunger": 0.8470896058261358,
+  "thirst": 0.624399368113235,
+  "sleep": 1,
+  "food_cnt": 2,
+  "water_cnt": 0,
+  "illness_severity": 1,
+  "injury_severity": 0,
+  "pathogen_load": 1
+ },
+ "unobservable": {
+  "body_weight_g": "unknown",
+  "food_mass_g": "unknown",
+  "water_ml": "unknown",
+  "energy_intake_kJ": "unknown",
+  "energy_expenditure_kJ": "unknown",
+  "nutrient_composition": "unknown",
+  "milk_volume_mL": "unknown",
+  "fetal_state": "unknown"
+ },
+ "checkpoints": {}
+}
