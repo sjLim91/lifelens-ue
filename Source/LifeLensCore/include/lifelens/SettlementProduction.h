@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <limits>
 #include <vector>
 
 #include "SettlementKnowledge.h"
@@ -80,6 +81,17 @@ inline double clampSettlementProduction01(double value)
     return std::max(0.0,std::min(1.0,value));
 }
 
+// Valid saved resource nodes and storage stacks can each carry INT_MAX units.
+// Sum them in 64-bit and saturate so an abundant settlement never wraps to a
+// negative unit total and loses its production signal.
+inline int addSettlementProductionUnits(int total,int units)
+{
+    const std::int64_t sum=
+        static_cast<std::int64_t>(total)+static_cast<std::int64_t>(units);
+    return static_cast<int>(std::min<std::int64_t>(
+        std::numeric_limits<int>::max(),std::max<std::int64_t>(0,sum)));
+}
+
 inline int settlementNaturalResourceUnits(
     const World& world,
     GridPos anchor,
@@ -95,7 +107,7 @@ inline int settlementNaturalResourceUnits(
         if(std::find(
             materials.begin(),materials.end(),
             node.material)!=materials.end()){
-            total+=node.quantity;
+            total=addSettlementProductionUnits(total,node.quantity);
         }
     }
     return total;
@@ -112,7 +124,7 @@ inline int settlementNaturalResourceUnits(
            && node.quantity>0
            && manhattan(node.pos,anchor)
                 <=SettlementServiceRadiusGrid){
-            total+=node.quantity;
+            total=addSettlementProductionUnits(total,node.quantity);
         }
     }
     return total;
@@ -146,7 +158,8 @@ inline int settlementStoredUnitsNear(
             continue;
         }
         for(const ItemStack& stack:storage.inventory.stacks()){
-            total+=std::max(0,stack.quantity);
+            total=addSettlementProductionUnits(
+                total,std::max(0,stack.quantity));
         }
     }
     return total;
@@ -355,12 +368,13 @@ observeSettlementProductionNetwork(
                 world,cluster.anchor,
                 baseMaterials);
         const int oreResource=
-            settlementNaturalResourceUnits(
-                world,cluster.anchor,
-                MaterialKind::CopperOre)
-            +settlementNaturalResourceUnits(
-                world,cluster.anchor,
-                MaterialKind::TinOre);
+            addSettlementProductionUnits(
+                settlementNaturalResourceUnits(
+                    world,cluster.anchor,
+                    MaterialKind::CopperOre),
+                settlementNaturalResourceUnits(
+                    world,cluster.anchor,
+                    MaterialKind::TinOre));
 
         const double localScale=
             static_cast<double>(
@@ -446,19 +460,20 @@ observeSettlementProductionNetwork(
                 }
             }
             if(material==MaterialKind::PlantFood){
-                foodSurplus+=surplus;
+                foodSurplus=addSettlementProductionUnits(foodSurplus,surplus);
             }else if(
                 material==MaterialKind::Wood
                 || material==MaterialKind::Fiber
                 || material==MaterialKind::Clay
                 || material==MaterialKind::Stone
                 || material==MaterialKind::Flint){
-                materialSurplus+=surplus;
+                materialSurplus=addSettlementProductionUnits(
+                    materialSurplus,surplus);
             }else if(
                 material==MaterialKind::CopperMetal
                 || material==MaterialKind::TinMetal
                 || material==MaterialKind::Bronze){
-                metalSurplus+=surplus;
+                metalSurplus=addSettlementProductionUnits(metalSurplus,surplus);
             }
         }
 
