@@ -143,8 +143,12 @@ inline ResidentResourceOutcomeIndex buildResidentResourceOutcomeIndex(
         if(memory.source!=MemorySource::DirectWitness ||!memory.witnessed
            ||memory.sourceCharacter!=actor.id ||memory.who!=actor.id
            ||memory.minute<0 ||memory.minute>currentMinute
+           // The recency weight below is 1-age/horizon, which is exactly
+           // zero at age==horizon. A record that has decayed to zero
+           // preference must not stay reported as live firsthand evidence
+           // (and a live hypothesis) for one extra minute.
            ||static_cast<std::int64_t>(currentMinute)-memory.minute
-                >ResidentResourceOutcomeHorizonMinutes
+                >=ResidentResourceOutcomeHorizonMinutes
            ||(!gathered &&!routeFailed)
            ||memory.tags[1].rfind("Civilization:Gather:",0)!=0
            ||memory.tags[1].size()<=20
