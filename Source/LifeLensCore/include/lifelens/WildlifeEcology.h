@@ -596,6 +596,9 @@ inline bool wildlifeWithinTwoDrySteps(const GroundWaterAdmission& land,
 using WildlifePlantPosition=std::function<GridPos(const ResourceNode&)>;
 using WildlifePlantApproachable=std::function<bool(GridPos)>;
 
+// Hourly approach retains the legacy origin-only lookup. Daily settlement
+// can supply exact generated positions for accepted non-origin stale caches.
+template<bool ResolveAllPlantPositions=false>
 inline const ResourceNode* wildlifeNearestPlant(
     const WildlifePopulation& population,const WildlifeAnimal& animal,
     const std::vector<ResourceNode>& resources,int minute,int radius,
@@ -610,7 +613,8 @@ inline const ResourceNode* wildlifeNearestPlant(
     int nearest=radius+1;
     for(const auto& node:resources){
         GridPos position=node.pos;
-        if(compatibilityPosition && node.id!=0 && position.x==0 && position.y==0
+        if(compatibilityPosition && node.id!=0
+           && (ResolveAllPlantPositions || (position.x==0 && position.y==0))
            && (node.material==MaterialKind::PlantFood || node.material==MaterialKind::Fiber
                || node.material==MaterialKind::Wood)){
             position=(*compatibilityPosition)(node);
@@ -637,7 +641,7 @@ inline int wildlifeConsumePlants(
     std::vector<ResourceNode>& resources,int minute,
     const GroundWaterAdmission& land,const WildlifePlantPosition* compatibilityPosition=nullptr)
 {
-    const ResourceNode* source=wildlifeNearestPlant(
+    const ResourceNode* source=wildlifeNearestPlant<true>(
         population,animal,resources,minute,WildlifePlantBrowseRadius,land,compatibilityPosition);
     if(source==nullptr) return 0;
     const auto index=static_cast<std::size_t>(source-resources.data());
