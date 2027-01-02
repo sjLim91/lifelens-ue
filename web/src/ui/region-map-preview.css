@@ -117,10 +117,11 @@
   .illustrated-map-controls button { min-width: 48px; min-height: 48px; }
 }
 
-/* Keep the added map action usable beside globe/status on 320–390px devices. */
+/* Keep the added map action usable beside globe/status on 320–390px devices,
+   without dropping its touch target below the shared 48px mobile floor (A-6). */
 @media (max-width: 420px) {
   .earth-topbar-actions { gap: 4px; }
-  .earth-topbar-actions .earth-globe-open { padding: 0 6px; font-size: 10px; min-height: 34px; }
+  .earth-topbar-actions .earth-globe-open { padding: 0 6px; font-size: 10px; min-height: 48px; }
   .brand-name strong { font-size: 14px; }
   .earth-topbar-actions .status { padding: 0 5px; font-size: 9px; }
 }
