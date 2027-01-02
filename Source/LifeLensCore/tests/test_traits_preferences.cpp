@@ -1,5 +1,6 @@
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -183,6 +184,58 @@ int main()
     CHECK(highEmergency.material==MaterialKind::PlantFood);
     CHECK(lowEmergency.material==MaterialKind::PlantFood);
     CHECK(near(highEmergency.utility,lowEmergency.utility));
+
+    // Disposition range boundary: named traits/preferences are weighted
+    // combinations of normalized [0,1] disposition inputs. Each input field
+    // must be bounded before it is weighted: an out-of-range stored field
+    // cannot contribute more than its coefficient, and a non-finite field is
+    // unknown (neutral 0.5), never silently the maximum favorable value.
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    const double positiveInfinity=std::numeric_limits<double>::infinity();
+    const double neutralBoundary=0.5;
+    CHECK(clampDisposition(nan)==neutralBoundary);
+    CHECK(clampDisposition(positiveInfinity)==neutralBoundary);
+    CHECK(clampDisposition(-positiveInfinity)==neutralBoundary);
+    CHECK(clampDisposition(-0.25)==0.0);
+    CHECK(clampDisposition(0.25)==0.25);
+    CHECK(clampDisposition(1.25)==1.0);
+
+    Character boundedNeutral;
+    Character outOfRangeDisposition=boundedNeutral;
+    outOfRangeDisposition.personality.empathy=2.0;
+    outOfRangeDisposition.personality.introversion=-1.0;
+    outOfRangeDisposition.personality.impulsiveness=3.0;
+    outOfRangeDisposition.genetics.learningPotential=-4.0;
+    Character boundedDisposition=boundedNeutral;
+    boundedDisposition.personality.empathy=1.0;
+    boundedDisposition.personality.introversion=0.0;
+    boundedDisposition.personality.impulsiveness=1.0;
+    boundedDisposition.genetics.learningPotential=0.0;
+    const TraitProfile outOfRangeTraits=deriveTraitProfile(
+        outOfRangeDisposition.personality,outOfRangeDisposition.genetics);
+    const PreferenceProfile outOfRangePreferences=derivePreferenceProfile(
+        outOfRangeDisposition.personality,outOfRangeDisposition.genetics);
+    CHECK(sameTraits(outOfRangeTraits,deriveTraitProfile(
+        boundedDisposition.personality,boundedDisposition.genetics)));
+    CHECK(samePreferences(outOfRangePreferences,derivePreferenceProfile(
+        boundedDisposition.personality,boundedDisposition.genetics)));
+    CHECK(near(outOfRangeTraits.compassion,0.55+0.30*0.5+0.15*0.0));
+    CHECK(near(outOfRangeTraits.boldness,0.50*0.5+0.30*1.0+0.20*0.5));
+    CHECK(near(outOfRangeTraits.resourcefulness,0.35*0.5+0.30*0.5+0.20*0.5+0.15*0.0));
+    CHECK(near(outOfRangePreferences.socializing,0.45*0.5+0.25*0.5+0.20*1.0+0.10*1.0));
+
+    Character nonFiniteDisposition=boundedNeutral;
+    nonFiniteDisposition.personality.emotionalStability=nan;
+    nonFiniteDisposition.personality.empathy=positiveInfinity;
+    nonFiniteDisposition.genetics.learningPotential=-positiveInfinity;
+    const TraitProfile nonFiniteTraits=deriveTraitProfile(
+        nonFiniteDisposition.personality,nonFiniteDisposition.genetics);
+    const PreferenceProfile nonFinitePreferences=derivePreferenceProfile(
+        nonFiniteDisposition.personality,nonFiniteDisposition.genetics);
+    CHECK(validTraitProfile(nonFiniteTraits));
+    CHECK(validPreferenceProfile(nonFinitePreferences));
+    CHECK(sameTraits(nonFiniteTraits,TraitProfile{}));
+    CHECK(samePreferences(nonFinitePreferences,PreferenceProfile{}));
 
     std::cout << "traits/preferences passed\n";
     return 0;
