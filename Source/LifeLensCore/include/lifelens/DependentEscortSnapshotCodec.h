@@ -33,9 +33,12 @@ inline bool validDependentEscorts(const SimulationStateSnapshot& snapshot){
         // phase (outbound carries quantity 0 and returning equals quantity==2).
         // Approved critical-survival preemption (Simulation::preemptForCriticalSurvival)
         // pauses custody on its return leg and may then issue a real urgent
-        // provision action (Retrieve/Gather/Explore/Hunt of PlantFood or Water)
-        // while the dependent is still escorted. Any other active kind or a
-        // mismatched target/action/site/direction is not a Core state.
+        // provision action while the dependent is still escorted: Retrieve,
+        // Gather or Explore of PlantFood or Water, or Hunt of PlantFood only
+        // (bestHuntDecisionAtPosition always issues Hunt as PlantFood qty 1
+        // against a real live prey; Core never issues Hunt for Water). Any
+        // other active kind or a mismatched target/action/site/direction is
+        // not a Core state.
         const auto& p=entry.second.pendingContext;
         if(p.active()){
             if(p.kind==ContextActionKind::Parenting){
@@ -51,7 +54,8 @@ inline bool validDependentEscorts(const SimulationStateSnapshot& snapshot){
                     ||provision.intent==CivilizationIntent::Hunt;
                 const bool provisionMaterial=
                     provision.material==MaterialKind::PlantFood
-                    ||provision.material==MaterialKind::Water;
+                    ||(provision.material==MaterialKind::Water
+                       &&provision.intent!=CivilizationIntent::Hunt);
                 if(!provisionIntent ||!provisionMaterial
                    ||(provision.intent==CivilizationIntent::Retrieve
                       &&(provision.storage==0 ||provision.quantity<=0)))return false;

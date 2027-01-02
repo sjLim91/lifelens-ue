@@ -235,6 +235,60 @@ static void checkEscortRequiresMatchingPendingAuthority()
     auto outboundProvision=survival;
     outboundProvision.runtime.at(actorId).dependentEscort.returning=false;
     assert(!validDependentEscorts(outboundProvision));
+
+    // Every real provision shape Core can issue during the paused return stays
+    // valid: Retrieve/Gather/Explore of PlantFood or Water, and Hunt of
+    // PlantFood only. Hunt is issued solely as PlantFood qty 1 against a real
+    // live prey (CivilizationDecision bestHuntDecisionAtPosition).
+    struct ProvisionShape
+    {
+        CivilizationIntent intent; MaterialKind material;
+        StorageId storage; int quantity; ResourceNodeId node;
+    };
+    const ProvisionShape provisionShapes[]={
+        {CivilizationIntent::Retrieve,MaterialKind::PlantFood,storage.id,2,0},
+        {CivilizationIntent::Retrieve,MaterialKind::Water,storage.id,1,0},
+        {CivilizationIntent::Gather,MaterialKind::PlantFood,0,3,7003},
+        {CivilizationIntent::Gather,MaterialKind::Water,0,3,7004},
+        {CivilizationIntent::Explore,MaterialKind::PlantFood,0,0,0},
+        {CivilizationIntent::Explore,MaterialKind::Water,0,0,0},
+        {CivilizationIntent::Hunt,MaterialKind::PlantFood,0,1,12637703181262913546ULL}
+    };
+    for(const auto& shape:provisionShapes){
+        auto shaped=survival;
+        auto& provision=shaped.runtime.at(actorId).pendingContext.civilization;
+        provision.intent=shape.intent; provision.material=shape.material;
+        provision.storage=shape.storage; provision.quantity=shape.quantity;
+        provision.resourceNode=shape.node;
+        assert(validDependentEscorts(shaped));
+        std::vector<std::uint8_t> shapedBytes;
+        assert(encodeSimulationSnapshot(shaped,shapedBytes));
+        assert(!shapedBytes.empty());
+        SimulationStateSnapshot shapedDecoded;
+        assert(decodeSimulationSnapshot(shapedBytes,shapedDecoded));
+    }
+
+    // Corrupt Hunt authority: mutating only the material of the real Hunt
+    // PlantFood shape to Water must be rejected as custody authority, and a
+    // rejected save must leave the previous valid saved bytes untouched.
+    auto huntFood=survival;
+    {
+        auto& provision=huntFood.runtime.at(actorId).pendingContext.civilization;
+        provision.intent=CivilizationIntent::Hunt;
+        provision.material=MaterialKind::PlantFood;
+        provision.storage=0; provision.quantity=1;
+        provision.resourceNode=12637703181262913546ULL;
+    }
+    assert(validDependentEscorts(huntFood));
+    std::vector<std::uint8_t> huntBytes;
+    assert(encodeSimulationSnapshot(huntFood,huntBytes));
+    assert(!huntBytes.empty());
+    auto huntWater=huntFood;
+    huntWater.runtime.at(actorId).pendingContext.civilization.material=MaterialKind::Water;
+    assert(!validDependentEscorts(huntWater));
+    std::vector<std::uint8_t> rejectedHunt=huntBytes;
+    assert(!encodeSimulationSnapshot(huntWater,rejectedHunt));
+    assert(rejectedHunt==huntBytes);
 }
 
 int main()
