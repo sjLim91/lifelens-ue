@@ -1818,7 +1818,17 @@ std::string WebClientBridge::residentsJson() const
                 beliefs.begin(),
                 beliefs.end(),
                 [](const BeliefRecord* a, const BeliefRecord* b) {
-                    return a->confidence > b->confidence;
+                    if (a->confidence != b->confidence)
+                        return a->confidence > b->confidence;
+                    // Equal confidence must not depend on the standard library's
+                    // unstable sort permutation: Native libstdc++ and WASM
+                    // libc++ otherwise display different top-8 beliefs. Reuse
+                    // the deterministic identity order of cognitive evidence.
+                    if (a->lastUpdatedMinute != b->lastUpdatedMinute)
+                        return a->lastUpdatedMinute > b->lastUpdatedMinute;
+                    if (a->subject != b->subject)
+                        return a->subject < b->subject;
+                    return a->proposition < b->proposition;
                 });
             if (beliefs.size() > 8) beliefs.resize(8);
         }
