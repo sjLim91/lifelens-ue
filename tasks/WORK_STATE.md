@@ -6,7 +6,7 @@
 
 - #1805 최신 제품 exact 양팔 격리 Native80/80/Chromium64/64 동일, 자연 browser 180m102.4→174.5ms, 24h448.1→503.2ms/넓은 편차. 실제 browser 비열화 미입증 [원본](https://github.com/sjLim91/lifelens-ue/pull/1805#issuecomment-8302214265) HOLD.
 - #2047 v2 dc2d7260 [외부 인계](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8301999402) K05 주/S09 관련 적합. 단 C14 one primary branch/row/created-before comment 정책 때문에 기존 P04 사전등록 링크 중복·사후 변경 금지, 정확 동일 tree K05 신규 preregistered successor 요구 [총괄 검토](https://github.com/sjLim91/lifelens-ue/pull/2047#issuecomment-8302197954). 독립 실제 검증 가동 중. #1971 별도 S19/K05/S09 input/output 포화 자원 보존 결함 제안은 독립 검증 대기, #2047 범위 확대 없음.
-- #2050 corrected official Core53265128597 SUCCESS, #1476 Core53265670518 SUCCESS, 실제 권위 반례에 따른 HOLD 유지. #1476 최신 기준 장기 원자료 대조 진행. 기존 17 Draft 유지, 제품/배포/최종 인수 추가 없음.
+- #2050 corrected official Core53265128597 SUCCESS, #1476 Core53265670518 SUCCESS, 실제 권위 반례에 따른 HOLD 유지. #1476 최신 실제 기준과 후보의 장기 대조 [원자료](https://github.com/sjLim91/lifelens-ue/pull/1476#issuecomment-8302233495): 누적 2/3 악화, 1/3 개선, 공식 한도 PASS, 별도 권위 반례 HOLD. 기존 17 Draft 유지, 제품/배포/최종 인수 추가 없음.
 
 ## 2027-01-02 16:37 KST — 잔여 PR 개별 독립 인수
 
