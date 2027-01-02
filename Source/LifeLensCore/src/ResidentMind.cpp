@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <set>
 #include <tuple>
@@ -43,6 +44,20 @@ bool validEpisode(const MemoryRecord& m,CharacterId actor,int minute)
         &&std::isfinite(m.decayPerDay) &&m.decayPerDay>=0.0;
 }
 
+bool positiveDecimalIdentifier(const std::string& id)
+{
+    if(id.empty() ||id.size()>20 ||id.front()=='0') return false;
+    std::uint64_t value=0;
+    constexpr std::uint64_t max=std::numeric_limits<std::uint64_t>::max();
+    for(const char c:id){
+        if(c<'0' ||c>'9') return false;
+        const auto digit=static_cast<std::uint64_t>(c-'0');
+        if(value>(max-digit)/10) return false;
+        value=value*10+digit;
+    }
+    return value!=0;
+}
+
 bool verifiedAction(const Character& actor,const MemoryRecord& m,int minute)
 {
     if(m.source!=MemorySource::DirectWitness ||!m.witnessed
@@ -54,8 +69,20 @@ bool verifiedAction(const Character& actor,const MemoryRecord& m,int minute)
         const auto outcome=residentAIVerifiedGatherOutcome(actor,m,key,minute);
         return outcome &&(*outcome ||residentPaidCompositionFailureEvidence(actor,m));
     }
-    if(key.rfind("CoreContext:",0)==0 &&m.who!=actor.id &&m.who!=0
-       &&m.where.rfind("core-context-token:",0)==0){
+    if(key.rfind("CoreContext:",0)==0 &&m.who!=actor.id &&m.who!=0){
+        // Immediate local barter has no pending context token. Its only Core
+        // provenance is a registered exchange fact, written for both actual
+        // participants only after executeMutualExchange completed. Compare
+        // the exact Core-authored text and a positive fact id, like the
+        // other firsthand readers of this lane. Never trust tags alone.
+        constexpr const char localFactPrefix[]="core-local-exchange-fact:";
+        constexpr std::size_t localFactPrefixLength=sizeof(localFactPrefix)-1;
+        if(key=="CoreContext:Trade" &&m.tags[2]=="success"
+           &&m.where.compare(0,localFactPrefixLength,localFactPrefix)==0
+           &&positiveDecimalIdentifier(m.where.substr(localFactPrefixLength))
+           &&m.what=="실제 지역 교역 대상 "+std::to_string(m.who)
+               +" 물품 교환 완료 (Core exchange fact)") return true;
+        if(m.where.rfind("core-context-token:",0)!=0) return false;
         for(const auto code:{CoreContextOutcomeCode::TeachingAdvanced,
             CoreContextOutcomeCode::TeachingComprehensionFailed,
             CoreContextOutcomeCode::TeachingClarityFailed,
