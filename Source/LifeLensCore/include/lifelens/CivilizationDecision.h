@@ -2845,6 +2845,19 @@ inline CivilizationUtilityDecision bestCraftDecision(
         world,self,civilizationSanitationReferencePosition(world));
 }
 
+// Only a filled ordinary container can change owners. The home user's
+// structural vessels still count for personal drinking and refilling.
+inline int retrievableProvisionWaterUnits(
+    const Inventory& storage,const Inventory& recipient,int limit)
+{
+    // The existing provision targets request at most two units. If only one
+    // can be paid (or accepted), issue that exact quantity from the outset.
+    for(int count=std::min(limit,PortableProvisionCarryTarget);count>0;--count){
+        if(canTransferPortableWater(storage,recipient,count)) return count;
+    }
+    return 0;
+}
+
 inline CivilizationUtilityDecision bestRetrieveDecisionAtPosition(
     const World& world,
     const Character& self,
@@ -2881,7 +2894,9 @@ inline CivilizationUtilityDecision bestRetrieveDecisionAtPosition(
             if(held>=PortableProvisionCarryTarget) continue;
 
             const int stored=material==MaterialKind::Water
-                ? portableWaterCount(storage.inventory)
+                ? retrievableProvisionWaterUnits(
+                    storage.inventory,self.civilization.inventory,
+                    PortableProvisionCarryTarget-held)
                 : storage.inventory.count(
                     ItemKind::RawMaterial,material);
             if(stored<=0) continue;
