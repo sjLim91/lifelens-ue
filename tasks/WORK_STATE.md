@@ -2,6 +2,14 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 14:04 KST — 총괄 복귀, 외부 Wave 1·2 인수 및 실제 작업 재개
+
+- 대표 승인 후 [Wave 1 45건](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8298933343) 및 Wave 2 지정 29건 개별 GitHub `merged=true`·정확 SHA 확인. 최종 main `93bb0ed4eedd373a20710aca6d179f65cc121338` (#1925), [총괄 체크포인트](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8299428065). 신규 외부 병합 웨이브 금지, 나머지 검증·문서·S03 원본 인계는 중복 처리하지 않는다.
+- 실제 first-parent 제품 이력 Core198/Web191/both5 = 394건. 기존 318 인덱스에서 누락76을 실제 배정 행 각각에 연결하였으며 후보 검산 394/394, 활성 88/127에 좁은 제품 변경 연결(전체 인수 선언0/127), 기존 27/86·27시스템·172 ID 및 24보류 유지. 중간 본선 CI 취소·실패 이력은 각 행 그대로, #1871/#1887/#1895 Preview 실패는 exact 런타임 출처 대기 로그 확인. 통합 마지막 Core `114d2d22b3de1b88663fb664d8aaa58de722a2c0` [Core](https://github.com/sjLim91/lifelens-ue/actions/runs/53250319714) 진행, [WASM](https://github.com/sjLim91/lifelens-ue/actions/runs/53250319690)·[Runtime](https://github.com/sjLim91/lifelens-ue/actions/runs/53250319768) 성공. 마지막 Web #1925 exact 본선 및 공개 probe는 별도 확인. 이 장부 PR은 문서 변경만, 배포·인수 아님.
+- 기존 등록 PR #2016(D01), #2019(C04/E13), #2020(L07), #2021(I05), #2022(S03 외부 구출), #2023(I01/I10)의 정확 8행 사전등록 append 원형 commit/범위 완전 대조 후 통합한다. #2023 C14 stale base 53251246571 원본 실패 보존. 통합 문서 본선 등록 후 실제 담당에게 착수 신호 전달, 기존 개별 PR은 원형 보존 뒤 대체 종료. I05 실제 공용 이체 가능성 helper 이후 L07 두 파일만 순차 통합.
+- 독립 6명 GPT-6.2 Astra Ultra 13:46 KST 재개: D14 #2018 actual 565px, 동일 fixture 6/6 및 official6/6(제품 병합 전), 담당 즉시 I05 재배정. S07 #2017 [HOLD](https://github.com/sjLim91/lifelens-ue/pull/2017#issuecomment-8299294242): 직접 함수만 개선, 활동 경로 미사용/같은 WASM. 담당 즉시 I01 실 RED. D01 실제 숨긴 모델 5/5 오선택과 trusted touch, I10 실제 해결된 ContainerMissing로 같은 수원 유효해도 5분 지연·2셀 이동(통제), E13 같은 마른 타일 실제 후퇴/관찰 Hunt 불일치(통제), C04 기존 저장 3개 재저장 및 임시 writer 동시316560B (피크 절감 미확인), L07 지급 가능 창고 vs 현장 전용 그릇(통제, 기존 자연 돌봄 결핍 원인과 구분). 각 실제 증거/마커는 정확 등록 행. L03 STRICT HOLD, P11 기존 격리만, E17 wet 부모 번식 정책 미승인 HOLD. #1629 [중복 종료 근거](https://github.com/sjLim91/lifelens-ue/pull/1629#issuecomment-8299175854), #1623/#1747 기존 소형 CPU/무효화 계약 HOLD. #1765는 #2024 S03 보완 실제 조합 검증 및 정확 공식/브라우저/PAGES 전 HOLD. #1854/#1855/#1919/#1975 외부 실제 화면 확인 별도.
+- 실제 /tmp 부족, 고유 TMPDIR/EM_CACHE/EM_CONFIG 적용; 기존 타인 소스·증거 삭제 없음. ISSUE-SYNC #1179 신규·수정 댓글 paginated, latest [8299428065](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8299428065). 30분 워치독 활성 유지. 다음: 통합 장부 정확 공식3종 및 본선 병합, 등록 8행 사용자 승인 범위 담당에게 즉시 착수, 외부 검증 4건·S03 구출 인계·정확 최종 main CI/Pages 외부 probe, #2018 개별 인수.
+
 ## 2027-01-02 — #1977 공개 실행 및 #1953 검증기 병합
 
 - #1843 본선·공개 성공 후 #1977 c24b44a2 병합. S08 공개 실행 성공. [본선 Core](https://github.com/sjLim91/lifelens-ue/actions/runs/53241614412) 및 검증 전용 #1953 cd9cde89 검사 확인 후 #1983 재대조. #1855 실제 브라우저 확인 별도.
