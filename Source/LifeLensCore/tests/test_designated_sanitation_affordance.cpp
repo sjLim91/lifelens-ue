@@ -4,6 +4,7 @@
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/Simulation.h"
+#include "lifelens/ResidentCivilizationOutcomeLearning.h"
 #include "lifelens/SimulationSnapshotCodec.h"
 
 using namespace lifelens;
@@ -80,6 +81,35 @@ void verifyNativeDesignationUsesLocalServiceRadius()
     Simulation replay(1);
     assert(replay.restoreSnapshot(decoded,&error));
     assert(encodeSanitationCheckpoint(replay)==checkpoint);
+
+    // A remote facility may coexist only with learned construction. A lost
+    // technique or an experiment must not acquire fabricated attempt history.
+    for(const bool experiment:{false,true}){
+        auto other=decoded;
+        auto& learner=other.world.characters.front();
+        auto& issued=other.runtime.at(actor).pendingContext;
+        if(experiment){
+            issued.civilization.intent=CivilizationIntent::Experiment;
+            issued.civilization.experiment=ExperimentKind::DesignateSanitationArea;
+        }else{
+            learner.civilization.knowledge=KnowledgeState{};
+            learner.civilization.knowledge.learn(
+                TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Observed,0.2);
+        }
+        Simulation negative(1);
+        assert(negative.restoreSnapshot(other,&error));
+        const auto outcome=actionExperienceProposition(
+            civilizationActionExperienceKey(issued.civilization).c_str());
+        const auto count=[&](){
+            const auto* belief=negative.world().characters.front().beliefs.find(0,outcome);
+            return belief?belief->supportCount+belief->contradictionCount:0;
+        };
+        const auto before=count();
+        for(int i=0;i<40 && negative.observePendingContextAction(actor).token==plan.token;++i)
+            negative.step();
+        assert(negative.observePendingContextAction(actor).token!=plan.token);
+        assert(negative.world().primitiveSanitationSites.size()==1 && count()==before);
+    }
 
     // Existing nearby service appears after issuance, not before planning.
     const GridPos near{plan.targetPos.x+2,plan.targetPos.y};

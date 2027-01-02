@@ -88,7 +88,7 @@ bool validatePendingSanitationSite(const World& world,const PendingContextAction
 
 bool canSettlePendingDesignatedAreaAt(const World& world,GridPos targetPos)
 {
-    // Keep the existing settlement-local service radius at the frozen
+    // The planner's settlement-local service radius at the frozen
     // destination. An occupied nearby area invalidates an in-flight plan;
     // a distant settlement's site does not.
     return activePrimitiveSanitationSiteNear(
@@ -97,10 +97,25 @@ bool canSettlePendingDesignatedAreaAt(const World& world,GridPos targetPos)
             < PrimitiveSanitationCleanSiteExposureLimit;
 }
 
-bool validatePendingDesignatedAreaTarget(const World& world,const PendingContextAction& pending)
+bool validatePendingDesignatedAreaTarget(
+    const World& world,
+    const Character& actor,
+    const PendingContextAction& pending)
 {
+    // Only the already learned construction action uses the planner's
+    // settlement service radius. An experiment, or a technique that is no
+    // longer reproducible, keeps the original world-wide occupancy check so a
+    // distant site cancels the pending action without fabricating an attempt.
+    if(pending.civilization.intent==CivilizationIntent::Craft
+       &&pending.civilization.technique==TechniqueId::DesignatedSanitationArea
+       &&actor.civilization.knowledge.knowsAtLeast(
+           TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible))
+        return pending.hasSpatialTarget
+            && canSettlePendingDesignatedAreaAt(world,pending.targetPos);
     return pending.hasSpatialTarget
-        && canSettlePendingDesignatedAreaAt(world,pending.targetPos);
+        && activePrimitiveSanitationSite(world.primitiveSanitationSites)==nullptr
+        && world.environmentalResidues.exposureAt(pending.targetPos)
+            < PrimitiveSanitationCleanSiteExposureLimit;
 }
 
 CivilizationExecutionResult establishPendingDesignatedSanitationArea(
@@ -503,7 +518,7 @@ bool Simulation::completeContextAction(
 
             if(decision.intent==CivilizationIntent::Experiment
                && decision.experiment==ExperimentKind::DesignateSanitationArea
-               && !validatePendingDesignatedAreaTarget(world_,pending)){
+               && !validatePendingDesignatedAreaTarget(world_,actor,pending)){
                 pending.clear();
                 return false;
             }
@@ -539,7 +554,7 @@ bool Simulation::completeContextAction(
             CivilizationExecutionResult result;
             if(decision.intent==CivilizationIntent::Craft
                && decision.technique==TechniqueId::DesignatedSanitationArea){
-                if(!validatePendingDesignatedAreaTarget(world_,pending)){
+                if(!validatePendingDesignatedAreaTarget(world_,actor,pending)){
                     pending.clear();
                     return false;
                 }
