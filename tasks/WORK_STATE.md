@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 16:14 KST — L03 Tier A 범위 승인 및 실제 회귀 방지
+
+- 대표 [L03 Tier A 명시 승인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8301554774), Pickle Phase1 [설계 요약](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8301483993). 기존 제품 코드·저장·정책 무변경 1/7/30 그림자 관측만. 실제 제품 수정·계수·Tier B·생식/사망·영속 계약 미승인. 전문 증거 공유와 결과 인계 후 다음 승인 결정.
+- #1615 K07 exact official 365일 회귀 기준1419→19860 >14905 [실제 쌍 비교](https://github.com/sjLim91/lifelens-ue/pull/1615#issuecomment-8301528125), 좁은 기능 별도 PASS. #2050 L08 정상 생존 우선권 후보 저장0B/정상 복원 거부 [실제 Chromium](https://github.com/sjLim91/lifelens-ue/pull/2050#issuecomment-8301522368). #2047 P04 공식7/7이나 자원 수지·주 ID 정합성 [보완](https://github.com/sjLim91/lifelens-ue/pull/2047#issuecomment-8301325670). 모두 HOLD, 사용자 통합 보완 지시서 전달 완료. 최신 배정 문서 main bd0728a8(#2051), #2048/#2049/#2051 공식3/3 등록 보존. 제품/공개판 변경 없음. 공급·돌봄 행동 경쟁 및 실제 인수 조건 해소 우선. Pickle 개발, Dot 검토·검증·병합·배포·장부.
+
 ## 2027-01-02 15:35 KST — 최종 제품 본선/공개 검사 정상 종료
 
 - 제품 main b3a8cc3c [Core regression/결정론 및 365일](https://github.com/sjLim91/lifelens-ue/actions/runs/53258376221/job/164933532694) SUCCESS, Web53258376141/WASM53258376170/Preflight53258376214/Source53258376099/Runtime53258376128 SUCCESS. Pages89e48d09 [Preview](https://github.com/sjLim91/lifelens-ue/actions/runs/53258624104)·[실제 외부 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53258716927/job/164932554093) PASS. 최신 문서 main f030ff80 Preflight/Source SUCCESS, #2045 인수 잔여표 동기화 됨. [최종 체크포인트](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8300965181).
