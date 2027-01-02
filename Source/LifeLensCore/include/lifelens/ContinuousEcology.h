@@ -156,6 +156,14 @@ inline double continuousWaterInfluenceAtGrid(
     return influence;
 }
 
+// The wetland coverage formula subtracts a 0.42 dry offset before clamping
+// (0.44 * moisture + 0.40 * waterInfluence + 0.16 * (1 - slope) - 0.42), so
+// its attainable range is [0, 0.58] rather than [0, 1]; a generated sample
+// can never reach 0.58 because continuous moisture stays below 1.0. Keep the
+// Wetland cut inside the attainable range: ~0.69 of the 0.58 ceiling, which
+// selects the wettest ~1-2% of V4 land (macro Wetland is ~2% of V4 chunks).
+inline constexpr double WetlandCoverageThreshold01 = 0.40;
+
 inline ContinuousEcologyBiome classifyContinuousEcologyBiome(
     const ContinuousEcologySample& sample,
     MacroSurfaceClass surfaceClass)
@@ -166,7 +174,7 @@ inline ContinuousEcologyBiome classifyContinuousEcologyBiome(
     if (surfaceClass == MacroSurfaceClass::Coast) {
         return ContinuousEcologyBiome::Coast;
     }
-    if (sample.wetlandCoverage01 >= 0.58) {
+    if (sample.wetlandCoverage01 >= WetlandCoverageThreshold01) {
         return ContinuousEcologyBiome::Wetland;
     }
     if (sample.elevation01 >= 0.76 || sample.rockCoverage01 >= 0.66) {
