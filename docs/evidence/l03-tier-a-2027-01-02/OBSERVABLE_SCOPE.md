@@ -17,7 +17,7 @@
 | 실제 섭취 완료 영수증 | `meal_event,drink_event` | `Simulation::onEvent` 로그에서 산모 이름 + `completed Eat` / `completed Drink` 문구(제품 `emit` 그대로) | `Eat`은 1분 내 완료되어 사후 `goal`에는 안 남으므로 **영수증 이벤트로만** 집계 |
 | 수면 회복(분) | `sleep_rec_delta,sleep_protected_delta,sleep_outdoor_delta,sleep_exposed_delta` | `Simulation::enableSleepDiagnostics(true)` + `observeSleepRuntimeDiagnostic(4)`의 `recoveryMinutes[3]`/`grossRecoverySum` 분당 차분 | 비저장·비권위(제품이 명시한 옵트인 진단) |
 | 수면 세션/실패 | `wake_event` (및 체크포인트 JSON의 `sleep_session_*`, `sleep_end_*`, `failed_plans_*`) | `onEvent`의 `woke from Sleep`, `observeSleepRuntimeDiagnostic` 카운터 | 세션 종료사유 Rested/UrgentNeed/Budget/Replan/Failure/Death |
-| 돌봄 영수증 | `care_event,feed_event,care_reject_event` + `outcomes.csv`(전원) | `Simulation::onCoreContextOutcome` (`ParentingPerformed`/`ParentingRejected`, `CoreContextOutcomeEvidence.h`) + 콜백 안에서 `observePendingContextAction(actor).parentingAction` 읽기 | 공식 시험 `test_postpartum_recovery.cpp:26-50`과 동일 패턴 |
+| 돌봄 영수증 | `care_event,feed_event,care_reject_event`(산모 actor=4) + 요약 `all_caregivers.{care_events,feed_events,reject_events}`·원본 `raw/outcomes/*_outcomes.csv.gz`(전원) | `Simulation::onCoreContextOutcome` (`ParentingPerformed`/`ParentingRejected` = 코드명 `parenting-core-rejected`, `CoreContextOutcomeEvidence.h`) + 콜백 안에서 `observePendingContextAction(actor).parentingAction` 읽기 | 공식 시험 `test_postpartum_recovery.cpp:26-50`과 동일 패턴. **주의(2027-01-02 18:30 KST 정정):** 분 단위 원장의 `care_reject_event`는 **actor==4(산모) 거부만** 센다. 전원(모든 돌봄자) 거부는 요약 JSON의 `all_caregivers.reject_events`(actor 무관)이며, 관측된 거부는 행동별로 Play(5)·PutToSleep(1)뿐이고 Feed(0) 거부는 0건이다. “수유 거부”라는 표현은 쓰지 않는다. |
 | 출생/사망 사건 | `birth_event,death_event` + `events_filtered.log` | `onEvent`의 `birth: <name> child of ...`, `<name> died from illness` 등 제품 `emit` 로그 | 사건 원문 그대로 보존 |
 | 산후 회복 관찰 | 체크포인트 JSON `postpartum_*` | `observePostpartumRecovery(sim.births(), *mother, minute)` (`PostpartumRecovery.h`) 순수 조회 | phase/elapsed/urgent 3종/acuteHealth/blocksConception |
 | 출산 영수증 | `summary.json` `birth_records` | `sim.births().all()` (`BirthRecord`: childId, parentA, parentB, birthMinute, householdId) | 제품 권위 그대로 |
@@ -52,3 +52,19 @@ Phase 1 §3의 참조 계수 C01–C16은 **제품 채택·수치 추정에 사�
 6. **시드 재구성 한계:** Phase 1이 명시한 12/28 실증 원본 Library 저장(`libfile_1be64830ba6881919e4cd3d4bb6cd312`)과 원 시드 3개 목록 중 확인 가능한 것은 `seed 874213954` 하나뿐이다. 따라서 ①공개 API(`setupNewGame` + `PregnancyBook::start(4,2,480)`)로 동일 시드의 시작 임신 저장을 **재구성**했고, ②표준 자연 3시드 집합 `{42, 77, 874213954}`를 1차 군으로, `{17, 76, 27}`(Phase 1이 언급한 seed17, L01/L02 격리시험 시드 76·27 포함)을 보충 군으로 실행했다. 원본 저장 바이트와의 동일성은 주장하지 않는다.
 7. **장기 자연 실행 분할:** seed 42의 280일+산후 30일 실행은 단일 셸 호출 제한으로 7개 복원 연속 구간(A/B/C1/C2/D1/D2/E)으로 나눠 실행했다. 각 구간은 직전 구간 종료 스냅샷을 그대로 복원해 이어갔고(복원+1 바이트 동일 83/83), ON/OFF 동일 구간·동일 체크포인트 SHA가 모두 일치하며, 출생 스냅샷에서 분기한 PP_IDLE의 1/7/30일 체크포인트가 연속 장기 실행의 같은 시점과 바이트 동일함을 확인했다. seed 77·874213954는 단일 연속 실행이다.
 8. **범위:** Native(GCC 14.2 Release)만 실행했다. 공개 WASM·브라우저(390×844 Chrome) 재실행은 이번 Tier A 산출물에 포함하지 않았다(제품 코드 무변경이므로 선택 범위, 미검증으로 명시).
+9. **거부(rejection) 집계 구분(정정):** `results/postpartum_summary.csv`의 `care_reject_mother_events`는 `raw/minute_ledgers/*.csv.gz`의 `care_reject_event` 합(actor==4 산모 거부), `all_parenting_rejected`는 `raw/outcomes/*_outcomes.csv.gz`의 `parenting-core-rejected` 행 수(actor 무관 전원 거부)다. 최초 README 표의 “전원 수유/거부”가 두 출처를 섞어 seed 42·77을 0으로 잘못 적었으며, 원자료 정정값은 자연 장기 30일 기준 2·4·8(산후 분기 9군은 README §3.2)이다. 전원 거부 중 Feed(0) 거부는 0건이다.
+10. **재현 산출물 위치:** 하네스 원문 `harness/l03_tier_a.cpp`, 실행 스크립트 `scripts/`, 시작·산후 분기 픽스처 `fixtures/*.bin.gz`, 전원 돌봄자 아웃컴 `raw/outcomes/*.csv.gz`, 툴체인/매니페스트 `hashes/`로 이 카탈로그의 모든 컬럼을 재생성·재계수할 수 있다(`REPRODUCE.md`).
+
+## 4. 결정론 검증(`results/determinism_checks.csv`) 열 정의와 분모 비대칭
+
+`results/determinism_checks.csv`는 125행 = 임신 72(24군×3) + 산후 분기 27(9군×3) + 자연 장기 26(3시드, seed42는 7구간 분할)이다. 체크포인트 오프셋이 런/구간 종료이면 `i==ck+1` 분이 없어 `next1_*` 스냅샷이 없고, 이런 **종단 42행**은 `restore_plus1_identical`·`verify_sha`·`next1_sha`가 공란/`null`이다.
+
+| 열 | 비교 정의 | 실제 비교 분모 | 결과 | 주의점 |
+|---|---|---:|---|---|
+| `off_on_byte_identical` | 같은 체크포인트의 ON vs OFF `ck_*.bin` SHA-256 동일 | 125 | 125/125 | 유효 |
+| `resave_roundtrip_identical` | ON `ck_*.bin` `encode(decode(bytes))` == 원본 바이트 | 125 | 125/125 | 유효 |
+| `restore_plus1_identical` | ON `ck_*.bin` 복원→1분 step→encode SHA == 같은 ON 연속 실행 `next1_<offset>` SHA | **83** | 83/83 | 종단 42행 공란 |
+| `restore_plus1_from_off_identical` | OFF `ck_*.bin` 복원→1분 step→encode SHA == 같은 ON 연속 실행 `next1_<offset>` SHA | **83** | 83/83 | `run_all.py` `verify_cell()`이 `next1` 없는 42행에 `else: rp_off = True` 기본값을 넣어 CSV에는 **125/125**로 보인다. 실제 계산된 비교는 83건뿐이고 나머지 42건은 무비교 기본값이다. |
+| `next1_off_on_identical` | ON 연속 `next1` SHA == OFF 연속 `next1` SHA | **83** | 83/83 | 위와 같은 기본값으로 종단 42행이 무비교 `True` — CSV 125/125 중 실제 비교 83건 |
+
+종단 42행 = 임신 43200 오프셋 24 + 산후 분기 43200 오프셋 9 + 자연 장기 seed42 분할 구간 종료 7(100000·200000·250000·300000·350000·403200·446400) + seed77·874213954의 446400 오프셋 2. `results/summary_summary.json`의 `restore_plus1_checked=83`·`restore_plus1_identical=83`은 실제 분모(83)와 일치한다. `restore_plus1_from_off_identical`의 개별 OFF 복원 SHA는 저장되지 않고 불리언만 저장되지만, 같은 행의 `off_sha == on_sha`(125/125)이므로 ON 체크포인트 바이트로 같은 검증을 재실행할 수 있다. **“복원+1 125/125”로 표현하지 않는다.**
