@@ -603,14 +603,14 @@ struct CivilizationTechnologyStatus {
     int transformationEffectCount=0;
 };
 
-inline std::array<CapabilityId,12> allCapabilityIds()
+inline std::array<CapabilityId,13> allCapabilityIds()
 {
     return {
         CapabilityId::Cut,CapabilityId::Chop,CapabilityId::ControlFire,
         CapabilityId::Bind,CapabilityId::CarryLiquid,CapabilityId::Sanitation,
         CapabilityId::StoreGoods,CapabilityId::Dig,CapabilityId::Strike,
         CapabilityId::SmeltMetal,CapabilityId::CultivateFood,
-        CapabilityId::AlloyMetal
+        CapabilityId::AlloyMetal,CapabilityId::WearProtection
     };
 }
 
