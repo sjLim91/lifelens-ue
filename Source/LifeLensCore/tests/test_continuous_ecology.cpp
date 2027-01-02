@@ -127,8 +127,75 @@ static void checkCultivationInputAcrossRestore(WorldGenerationVersion generation
         << " inherited-moisture=" << priorMoisture << " observed-moisture=" << currentMoisture << std::endl;
 }
 
+static void checkWetlandBiomeReachable()
+{
+    // The wetland coverage subtracts a 0.42 dry offset before clamping, so its
+    // attainable ceiling is 0.58, and generated moisture stays below 1.0.
+    // The former 0.58 cut could therefore never fire and Wetland was dead.
+    const double maxLattice =
+        static_cast<double>((1ULL << 53U) - 1ULL)
+        / static_cast<double>(1ULL << 53U);
+    const double maxMoisture = clampMacro01(0.72 * maxLattice + 0.28 * maxLattice);
+    assert(maxMoisture < 1.0);
+    ContinuousEcologySample saturated;
+    saturated.elevation01 = 0.5;
+    saturated.slope01 = 0.0;
+    saturated.moisture01 = maxMoisture;
+    saturated.temperature01 = 0.55;
+    saturated.waterInfluence01 = 1.0;
+    saturated.wetlandCoverage01 = clampMacro01(
+        0.44 * saturated.moisture01
+        + 0.40 * saturated.waterInfluence01
+        + 0.16 * (1.0 - saturated.slope01)
+        - 0.42);
+    assert(saturated.wetlandCoverage01 < 0.58);
+    assert(classifyContinuousEcologyBiome(saturated, MacroSurfaceClass::Land)
+        == ContinuousEcologyBiome::Wetland);
+
+    // A drier sample with the same neutral fields must not become Wetland.
+    ContinuousEcologySample dry = saturated;
+    dry.moisture01 = 0.30;
+    dry.waterInfluence01 = 0.30;
+    dry.wetlandCoverage01 = clampMacro01(
+        0.44 * dry.moisture01
+        + 0.40 * dry.waterInfluence01
+        + 0.16 * (1.0 - dry.slope01)
+        - 0.42);
+    assert(classifyContinuousEcologyBiome(dry, MacroSurfaceClass::Land)
+        != ContinuousEcologyBiome::Wetland);
+
+    // Generated worlds must contain the Wetland biome somewhere on land.
+    const WorldGenesisIdentity wetWorld = makeWorldGenesisIdentity(
+        26092841ULL, 111, ContinuousEcologyWaterInfluenceGenerationVersion);
+    int landChunks = 0;
+    int wetlandChunks = 0;
+    for (int cy = -24; cy <= 24; ++cy) {
+        for (int cx = -24; cx <= 24; ++cx) {
+            const GridPos p{
+                cx * WorldChunkSpanGridCells + WorldChunkSpanGridCells / 2,
+                cy * WorldChunkSpanGridCells + WorldChunkSpanGridCells / 2
+            };
+            const ContinuousEcologySample sample =
+                deriveContinuousEcologySample(wetWorld, p);
+            if (sample.biome == ContinuousEcologyBiome::Ocean
+                || sample.biome == ContinuousEcologyBiome::Coast) {
+                continue;
+            }
+            ++landChunks;
+            if (sample.biome == ContinuousEcologyBiome::Wetland) {
+                ++wetlandChunks;
+                assert(sample.wetlandCoverage01 > 0.0);
+            }
+        }
+    }
+    std::cout << "wetland biome land chunks=" << landChunks
+        << " wetland=" << wetlandChunks << std::endl;
+    assert(wetlandChunks > 0);
+}
+
 int main()
 {
+    checkWetlandBiomeReachable();
     checkCultivationInputAcrossRestore(3);
     checkCultivationInputAcrossRestore(ContinuousEcologyWaterInfluenceGenerationVersion);
     const WorldSeed seed = 0x32541abcULL;
