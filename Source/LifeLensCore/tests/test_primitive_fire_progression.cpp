@@ -364,11 +364,54 @@ void checkHeatRuntimeCounterCeiling()
     assert(fuel==0 && charcoal==ceiling);
 }
 
+// K05 A-3: collecting charcoal must never push the destination inventory past
+// the representable signed int stock selection (merging into a same-quality
+// stack at INT_MAX previously wrapped to INT_MIN). Only what fits is
+// collected; the rest stays in the fire pit.
+void checkCharcoalCollectionStockBoundary()
+{
+    const int ceiling=std::numeric_limits<int>::max();
+    ConstructedFacility pit;
+    pit.id=41;
+    pit.kind=FacilityKind::FirePit;
+    pit.state=FacilityState::Operational;
+    pit.active=true;
+    pit.charcoalUnits=5;
+
+    // Destination same-quality stack is already at INT_MAX: refuse, keep both.
+    Inventory full;
+    full.add({ItemKind::RawMaterial,MaterialKind::Charcoal,ceiling,0.55,1.0});
+    assert(collectFirePitCharcoal(pit,full,5)==0);
+    assert(pit.charcoalUnits==5);
+    assert(full.stacks().size()==1 && full.stacks().front().quantity==ceiling);
+
+    // Destination selection has two units of headroom: collect exactly two,
+    // leave three in the pit, and keep the merged stack representable.
+    Inventory nearlyFull;
+    nearlyFull.add({ItemKind::RawMaterial,MaterialKind::Charcoal,ceiling-2,0.55,1.0});
+    assert(collectFirePitCharcoal(pit,nearlyFull,5)==2);
+    assert(pit.charcoalUnits==3);
+    assert(nearlyFull.stacks().front().quantity==ceiling);
+    assert(nearlyFull.count(ItemKind::RawMaterial,MaterialKind::Charcoal)==ceiling);
+
+    // Quality-split destination stacks share the same representable boundary.
+    pit.charcoalUnits=5;
+    Inventory split;
+    split.add({ItemKind::RawMaterial,MaterialKind::Charcoal,1500000000,0.50,1.0});
+    split.add({ItemKind::RawMaterial,MaterialKind::Charcoal,ceiling-1500000000-1,0.55,1.0});
+    assert(split.count(ItemKind::RawMaterial,MaterialKind::Charcoal)==ceiling-1);
+    assert(collectFirePitCharcoal(pit,split,5)==1);
+    assert(pit.charcoalUnits==4);
+    assert(split.stacks()[1].quantity==ceiling-1500000000);
+    assert(split.count(ItemKind::RawMaterial,MaterialKind::Charcoal)==ceiling);
+}
+
 } // namespace
 
 int main()
 {
     checkHeatRuntimeCounterCeiling();
+    checkCharcoalCollectionStockBoundary();
     checkFirePitProtectsLegacyResourceFootprints();
     checkFirePitDryGroundAdmission();
     const FacilityConstructionSpec spec=facilityConstructionSpec(FacilityKind::FirePit);

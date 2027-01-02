@@ -36,13 +36,18 @@ public:
 
     int count(ItemKind kind,MaterialKind material,bool anyMaterial=false) const
     {
-        int total=0;
+        // The save codec admits quality-split stacks of the same item. Their
+        // signed int-valued sum must stay representable: accumulate in 64 bits
+        // and saturate at INT_MAX instead of wrapping to a negative stock.
+        std::int64_t total=0;
         for(const auto& stack:stacks_){
             if(stack.kind!=kind) continue;
             if(!anyMaterial && stack.material!=material) continue;
             total+=stack.quantity;
+            if(total>=std::numeric_limits<int>::max())
+                return std::numeric_limits<int>::max();
         }
-        return total;
+        return static_cast<int>(total);
     }
 
     void add(ItemStack item)
@@ -118,7 +123,7 @@ public:
     {
         const double loss=std::max(0.0,freshnessLoss);
         const double threshold=clamp01(spoilThreshold);
-        int spoiled=0;
+        std::int64_t spoiled=0;
         for(auto& stack:stacks_){
             if(stack.kind!=ItemKind::RawMaterial
                || stack.material!=MaterialKind::PlantFood
@@ -134,12 +139,13 @@ public:
                 stacks_.begin(),stacks_.end(),
                 [](const ItemStack& stack){ return stack.quantity<=0; }),
             stacks_.end());
-        return spoiled;
+        return static_cast<int>(std::min<std::int64_t>(
+            spoiled,std::numeric_limits<int>::max()));
     }
 
     double averagePlantFoodFreshness() const
     {
-        int units=0;
+        std::int64_t units=0;
         double weighted=0.0;
         for(const auto& stack:stacks_){
             if(stack.kind!=ItemKind::RawMaterial
@@ -159,10 +165,14 @@ private:
 
 inline int simpleContainerCount(const Inventory& inventory)
 {
-    int capacity=inventory.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true);
+    // Container count saturates at INT_MAX and durable artifact carrying adds
+    // on top of it, so keep the sum in 64 bits before clamping.
+    std::int64_t capacity=inventory.count(
+        ItemKind::SimpleContainer,MaterialKind::Unknown,true);
     for(const auto& a:inventory.artifacts)if(a.durability>0.02)
         capacity+=static_cast<int>(std::floor(measureArtifact(a.design).carrying));
-    return capacity;
+    return static_cast<int>(std::min<std::int64_t>(
+        capacity,std::numeric_limits<int>::max()));
 }
 
 inline int rawWaterUnitCount(const Inventory& inventory)
@@ -204,6 +214,12 @@ inline bool canRepresentCivilizationStockSelection(
     ItemKind kind,
     MaterialKind material,
     int incoming,
+    bool anyMaterial);
+
+inline int remainingCivilizationStockSelectionCapacity(
+    const Inventory& inventory,
+    ItemKind kind,
+    MaterialKind material,
     bool anyMaterial);
 
 inline bool canTransferPortableWater(
@@ -981,10 +997,14 @@ inline CivilizationEvent gatherResource(
             1,
             static_cast<int>(
                 static_cast<double>(requested)*std::max(0.1,efficiency)));
+        const int stockHeadroom=remainingCivilizationStockSelectionCapacity(
+            individual.inventory,ItemKind::RawMaterial,MaterialKind::Water,false);
+        if(stockHeadroom<=0) return event;
         const int taken=std::min({
             node.quantity,
             skillCapacity,
-            emptyContainers
+            emptyContainers,
+            stockHeadroom
         });
         if(taken<=0) return event;
 
@@ -1023,6 +1043,28 @@ inline bool canRepresentCivilizationStockSelection(
         if(units>limit) return false;
     }
     return true;
+}
+
+// Largest positive amount one stock selection can still accept without its
+// signed int count exceeding INT_MAX. Zero means the stock already fills the
+// representable selection, so no incoming unit may be credited. Same boundary
+// as canRepresentCivilizationStockSelection, used to cap real material moved
+// out of a facility or resource node without evaporating the remainder.
+inline int remainingCivilizationStockSelectionCapacity(
+    const Inventory& inventory,
+    ItemKind kind,
+    MaterialKind material,
+    bool anyMaterial)
+{
+    const std::int64_t limit=
+        static_cast<std::int64_t>(std::numeric_limits<int>::max());
+    std::int64_t units=0;
+    for(const auto& stack:inventory.stacks()){
+        if(stack.kind!=kind || (!anyMaterial && stack.material!=material)) continue;
+        units+=stack.quantity;
+        if(units>=limit) return 0;
+    }
+    return static_cast<int>(limit-units);
 }
 
 inline bool transferCivilizationStorageStock(

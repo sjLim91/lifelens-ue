@@ -265,11 +265,67 @@ void checkChargeConservationCase(
     }
 }
 
+// K05 A-3: collecting furnace metal must never push the destination inventory
+// past the representable signed int stock selection. Only what fits is
+// collected; the rest stays in the furnace and a full destination is refused
+// unchanged.
+void checkMetalCollectionStockBoundary()
+{
+    const int ceiling=std::numeric_limits<int>::max();
+    ConstructedFacility furnace;
+    furnace.id=51;
+    furnace.kind=FacilityKind::Furnace;
+    furnace.state=FacilityState::Operational;
+    furnace.active=true;
+    furnace.lit=false;
+    furnace.metalUnits=5;
+    furnace.furnaceOutputMaterial=MaterialKind::CopperMetal;
+    furnace.furnaceOutputPerCharge=1;
+
+    // Full same-quality destination stack: refuse and keep the furnace intact.
+    Inventory copperFull;
+    copperFull.add({ItemKind::RawMaterial,MaterialKind::CopperMetal,ceiling,0.60,1.0});
+    assert(collectFurnaceMetal(furnace,copperFull,5)==0);
+    assert(furnace.metalUnits==5);
+    assert(furnace.furnaceOutputMaterial==MaterialKind::CopperMetal);
+    assert(copperFull.stacks().size()==1
+           && copperFull.stacks().front().quantity==ceiling);
+
+    // Two units of headroom: collect exactly two, merge without wrapping.
+    Inventory copperNear;
+    copperNear.add({ItemKind::RawMaterial,MaterialKind::CopperMetal,ceiling-2,0.60,1.0});
+    assert(collectFurnaceMetal(furnace,copperNear,5)==2);
+    assert(furnace.metalUnits==3);
+    assert(furnace.furnaceOutputMaterial==MaterialKind::CopperMetal);
+    assert(copperNear.stacks().front().quantity==ceiling);
+    assert(copperNear.count(ItemKind::RawMaterial,MaterialKind::CopperMetal)==ceiling);
+
+    // Bronze has its own collection quality (0.66); the same boundary applies.
+    ConstructedFacility bronzeFurnace=furnace;
+    bronzeFurnace.metalUnits=2;
+    bronzeFurnace.furnaceChargeMaterial=MaterialKind::Bronze;
+    bronzeFurnace.furnaceOutputMaterial=MaterialKind::Bronze;
+    bronzeFurnace.furnaceOutputPerCharge=3;
+    Inventory bronzeNear;
+    bronzeNear.add({ItemKind::RawMaterial,MaterialKind::Bronze,ceiling-1,0.66,1.0});
+    assert(collectFurnaceBronze(bronzeFurnace,bronzeNear,2)==1);
+    assert(bronzeFurnace.metalUnits==1);
+    assert(bronzeFurnace.furnaceOutputMaterial==MaterialKind::Bronze);
+    assert(bronzeNear.stacks().front().quantity==ceiling);
+
+    Inventory bronzeFull;
+    bronzeFull.add({ItemKind::RawMaterial,MaterialKind::Bronze,ceiling,0.66,1.0});
+    assert(collectFurnaceBronze(bronzeFurnace,bronzeFull,1)==0);
+    assert(bronzeFurnace.metalUnits==1);
+    assert(bronzeFull.stacks().front().quantity==ceiling);
+}
+
 } // namespace
 
 int main()
 {
     checkFurnaceProtectsLegacyResourceFootprints();
+    checkMetalCollectionStockBoundary();
     const FacilityConstructionSpec furnaceSpec=facilityConstructionSpec(FacilityKind::Furnace);
     assert(furnaceSpec.requiredWork==12.0);
     assert(furnaceSpec.requirements.size()==2);

@@ -696,7 +696,12 @@ inline int collectFirePitCharcoal(
     if(facility.id == 0 || facility.kind != FacilityKind::FirePit
        || facility.state != FacilityState::Operational || !facility.active
        || requested <= 0 || facility.charcoalUnits <= 0) return 0;
-    const int collected = std::min(requested,facility.charcoalUnits);
+    // Collected charcoal must fit the destination's representable int stock
+    // selection. Only collect what fits; the rest stays in the fire pit.
+    const int stockHeadroom=remainingCivilizationStockSelectionCapacity(
+        destination,ItemKind::RawMaterial,MaterialKind::Charcoal,false);
+    const int collected = std::min({requested,facility.charcoalUnits,stockHeadroom});
+    if(collected <= 0) return 0;
     facility.charcoalUnits -= collected;
     destination.add({ItemKind::RawMaterial,MaterialKind::Charcoal,collected,0.55,1.0});
     return collected;
@@ -912,7 +917,15 @@ inline int collectFurnaceMetal(
        || facility.state != FacilityState::Operational || !facility.active
        || facility.lit || requested <= 0 || facility.metalUnits <= 0
        || facility.furnaceOutputMaterial==MaterialKind::Unknown) return 0;
-    const int collected=std::min(requested,facility.metalUnits);
+    // Collected metal must fit the destination's representable int stock
+    // selection. Only collect what fits; the rest stays in the furnace.
+    const int stockHeadroom=remainingCivilizationStockSelectionCapacity(
+        destination,
+        ItemKind::RawMaterial,
+        facility.furnaceOutputMaterial,
+        false);
+    const int collected=std::min({requested,facility.metalUnits,stockHeadroom});
+    if(collected<=0) return 0;
     facility.metalUnits-=collected;
     destination.add({
         ItemKind::RawMaterial,
