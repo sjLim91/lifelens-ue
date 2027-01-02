@@ -2,6 +2,10 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 11:40 KST — C04 Chromium 저장 검증 인계
+
+- [#1842 등록](https://github.com/sjLim91/lifelens-ue/pull/1842) · [#1845 본선](https://github.com/sjLim91/lifelens-ue/commit/1a4f9888ea948d83cade6592141ec46b3d724f8d) · [측정·회귀](../docs/VALIDATION.md#c04-chromium-jan01) · [#1179 통합 확인](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8279543539). 기존 정책과 C02·C03 경계 유지. #1419 m805680 정확 자연 원본이 허가된 환경에서 확보되면 같은 계측의 `C04_NATURAL` 입력으로 재개한다. 제품 변경·전체 인수 없음.
+
 ## 2027-01-02 — S07 공개 확인 및 C01 병합
 
 - #1981 본선과 공개 Chrome 통과 근거는 통합 장부 S07 참조. #1865 E14 배정 main e2bf6db0, 제품 #1864는 별도 검증.

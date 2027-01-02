@@ -23,6 +23,15 @@
 
 기존 M 인수와 연구/그래픽 후속 인수를 분리한다. 새로운 인수 상태는 통합 장부에 해당 ID·근거·선행 조건과 함께 기록하며, 자연 발생이나 물리 기기 검증을 요구하지 않는 항목에는 해당하지 않는 게이트를 강제하지 않는다. 기존 승인으로 보류된 항목은 활성 완료율의 실패로 취급하지 않는다. 장부 합계는 기존 M 호환 집계만 유지하고 R/G/하위 항목을 더하지 않는다.
 
+<a id="c04-chromium-jan01"></a>
+### C04 실제 Chromium 저장 검증 · 2027-01-01
+
+[#1845](https://github.com/sjLim91/lifelens-ue/pull/1845) · [계측](https://github.com/sjLim91/lifelens-ue/blob/4070a36f1e3e9b10433ebd934dc9f6b897179619/web/tests/runtime-resilience/c04-browser-save-memory.mjs) · [실행 명령·입력·개별 시각·SHA-256·첫 실패·측정 범위](https://github.com/sjLim91/lifelens-ue/blob/4070a36f1e3e9b10433ebd934dc9f6b897179619/docs/evidence/c04-browser-save-memory.json). main `2dc36ce9` 로컬 빌드와 [고정 공개판](https://github.com/sjLim91/lifelens-ue/actions/runs/53123491858/job/164503831123)의 앱 엔트리·Core 로더·WASM 해시 일치. [L11 공개 후](https://github.com/sjLim91/lifelens-ue/actions/runs/53126364229/job/164512773640) 동일 두 입력과 각 3시점의 12건도 기존 출력과 같았다. [#1845 병합 후 본선](https://github.com/sjLim91/lifelens-ue/commit/1a4f9888ea948d83cade6592141ec46b3d724f8d) [Preflight](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601625)·[Source](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601650)·[Web](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601648) 성공. 검증 파일 경로로 [자동 Preview](https://github.com/sjLim91/lifelens-ue/actions/runs/53129601735)가 실행됐고 [Pages 9839f8be](https://github.com/sjLim91/lifelens-ue/commit/9839f8be68ec83060647b75cf81ff6304fbf8886)에서 [고정 Chromium](https://github.com/sjLim91/lifelens-ue/actions/runs/53129698404/job/164523176930) 통과. Core eecd9fd1 유지, 수동 배포 없음.
+
+- Linux Chromium 156, 390×844, 격리 디스크 프로필. 4,002,457B 통제·17,129B 소형을 교대 실행해 실제 앱 자동저장과 재기동 8/8에서 해당 커밋의 분·저장 시각·바이트 일치. 최초 비정지 측정은 m1000113과 다음 m1000296을 비교해 실패했다. 이후 실제 일시정지 버튼을 사용했다. 1B quota에서 실제 abort와 한국어 오류, 이전 정상본 보존, 제한 완화 후 다음 commit·오류 해제 및 재기동 2/2. 실제 reader로 18.06/19.29초 지연한 두 번 모두 대기 중 writer 하나, 이후 같은 4,006,144B에 새 저장 시각을 기록했다.
+- 대형 앱에서 일시정지 후 첫 주기 커밋까지의 표본 피크 중앙값은 JS heap 61.53 MB, CDP backing 29.28 MB, WASM 선형 용량 67.76 MB, 브라우저 프로세스 RSS 141.45 MB, 가장 큰 단일 renderer RSS 374.14 MB였다. 소형은 각각 11.54/3.73/17.04/141.51/239.58 MB. 합산하지 않는다. backing은 ArrayBuffer 단독 수치가 아니다. 앱 15ms 목표, 대형 V8 표본 간 최대 3.24초로 순간 피크를 놓칠 수 있다.
+- 별도 실제 모듈 16프로필×8회, 워밍 후 GC 한 번, 2ms 목표. 대형 읽기·복원·인코딩·일반 쓰기·CAS 프로필별 중앙값의 중앙은 20.52/70.88/52.55/46.65/48.65ms. 동일 입력 즉시·+1·+60분 48건에서 출력별 바이트 일치, 동시 CAS 하나만 성공, 오래된 원본·손상·반납 lease·두 번째 탭 거부. 구형 통제 원본은 재직렬화 시 4B 감소했고 RNG 312단어 일치와 확장 8→9를 확인했다. 원본과 재저장본의 동일성, 개선 효과, #1419 비공개 자연 원본, 실기기·Safari 및 전체 C04 인수는 주장하지 않는다.
+
 <a id="ledger-admission"></a>
 ## 신규 제품 PR 배정 검사 (C14 · C-07/M11-08)
 
