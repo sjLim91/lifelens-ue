@@ -1356,8 +1356,10 @@ bool Simulation::advancePendingContext(
         if(!animal ||!residentCanHuntSpecies(actor,animal->species)
            ||!subsistenceHuntSafe(world_,animal->position)
            ||!coreGroundTraversable(world_,animal->position)){
+            // An unresolvable prey retires the token, not a newer unrelated
+            // route, an independent physical plan or another arrival radius.
+            if(huntApproachOwnedByToken(world_,runtime)) clearNavigation(runtime);
             pending.clear();
-            clearNavigation(runtime);
             return false;
         }
         if(!sameGridPos(pending.targetPos,animal->position)){

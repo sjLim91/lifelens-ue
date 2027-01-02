@@ -334,6 +334,28 @@ inline bool contextActionNearTarget(GridPos resolved,GridPos target,int maxGridD
         && contextActionAxisDistance(resolved.y,target.y)<=bounded;
 }
 
+// A hunt token owns only the approach endpoint actually recorded on it:
+// never a newer unrelated route, an independent physical plan or a route
+// with a different arrival radius. Native invalid-prey retirement and
+// completeContextAction share this ownership contract.
+template<typename RuntimeState>
+inline bool huntApproachOwnedByToken(const World& world,const RuntimeState& runtime)
+{
+    const auto& pending=runtime.pendingContext;
+    if(pending.kind!=ContextActionKind::Civilization
+       ||pending.civilization.intent!=CivilizationIntent::Hunt
+       ||!pending.hasSpatialTarget ||!runtime.navigationHasTarget
+       ||!sameGridPos(runtime.navigationTarget,pending.targetPos)
+       ||!runtime.plan.empty() ||runtime.dependentEscort.active()
+       ||runtime.gatherProspect.active() ||runtime.tradeJourney.active)
+        return false;
+    // An obstructed diagonal uses radius zero, unlike an ordinary adjacent
+    // hunt. A different radius can belong to another action.
+    const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
+        &&!subsistenceHuntContact(world,runtime.pos,pending.targetPos);
+    return runtime.navigationArrivalRadius==(blockedCorner?0:1);
+}
+
 inline bool resolveCivilizationContextTarget(
     const World& world,
     const Character& actor,
