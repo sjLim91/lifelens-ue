@@ -37,7 +37,7 @@ inline void appendWildlifeObservation(
     for(const auto& p:world.wildlifePopulations){
         if(std::abs(static_cast<std::int64_t>(p.habitat.coord.x)-center.x)>radius
            || std::abs(static_cast<std::int64_t>(p.habitat.coord.y)-center.y)>radius) continue;
-        std::optional<GroundWaterAdmission> freshwater;
+        std::optional<GroundWaterAdmission> land;
         for(const auto& animal:p.animals){
             if(!animal.alive) continue;
             if(!first) out << ',';
@@ -53,15 +53,25 @@ inline void appendWildlifeObservation(
             // Preserve its actual identity/position, but do not claim Swim.
             bool hasBehavior=true;
             if(animal.species==WildlifeSpecies::FreshwaterFish){
-                if(!freshwater) freshwater=wildlifeLandAdmission(p);
-                hasBehavior=surfaceWaterGroundContainsGrid(freshwater->hydrology,animal.position);
+                if(!land) land=wildlifeLandAdmission(p);
+                hasBehavior=surfaceWaterGroundContainsGrid(land->hydrology,animal.position);
                 // The optional fish-only value exposes the very same current
                 // contact check, not a new state or a movement receipt.
                 out << ",\"freshwaterContact\":" << (hasBehavior ? "true" : "false");
             }
-            if(hasBehavior)
-                out << ",\"behavior\":\"" << wildlifeBehaviorName(wildlifeBehavior(p,animal,residentPositions))
-                    << '\"';
+            if(hasBehavior){
+                auto mode=wildlifeBehavior(p,animal,residentPositions);
+                // At distance zero the hourly pursuit cannot get closer.
+                // On land it falls through to retreat, even if every exit is
+                // blocked. Legacy wet land-animals instead take the exit path.
+                if(mode==WildlifeBehavior::Hunt
+                   &&wildlifeHungryHumanPursuitRadius(p,animal)>0
+                   &&wildlifeNearestResidentDistance(animal.position,residentPositions)==0){
+                    if(!land) land=wildlifeLandAdmission(p);
+                    if(land->allows(animal.position)) mode=WildlifeBehavior::Flee;
+                }
+                out << ",\"behavior\":\"" << wildlifeBehaviorName(mode) << '\"';
+            }
             out << '}';
         }
     }

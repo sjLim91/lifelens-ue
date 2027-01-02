@@ -144,6 +144,34 @@ int main()
             wolves,wolves.animals.front(),people));
     }
 
+    // At exact contact there is no closer cardinal step: the hourly Core
+    // takes its retreat branch. Nearby hungry predators can still approach.
+    for(const auto species:{WildlifeSpecies::Wolf,WildlifeSpecies::Tiger}){
+        for(const int gap:{0,1,2}){
+            for(const bool hungry:{false,true}){
+                auto pop=testHabitat();
+                pop.animals.resize(1);
+                auto& animal=pop.animals.front();
+                animal.species=species;
+                animal.position={8,8};
+                animal.hunger01=hungry ?0.84:0.1;
+                const std::vector<GridPos> people={{8+gap,8}};
+                assert(wildlifeLandAdmission(pop).allows(animal.position));
+                World world(91,0,4);
+                world.wildlifeEnabled=true;
+                world.wildlifePopulations={pop};
+                std::ostringstream seen;
+                appendWildlifeObservation(seen,world,{0,0},0,people);
+                const bool approaching=hungry &&gap>0;
+                assert(seen.str().find(approaching
+                    ?"\"behavior\":\"Hunt\"":"\"behavior\":\"Flee\"")!=std::string::npos);
+                assert(stepWildlifeHour(pop,8,people)==1);
+                const auto after=wildlifeNearestResidentDistance(animal.position,people);
+                assert(approaching ?after==gap-1:after>gap);
+            }
+        }
+    }
+
     // The original isolated wildlife contract remains exactly unchanged
     // when there is no human runtime data (legacy/standalone fixtures).
     auto original=testHabitat(),emptyInput=testHabitat();
