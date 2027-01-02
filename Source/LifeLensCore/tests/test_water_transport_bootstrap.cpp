@@ -1,5 +1,6 @@
 #include <cassert>
 #include <iostream>
+#include <limits>
 
 #include "lifelens/Simulation.h"
 
@@ -120,6 +121,68 @@ static bool checkTransferableWaterStore()
     return allMatched;
 }
 
+// A personal structural bowl can hold water without being a stack of ordinary
+// containers the settlement can give to another owner. Check both planners
+// against actual arrival/payment, including a recipient with only one slot.
+static void checkFeasibleStoredWaterRetrieve()
+{
+    struct Case {int nearContainers,nearWater; bool bowl,far; int receivedContainers;
+                 StorageId expectedSite; int expectedUnits;};
+    constexpr int full=std::numeric_limits<int>::max();
+    const Case cases[]={
+        {0,2,true,true,0,102,2}, {1,2,true,true,0,101,1},
+        {2,2,false,true,0,101,2}, {0,2,true,false,0,0,0},
+        {2,0,true,true,0,102,2}, {2,2,false,true,full,0,0},
+        {2,2,false,true,full-1,101,1}
+    };
+    for(const auto& c:cases){
+        for(const bool urgent:{true,false}){
+            World world(42);
+            world.storageSites.clear();
+            world.resourceNodes.clear();
+            Character resident;resident.id=903;resident.civilization.character=resident.id;
+            resident.needs.thirst=.97;
+            auto& held=resident.civilization.inventory;
+            held.add({ItemKind::SimpleContainer,MaterialKind::Clay,c.receivedContainers,.55,1});
+            StorageSite near,far;near.id=101;near.pos={0,0};far.id=102;far.pos={1,0};
+            near.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,c.nearContainers,.55,1});
+            near.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,c.nearWater,.8,1});
+            if(c.bowl)addStructuralCarrier(near.inventory,resident.id,95,3);
+            world.storageSites.push_back(near);
+            if(c.far){
+                far.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,2,.55,1});
+                far.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,2,.8,1});
+                world.storageSites.push_back(far);
+            }
+            const auto proposal=urgent
+                ? urgentSurvivalProvisionDecisionAtPosition(world,resident,{0,0})
+                : bestRetrieveDecisionAtPosition(world,resident,{0,0});
+            const bool waterRetrieve=proposal.intent==CivilizationIntent::Retrieve
+                &&proposal.material==MaterialKind::Water;
+            assert(waterRetrieve==(c.expectedUnits>0));
+            if(!waterRetrieve)continue;
+            assert(proposal.storage==c.expectedSite && proposal.quantity==c.expectedUnits);
+            auto& source=world.storageSites[c.expectedSite==101?0:1];
+            const int water=rawWaterUnitCount(source.inventory);
+            const int containers=source.inventory.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true);
+            assert(!executeCivilizationDecisionAtPosition(world,resident,proposal,{10,10}).executed);
+            const auto result=executeCivilizationDecisionAtPosition(world,resident,proposal,source.pos);
+            assert(result.success &&result.event.quantity==c.expectedUnits);
+            assert(water-rawWaterUnitCount(source.inventory)==c.expectedUnits);
+            assert(containers-source.inventory.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true)
+                ==c.expectedUnits);
+            assert(rawWaterUnitCount(held)==c.expectedUnits);
+            assert(held.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true)
+                -c.receivedContainers==c.expectedUnits);
+            if(c.bowl){
+                const auto& artifacts=world.storageSites.front().inventory.artifacts;
+                assert(artifacts.size()==1 &&artifacts.front().id==95);
+                assert(artifacts.front().durability==near.inventory.artifacts.front().durability);
+            }
+        }
+    }
+}
+
 // Exercise actual issued-token settlement, not an explicit local stock transfer.
 static bool checkStaleFilledWaterStore()
 {
@@ -168,6 +231,7 @@ static bool checkStaleFilledWaterStore()
 
 int main()
 {
+    checkFeasibleStoredWaterRetrieve();
     if(!checkStaleFilledWaterStore()) return 1;
     const bool transferableWaterStore=checkTransferableWaterStore();
     if(!transferableWaterStore) return 1;

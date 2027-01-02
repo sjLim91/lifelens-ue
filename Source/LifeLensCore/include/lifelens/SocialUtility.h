@@ -692,7 +692,8 @@ inline CivilizationUtilityDecision urgentSurvivalProvisionDecisionAtPosition(
                     continue;
                 }
                 const int stored=material==MaterialKind::Water
-                    ? portableWaterCount(storage.inventory)
+                    ? retrievableProvisionWaterUnits(
+                        storage.inventory,self.civilization.inventory,2)
                     : storage.inventory.count(
                         ItemKind::RawMaterial,material);
                 if(stored<=0) continue;

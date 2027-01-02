@@ -206,9 +206,9 @@ inline bool canRepresentCivilizationStockSelection(
     int incoming,
     bool anyMaterial);
 
-inline bool transferPortableWater(
-    Inventory& source,
-    Inventory& target,
+inline bool canTransferPortableWater(
+    const Inventory& source,
+    const Inventory& target,
     int quantity)
 {
     if(quantity<=0) return true;
@@ -226,10 +226,17 @@ inline bool transferPortableWater(
     // Ordinary filled pairs alone can be transferred. Having the required
     // real ordinary containers and raw Water already proves capacity; do not
     // add unrelated personal structural carrier capacity to this count.
-    if(rawWaterUnitCount(source)<quantity || source.count(
-            ItemKind::SimpleContainer,
-            MaterialKind::Unknown,
-            true)<quantity) return false;
+    return rawWaterUnitCount(source)>=quantity && source.count(
+        ItemKind::SimpleContainer,MaterialKind::Unknown,true)>=quantity;
+}
+
+inline bool transferPortableWater(
+    Inventory& source,
+    Inventory& target,
+    int quantity)
+{
+    if(quantity<=0) return true;
+    if(!canTransferPortableWater(source,target,quantity)) return false;
 
     // Preflight both stacks before mutating either inventory. Water and its
     // physical container always move together.
