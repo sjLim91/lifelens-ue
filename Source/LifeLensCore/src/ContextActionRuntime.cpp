@@ -266,6 +266,39 @@ bool Simulation::completeContextAction(
                 &&pending.parentingAction==ParentingAction::Feed){
             // An old approach can target the child's previous OR current
             // cell. Do not retire a separate route or the actor's own plan.
+            if(completionReceiptObservationEnabled_){
+                CompletionReceipt receipt;
+                receipt.minute=world_.minute;
+                receipt.kind=CompletionReceiptKind::Feed;
+                receipt.outcome=CompletionReceiptOutcome::Expired;
+                receipt.stage=CompletionReceiptStage::CareContact;
+                receipt.reason=CompletionReceiptReason::Expired;
+                receipt.actor=actor.id;
+                receipt.recipient=pending.parentingTarget;
+                receipt.targetCharacter=pending.parentingTarget;
+                receipt.targetKind=CompletionReceiptTargetKind::DependentChild;
+                receipt.targetPos=pending.hasSpatialTarget
+                    ? pending.targetPos : runtime.pos;
+                receipt.pendingToken=pending.token;
+                receipt.issuedMinute=pending.issuedMinute;
+                receipt.elapsedMinutes=pending.issuedMinute>=0
+                    ? world_.minute-pending.issuedMinute : -1;
+                receipt.hasSpatialTarget=pending.hasSpatialTarget;
+                receipt.actorNeedsBefore=actor.needs;
+                receipt.actorNeedsAfter=actor.needs;
+                receipt.actorFoodUnitsBefore=actor.civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood);
+                receipt.actorFoodUnitsAfter=receipt.actorFoodUnitsBefore;
+                receipt.actorWaterUnitsBefore=portableWaterCount(
+                    actor.civilization.inventory);
+                receipt.actorWaterUnitsAfter=receipt.actorWaterUnitsBefore;
+                if(const Character* child=findContextCharacter(
+                        world_,pending.parentingTarget)){
+                    receipt.recipientNeedsBefore=child->needs;
+                    receipt.recipientNeedsAfter=child->needs;
+                }
+                appendCompletionReceipt(receipt);
+            }
             const auto child=runtime_.find(pending.parentingTarget);
             const bool feedRoute=runtime.navigationHasTarget &&runtime.navigationArrivalRadius==1
                 &&((pending.hasSpatialTarget &&sameGridPos(runtime.navigationTarget,pending.targetPos))
@@ -1083,9 +1116,68 @@ bool Simulation::completeContextAction(
 
         case ContextActionKind::Parenting: {
             Character* child=findContextCharacter(world_,pending.parentingTarget);
+            const bool feedObservation=completionReceiptObservationEnabled_
+                && pending.parentingAction==ParentingAction::Feed;
+            const Needs feedActorBefore=actor.needs;
+            const Needs feedChildBefore=child!=nullptr ? child->needs : Needs{};
+            const int feedFoodBefore=actor.civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::PlantFood);
+            const int feedWaterBefore=portableWaterCount(
+                actor.civilization.inventory);
+            const auto emitFeedReceipt=[&](CompletionReceiptOutcome outcome,
+                CompletionReceiptReason reason,bool nursingFlag,
+                bool consumedFoodFlag,bool consumedWaterFlag,
+                bool recipientCare,bool paidFlag,
+                double nominalHunger,double nominalThirst){
+                if(!feedObservation) return;
+                CompletionReceipt receipt;
+                receipt.minute=world_.minute;
+                receipt.kind=CompletionReceiptKind::Feed;
+                receipt.outcome=outcome;
+                receipt.stage=CompletionReceiptStage::CareContact;
+                receipt.reason=reason;
+                receipt.actor=actor.id;
+                receipt.recipient=pending.parentingTarget;
+                receipt.targetCharacter=pending.parentingTarget;
+                receipt.targetKind=CompletionReceiptTargetKind::DependentChild;
+                receipt.targetPos=pending.hasSpatialTarget
+                    ? pending.targetPos : runtime.pos;
+                receipt.pendingToken=pending.token;
+                receipt.issuedMinute=pending.issuedMinute;
+                receipt.elapsedMinutes=pending.issuedMinute>=0
+                    ? world_.minute-pending.issuedMinute : -1;
+                receipt.hasSpatialTarget=pending.hasSpatialTarget;
+                receipt.nursing=nursingFlag;
+                receipt.consumedFood=consumedFoodFlag;
+                receipt.consumedWater=consumedWaterFlag;
+                receipt.recipientReceivedCare=recipientCare;
+                receipt.paid=paidFlag;
+                receipt.nominalCaregiverHungerCost=nominalHunger;
+                receipt.nominalCaregiverThirstCost=nominalThirst;
+                receipt.actorNeedsBefore=feedActorBefore;
+                receipt.actorNeedsAfter=actor.needs;
+                receipt.caregiverHungerDelta=actor.needs.hunger-feedActorBefore.hunger;
+                receipt.caregiverThirstDelta=actor.needs.thirst-feedActorBefore.thirst;
+                receipt.recipientNeedsBefore=feedChildBefore;
+                receipt.recipientNeedsAfter=child!=nullptr ? child->needs : feedChildBefore;
+                receipt.recipientHungerDelta=receipt.recipientNeedsAfter.hunger
+                    -receipt.recipientNeedsBefore.hunger;
+                receipt.recipientThirstDelta=receipt.recipientNeedsAfter.thirst
+                    -receipt.recipientNeedsBefore.thirst;
+                receipt.actorFoodUnitsBefore=feedFoodBefore;
+                receipt.actorFoodUnitsAfter=actor.civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood);
+                receipt.actorWaterUnitsBefore=feedWaterBefore;
+                receipt.actorWaterUnitsAfter=portableWaterCount(
+                    actor.civilization.inventory);
+                appendCompletionReceipt(receipt);
+            };
             const auto role=existingCaregiverRole(world_,households_,genealogy_,actor,child);
             const bool fallbackCaregiver=role==CaregiverRole::ExistingFallback;
             if(role==CaregiverRole::Ineligible){
+                emitFeedReceipt(CompletionReceiptOutcome::Rejected,
+                    CompletionReceiptReason::CaregiverIneligible,false,false,
+                    false,false,false,0.0,0.0);
                 emitCoreContextOutcome(
                     actor,pending,pending.parentingTarget,
                     CoreContextOutcomeCode::ParentingRejected);
@@ -1181,6 +1273,9 @@ bool Simulation::completeContextAction(
                 actor,*child,parentToChild,childToParent,
                 pending.parentingAction,context,fallbackCaregiver);
             if(result!=ParentingResult::Performed){
+                emitFeedReceipt(CompletionReceiptOutcome::Rejected,
+                    CompletionReceiptReason::ParentingRejected,false,false,
+                    false,false,false,0.0,0.0);
                 emitCoreContextOutcome(
                     actor,pending,child->id,
                     CoreContextOutcomeCode::ParentingRejected);
@@ -1202,6 +1297,11 @@ bool Simulation::completeContextAction(
                         || pending.parentingAction==ParentingAction::Bathe)
                        && competing.parentingAction==ParentingAction::Feed)
                         continue;
+                    if(Character* otherActor=findContextCharacter(
+                            world_,runtimeEntry.first))
+                        recordPendingFeedInterruption(*otherActor,
+                            runtimeEntry.second,
+                            CompletionReceiptReason::SupersededByCompetingCare);
                     cancelOwnedContext(runtimeEntry.second);
                 }
             }
@@ -1306,6 +1406,10 @@ bool Simulation::completeContextAction(
                         ? " during assisted toilet care via sanitation site"
                         : " during assisted toilet care"));
             }
+            emitFeedReceipt(CompletionReceiptOutcome::Completed,
+                CompletionReceiptReason::None,nursing,consumeFood,paidWater,
+                true,consumeFood || paidWater || nursing,
+                nursing ? 0.018 : 0.0,nursing ? 0.024 : 0.0);
             emit(actor.name+" cared for "+child->name+" -> "+
                  std::string(contextParentingActionName(pending.parentingAction))
                  +(nursing ? " nursing" : ""));

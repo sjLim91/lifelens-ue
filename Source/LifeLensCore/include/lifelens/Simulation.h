@@ -37,6 +37,7 @@
 #include "PresentationDirective.h"
 #include "SimulationSnapshot.h"
 #include "SimulationSleepDiagnostics.h"
+#include "CompletionReceiptObservation.h"
 #include "SettlementProgression.h"
 #include "SocialCommunicationReadModel.h"
 #include "SocialUtility.h"
@@ -72,6 +73,16 @@ public:
         sleepDiagnostics_.clear();
     }
     SleepRuntimeDiagnostic observeSleepRuntimeDiagnostic(CharacterId id) const;
+    // L03 Tier B isolated receipt observation. Mirrors the SleepDiagnostics
+    // precedent: default OFF, never saved/restored, never consulted by the
+    // simulation. Calling this clears only the in-memory observation ledger.
+    void enableCompletionReceiptObservation(bool enabled){
+        completionReceiptObservationEnabled_=enabled;
+        completionReceipts_.clear();
+    }
+    const std::vector<CompletionReceipt>& observeCompletionReceipts() const{
+        return completionReceipts_;
+    }
 
     const SimulationRuleset& ruleset() const{return ruleset_;}
     void setExternalPhysicalExecution(bool enabled);
@@ -402,6 +413,17 @@ private:
     std::unordered_map<CharacterId,SleepDiagnosticCounters> sleepDiagnostics_;
     void closeDiagnosticSleepSession(CharacterId id,double need,SleepDiagnosticEnd reason);
     void recordDiagnosticSleepMinute(const Character& c,double recovery,const SleepEnvironmentEvaluation& environment,bool protectedSleep);
+    bool completionReceiptObservationEnabled_=false;
+    std::vector<CompletionReceipt> completionReceipts_;
+    void appendCompletionReceipt(CompletionReceipt receipt);
+    CompletionReceipt makeActionCompletionReceipt(
+        const Character& c,const Runtime& r,
+        CompletionReceiptOutcome outcome,CompletionReceiptReason reason) const;
+    void recordCompletionInterruption(
+        Character& c,Runtime& r,CompletionReceiptReason reason);
+    void recordPendingFeedInterruption(
+        Character& c,Runtime& r,CompletionReceiptReason reason);
+    void recordCompletionFailure(Character& c,Runtime& r);
     const SimulationRuleset ruleset_;
     World world_;
     RelationshipBook relationships_;
@@ -476,9 +498,11 @@ private:
     void advanceAction(Character& c,Runtime& r,bool& appliedSleepRecovery);
     void failPlan(Character& character,Runtime& r);
     void cancelRuntimeActivityForCriticalReplan(
-        Character& character,Runtime& r);
+        Character& character,Runtime& r,
+        CompletionReceiptReason reason=CompletionReceiptReason::CriticalSurvivalPreemption);
     bool preemptForCriticalSurvival(Character& character,Runtime& r);
-    void clearRuntimeActivity(Runtime& r);
+    void clearRuntimeActivity(Runtime& r,
+        CompletionReceiptReason reason=CompletionReceiptReason::RuntimeActivityCleared);
     void clearNavigation(Runtime& r);
     bool advanceNavigation(CharacterId moverId,Runtime& r,GridPos target,int arrivalRadius);
     bool advancePendingContext(Character& actor,Runtime& runtime);
