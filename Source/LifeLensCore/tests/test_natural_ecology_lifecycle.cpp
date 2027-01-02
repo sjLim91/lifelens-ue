@@ -704,6 +704,185 @@ static void verifyBrowseIndexDemand()
     assert(wildlifeConsumePlants(pop,deer,stock,1440,land,nullptr,&view)==0);
     assert(lookups==1 && stock.front().quantity==0);
 }
+static void verifyWildlifePlantIndexInvalidation()
+{
+    // The transient per-world plant-position cache is never serialized. Every
+    // structural mutation must drop it, snapshot restore must reset it, and a
+    // direct fixture edit needs the explicit invalidation hook.
+    const auto plantNodes=[](const World& world){
+        return static_cast<std::size_t>(std::count_if(
+            world.resourceNodes.begin(),world.resourceNodes.end(),
+            [](const ResourceNode& node){return wildlifePlantMaterial(node);}));
+    };
+    const auto verifyIndex=[&](const World& world){
+        const auto& index=world.wildlifePlantIndex;
+        assert(index.built);
+        assert(index.revision==world.naturalResourceStructureRevision);
+        assert(index.resourceCount==world.resourceNodes.size());
+        assert(index.chunkCount==world.generatedNaturalChunks.size());
+        std::size_t cached=0;
+        for(const auto& entry:index.byHabitat){
+            for(const auto& ref:entry.second){
+                assert(ref.index<world.resourceNodes.size());
+                const auto& node=world.resourceNodes[ref.index];
+                assert(wildlifePlantMaterial(node));
+                const auto* patch=findGeneratedNaturalResourcePatch(world,node);
+                const GridPos authoritative=patch?patch->pos:node.pos;
+                assert(sameGridPos(ref.position,authoritative));
+                assert(entry.first==chunkCoordForGrid(authoritative));
+                ++cached;
+            }
+        }
+        assert(cached==plantNodes(world));
+    };
+    const auto encode=[](const Simulation& sim){
+        std::vector<std::uint8_t> bytes;std::string error;
+        if(!encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error)){
+            std::cerr<<"wildlife-plant-index encode: "<<error<<std::endl;
+            std::abort();
+        }
+        return bytes;
+    };
+    constexpr ChunkCoord first{25,32};
+    constexpr ChunkCoord added{26,32};
+    Simulation sim{77,0,4};
+    auto& world=sim.world();
+    world.minute=59;
+    world.resourceNodes.clear();
+    world.wildlifeEnabled=true;
+    const auto revisionBeforeMaterialize=world.naturalResourceStructureRevision;
+    world.materializeNaturalChunk(first);
+    assert(world.generatedNaturalChunks.size()==1);
+    assert(!world.wildlifePlantIndex.built);
+    assert(world.naturalResourceStructureRevision==revisionBeforeMaterialize+1);
+    const auto firstResources=world.resourceNodes.size();
+    sim.step(); // minute 60: the first hourly boundary builds the cache once.
+    assert(world.minute==60 && world.wildlifePlantIndex.built);
+    assert(world.wildlifePlantIndex.byHabitat.size()==1);
+    assert(world.wildlifePlantIndex.byHabitat.count(first)==1);
+    verifyIndex(world);
+    // A newly materialized chunk adds nodes and a habitat. Materialization
+    // must drop the cache immediately; the next hour rebuilds a strict superset.
+    const auto revisionBeforeChunk=world.naturalResourceStructureRevision;
+    world.minute=119;
+    world.materializeNaturalChunk(added);
+    assert(world.generatedNaturalChunks.size()==2);
+    assert(world.resourceNodes.size()>firstResources);
+    assert(!world.wildlifePlantIndex.built);
+    assert(world.naturalResourceStructureRevision==revisionBeforeChunk+1);
+    sim.step(); // minute 120
+    assert(world.minute==120 && world.wildlifePlantIndex.built);
+    const auto addedResources=world.resourceNodes.size();
+    assert(world.wildlifePlantIndex.revision==revisionBeforeChunk+1);
+    assert(world.wildlifePlantIndex.byHabitat.size()==2);
+    assert(world.wildlifePlantIndex.byHabitat.count(first)==1);
+    assert(world.wildlifePlantIndex.byHabitat.count(added)==1);
+    assert(!world.wildlifePlantIndex.byHabitat.at(added).empty());
+    const auto hasPopulation=[&](ChunkCoord coord){
+        return std::any_of(world.wildlifePopulations.begin(),world.wildlifePopulations.end(),
+            [&](const WildlifePopulation& population){return population.habitat.coord==coord;});
+    };
+    assert(hasPopulation(first)&&hasPopulation(added));
+    verifyIndex(world);
+    // Restoring a save captured with a built cache must reset the transient
+    // cache without changing a single snapshot byte or the following steps.
+    const auto builtBytes=encode(sim);
+    SimulationStateSnapshot decoded;
+    std::string error;
+    assert(decodeSimulationSnapshot(builtBytes,decoded,&error));
+    Simulation restored{77,0,4};
+    assert(restored.restoreSnapshot(decoded,&error));
+    assert(!restored.world().wildlifePlantIndex.built);
+    assert(encode(restored)==builtBytes);
+    world.minute=179;
+    restored.world().minute=179;
+    sim.step();restored.step(); // minute 180
+    assert(sim.world().wildlifePlantIndex.built);
+    assert(restored.world().wildlifePlantIndex.built);
+    verifyIndex(sim.world());
+    verifyIndex(restored.world());
+    assert(encode(sim)==encode(restored));
+    // Clearing the generated natural world removes those habitats. The cache
+    // must be dropped and stays unbuilt while no population can query it.
+    const auto revisionBeforeClear=world.naturalResourceStructureRevision;
+    world.clearGeneratedNaturalWorld();
+    assert(world.generatedNaturalChunks.empty()&&world.wildlifePopulations.empty());
+    assert(!world.wildlifePlantIndex.built);
+    assert(world.naturalResourceStructureRevision==revisionBeforeClear+1);
+    world.minute=239;
+    sim.step(); // minute 240: no population -> no index build.
+    assert(world.minute==240 && !world.wildlifePlantIndex.built);
+    // resetCivilizationEnvironment replaces resourceNodes with the fixed
+    // compatibility nodes; it must invalidate the old chunk-derived cache.
+    const auto revisionBeforeReset=world.naturalResourceStructureRevision;
+    world.resetCivilizationEnvironment();
+    assert(world.resourceNodes.size()==7);
+    assert(!world.wildlifeEnabled&&world.wildlifePopulations.empty());
+    assert(!world.wildlifePlantIndex.built);
+    assert(world.naturalResourceStructureRevision==revisionBeforeReset+1);
+    // Rebuild over the reset fixture: Wood (4,-3) sits in chunk (0,-1) and
+    // Fiber (5,1) and PlantFood (3,5) sit in the origin chunk (0,0).
+    world.wildlifeEnabled=true;
+    world.wildlifePopulations.push_back(startWildlifePopulation(
+        world.genesisIdentity(),deriveWildlifeHabitat(world.genesisIdentity(),{0,0}),0));
+    world.minute=299;
+    sim.step(); // minute 300
+    assert(world.wildlifePlantIndex.built);
+    assert(world.wildlifePlantIndex.resourceCount==7);
+    assert(world.wildlifePlantIndex.byHabitat.size()==2);
+    assert(world.wildlifePlantIndex.byHabitat.count({0,0})==1);
+    assert(world.wildlifePlantIndex.byHabitat.at({0,0}).size()==2);
+    assert(world.wildlifePlantIndex.byHabitat.count({0,-1})==1);
+    assert(world.wildlifePlantIndex.byHabitat.at({0,-1}).size()==1);
+    verifyIndex(world);
+    // A fixture that edits resourceNodes directly bypasses the world API.
+    // Until it calls the hook the coordinate stays stale, and after the hook
+    // the next boundary rebuilds from the edited node.
+    Simulation direct{77};
+    auto& fixture=direct.world();
+    fixture.minute=59;
+    assert(fixture.resourceNodes.size()==7&&fixture.generatedNaturalChunks.empty());
+    fixture.wildlifeEnabled=true;
+    fixture.wildlifePopulations.push_back(startWildlifePopulation(
+        fixture.genesisIdentity(),deriveWildlifeHabitat(fixture.genesisIdentity(),{0,0}),0));
+    direct.step(); // minute 60
+    assert(fixture.minute==60&&fixture.wildlifePlantIndex.built);
+    verifyIndex(fixture);
+    constexpr ResourceNodeId fixturePlant=7;
+    const auto fixtureIndex=[&](){
+        const auto it=std::find_if(fixture.resourceNodes.begin(),fixture.resourceNodes.end(),
+            [&](const ResourceNode& node){return node.id==fixturePlant;});
+        assert(it!=fixture.resourceNodes.end());
+        return static_cast<std::size_t>(it-fixture.resourceNodes.begin());
+    }();
+    assert(fixture.resourceNodes[fixtureIndex].material==MaterialKind::PlantFood);
+    const GridPos original=fixture.resourceNodes[fixtureIndex].pos;
+    const GridPos edited{original.x,original.y+1};
+    assert(chunkCoordForGrid(edited)==chunkCoordForGrid(original));
+    const auto cachedPosition=[&](const World& world){
+        auto slice=world.wildlifePlantIndex.byHabitat.find(chunkCoordForGrid(original));
+        assert(slice!=world.wildlifePlantIndex.byHabitat.end());
+        for(const auto& ref:slice->second) if(ref.index==fixtureIndex) return ref.position;
+        assert(false);
+        return GridPos{};
+    };
+    assert(sameGridPos(cachedPosition(fixture),original));
+    fixture.resourceNodes[fixtureIndex].pos=edited;
+    fixture.minute=119;
+    direct.step(); // minute 120: no invalidation -> the cached coordinate holds.
+    assert(fixture.wildlifePlantIndex.built);
+    assert(sameGridPos(cachedPosition(fixture),original));
+    fixture.invalidateWildlifePlantIndex();
+    assert(!fixture.wildlifePlantIndex.built);
+    fixture.minute=179;
+    direct.step(); // minute 180 rebuilds from the edited node.
+    assert(fixture.wildlifePlantIndex.built);
+    assert(sameGridPos(cachedPosition(fixture),edited));
+    verifyIndex(fixture);
+    std::cout<<"wildlife-plant-index invalidation firstResources="<<firstResources
+        <<" addedResources="<<addedResources<<" resetResources=7"
+        <<" restoredRebuilt="<<restored.world().wildlifePlantIndex.built<<std::endl;
+}
 static void verifyNonOriginWildlifePlantOwner()
 {
     constexpr WorldSeed seed=77;
@@ -953,6 +1132,7 @@ int main()
     verifySameTickPlantTemperatureReuse();
     verifyNonOriginWildlifePlantOwner();
     verifyBrowseIndexDemand();
+    verifyWildlifePlantIndexInvalidation();
     verifyCompatibilityPlantIdentityPrecedence();
     verifyLegacyPlantClimateAfterHarvest();
     // Real generated patch seen in the seed-77 day-72 public WASM run.

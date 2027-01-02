@@ -6175,24 +6175,31 @@ void Simulation::step(){
     world_.environmentalResidues.advanceToMinute(world_.minute);
     if(world_.minute%60==0 && !world_.wildlifePopulations.empty()){
         const auto humans=livingResidentPositions();
-        // Only this hour's searchable view is grouped by habitat. Live stock
-        // and ordering are untouched; a daily bite still debits its real node.
-        std::map<ChunkCoord,WildlifePlantSlice> byHabitat;
-        const WildlifePlantSlice empty;
-        bool indexed=false;
-        const WildlifePlantSliceLookup lookup=[&](ChunkCoord habitat)->const WildlifePlantSlice&{
-            if(!indexed){
-                for(std::size_t i=0;i<world_.resourceNodes.size();++i){
-                    const auto& node=world_.resourceNodes[i];
-                    if(!wildlifePlantMaterial(node)) continue;
-                    const auto* patch=findGeneratedNaturalResourcePatch(world_,node);
-                    const auto pos=patch ? patch->pos : node.pos;
-                    byHabitat[chunkCoordForGrid(pos)].push_back({i,pos});
-                }
-                indexed=true;
+        // Plant positions are authoritative only from the generated patch (or
+        // the node itself). Cache them per world-structure revision so every
+        // hour does not rescan and resolve every resource; live stock stays on
+        // the real resource node and is read/debited by index.
+        auto& index=world_.wildlifePlantIndex;
+        if(!index.built || index.revision!=world_.naturalResourceStructureRevision
+           || index.resourceCount!=world_.resourceNodes.size()
+           || index.chunkCount!=world_.generatedNaturalChunks.size()){
+            index.byHabitat.clear();
+            for(std::size_t i=0;i<world_.resourceNodes.size();++i){
+                const auto& node=world_.resourceNodes[i];
+                if(!wildlifePlantMaterial(node)) continue;
+                const auto* patch=findGeneratedNaturalResourcePatch(world_,node);
+                const auto pos=patch ? patch->pos : node.pos;
+                index.byHabitat[chunkCoordForGrid(pos)].push_back({i,pos});
             }
-            const auto it=byHabitat.find(habitat);
-            return it==byHabitat.end() ? empty : it->second;
+            index.built=true;
+            index.revision=world_.naturalResourceStructureRevision;
+            index.resourceCount=world_.resourceNodes.size();
+            index.chunkCount=world_.generatedNaturalChunks.size();
+        }
+        const WildlifePlantSlice empty;
+        const WildlifePlantSliceLookup lookup=[&](ChunkCoord habitat)->const WildlifePlantSlice&{
+            const auto it=index.byHabitat.find(habitat);
+            return it==index.byHabitat.end()?empty:it->second;
         };
         for(auto& population:world_.wildlifePopulations){
             WildlifePlantView local{lookup};

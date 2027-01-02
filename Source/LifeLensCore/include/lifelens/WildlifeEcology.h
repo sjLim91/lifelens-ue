@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <map>
 #include <vector>
 
 #include "Hydrology.h"
@@ -600,6 +601,15 @@ using WildlifePlantApproachable=std::function<bool(GridPos)>;
 // the independent node); stock always belongs to the original live node.
 struct WildlifePlantRef { std::size_t index; GridPos position; };
 using WildlifePlantSlice=std::vector<WildlifePlantRef>;
+// Transient, non-serialized per-world cache of authoritative plant positions.
+// Rebuilt lazily when the world structure revision or array shape changes.
+struct WildlifePlantPositionIndex {
+    bool built=false;
+    std::uint64_t revision=0;
+    std::size_t resourceCount=0;
+    std::size_t chunkCount=0;
+    std::map<ChunkCoord,WildlifePlantSlice> byHabitat;
+};
 // Resolving a habitat must not cost an index build until an animal actually
 // searches for food. A population reuses exactly one view for this boundary.
 using WildlifePlantSliceLookup=std::function<const WildlifePlantSlice&(ChunkCoord)>;

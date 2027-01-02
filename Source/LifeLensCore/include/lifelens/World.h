@@ -33,6 +33,10 @@ struct World {
     std::vector<PrimitiveSanitationSite> primitiveSanitationSites;
     EnvironmentalResidueField environmentalResidues;
     std::vector<GeneratedNaturalChunk> generatedNaturalChunks;
+    // Transient wildlife plant-position cache; never serialized.
+    mutable WildlifePlantPositionIndex wildlifePlantIndex;
+    std::uint64_t naturalResourceStructureRevision=0;
+    void invalidateWildlifePlantIndex(){ wildlifePlantIndex.built=false; ++naturalResourceStructureRevision; }
     std::vector<SnowpackState> snowpacks;
     bool wildlifeEnabled=false;
     std::vector<WildlifePopulation> wildlifePopulations;
@@ -144,6 +148,7 @@ struct World {
             return a.id<b.id;
         });
         it=generatedNaturalChunks.insert(it,std::move(generated));
+        invalidateWildlifePlantIndex();
         if(wildlifeEnabled && wildlifePopulations.size()<64){
             auto population=startWildlifePopulation(genesisIdentity(),
                 deriveWildlifeHabitat(genesisIdentity(),coord),minute/(24*60));
@@ -157,6 +162,7 @@ struct World {
     void clearGeneratedNaturalWorld()
     {
         generatedNaturalChunks.clear();
+        invalidateWildlifePlantIndex();
         snowpacks.clear();
         wildlifePopulations.clear();
         wildlifeEnabled=false;
@@ -190,6 +196,7 @@ struct World {
         environmentalResidues.clear();
         wildlifeEnabled=false;
         wildlifePopulations.clear();
+        invalidateWildlifePlantIndex();
     }
 };
 }
