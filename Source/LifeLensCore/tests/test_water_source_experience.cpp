@@ -29,6 +29,7 @@ int main()
     observed.minute=480;
     observed.confidence=1.0;
     observed.importance=1.0;
+    observed.sourceCharacter=first.id;
     observed.source=MemorySource::DirectWitness;
     observed.witnessed=true;
     observed.tags={"environment","contamination","avoidance"};
@@ -93,5 +94,32 @@ int main()
         {200,{2,0}}};
     assert(chooseExperiencedWaterAccess(second,{0,0},500,bothAxes,target));
     assert(target.x==2 && target.y==0);
+
+    // P14: a remembered water hazard is only the resident's own, validly
+    // dated firsthand record. A persisted memory with a negative minute
+    // (decoded snapshots accept any i32 minute) is not a fresh sighting:
+    // the age subtraction must not overflow into a negative age that makes
+    // an ancient record look current, and it must not outweigh a nearer
+    // source. Same for a firsthand record owned by another resident.
+    Character invalid=second;
+    invalid.memory.entries.clear();
+    MemoryRecord forged=observed;
+    forged.source=MemorySource::DirectWitness;
+    forged.witnessed=true;
+    forged.sourceCharacter=invalid.id;
+    forged.minute=std::numeric_limits<int>::min();
+    invalid.memory.add(forged);
+    assert(directlyRememberedWaterHazard(invalid,{1,0},500)==0.0);
+    assert(chooseExperiencedWaterAccess(invalid,{0,0},500,sources,target));
+    assert(target.x==1 && target.y==0);
+    invalid.memory.entries.back().minute=-1;
+    assert(directlyRememberedWaterHazard(invalid,{1,0},500)==0.0);
+    assert(chooseExperiencedWaterAccess(invalid,{0,0},500,sources,target));
+    assert(target.x==1 && target.y==0);
+    invalid.memory.entries.back().minute=480;
+    invalid.memory.entries.back().sourceCharacter=first.id;
+    assert(directlyRememberedWaterHazard(invalid,{1,0},500)==0.0);
+    assert(chooseExperiencedWaterAccess(invalid,{0,0},500,sources,target));
+    assert(target.x==1 && target.y==0);
     return 0;
 }
