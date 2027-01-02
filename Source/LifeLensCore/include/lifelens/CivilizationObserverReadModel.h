@@ -269,9 +269,9 @@ inline const KnowledgeReceipt* earliestTechniqueReceipt(
     return best;
 }
 
-// Valid saved resource nodes and facility requirements can each carry up to
-// INT_MAX units. Sum them in 64-bit and saturate so an abundant observed world
-// never wraps a signed total negative or loses its real remaining requirement.
+// Valid saved facility requirements can each carry up to INT_MAX units.
+// Sum them in 64-bit and saturate so an abundant observed site never wraps a
+// signed total negative or loses its real remaining requirement.
 inline int addCivilizationObservationUnits(int total,int units)
 {
     const std::int64_t sum=
@@ -497,8 +497,16 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
     for(const ResourceNode& node:world.resourceNodes){
         // Aggregates always describe the whole authoritative world.
         ++dto.resourceNodeCount;
-        dto.totalResourceUnits=addCivilizationObservationUnits(
-            dto.totalResourceUnits,std::max(0,node.quantity));
+        // A valid save can hold several INT_MAX-sized nodes, so the guarded
+        // int add below only runs when a 64-bit sum still fits; otherwise the
+        // aggregate saturates instead of wrapping negative.
+        const int resourceUnits=std::max(0,node.quantity);
+        if(static_cast<std::int64_t>(dto.totalResourceUnits)+static_cast<std::int64_t>(resourceUnits)
+           <=std::numeric_limits<int>::max()){
+            dto.totalResourceUnits+=resourceUnits;
+        }else{
+            dto.totalResourceUnits=std::numeric_limits<int>::max();
+        }
         if(node.quantity<=0) ++dto.depletedResourceNodeCount;
 
         // Coordinate-heavy resource DTOs are optional/windowed. This keeps Web
