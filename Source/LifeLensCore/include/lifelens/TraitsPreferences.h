@@ -44,40 +44,44 @@ inline TraitProfile deriveTraitProfile(
     const Personality& personality,
     const GeneticsProfile& genetics)
 {
+    // Every field is a bounded disposition weight: bound each input before
+    // weighting. An out-of-range stored field must not contribute more than
+    // its coefficient to these convex combinations.
+    const auto bounded=[](double value){ return clampDisposition(value); };
     TraitProfile profile;
     profile.resilience=clampDisposition(
-        personality.emotionalStability*0.42+
-        personality.adaptability*0.33+
-        genetics.healthPotential*0.25);
+        bounded(personality.emotionalStability)*0.42+
+        bounded(personality.adaptability)*0.33+
+        bounded(genetics.healthPotential)*0.25);
     profile.creativity=clampDisposition(
-        personality.openness*0.40+
-        personality.curiosity*0.35+
-        genetics.learningPotential*0.25);
+        bounded(personality.openness)*0.40+
+        bounded(personality.curiosity)*0.35+
+        bounded(genetics.learningPotential)*0.25);
     profile.discipline=clampDisposition(
-        personality.conscientiousness*0.45+
-        personality.orderliness*0.30+
-        personality.patience*0.25);
+        bounded(personality.conscientiousness)*0.45+
+        bounded(personality.orderliness)*0.30+
+        bounded(personality.patience)*0.25);
     profile.compassion=clampDisposition(
-        personality.empathy*0.55+
-        personality.agreeableness*0.30+
-        (1.0-personality.impulsiveness)*0.15);
+        bounded(personality.empathy)*0.55+
+        bounded(personality.agreeableness)*0.30+
+        (1.0-bounded(personality.impulsiveness))*0.15);
     profile.adaptability=clampDisposition(
-        personality.adaptability*0.55+
-        personality.openness*0.25+
-        personality.emotionalStability*0.20);
+        bounded(personality.adaptability)*0.55+
+        bounded(personality.openness)*0.25+
+        bounded(personality.emotionalStability)*0.20);
     profile.boldness=clampDisposition(
-        personality.riskTolerance*0.50+
-        (1.0-personality.introversion)*0.30+
-        personality.ambition*0.20);
+        bounded(personality.riskTolerance)*0.50+
+        (1.0-bounded(personality.introversion))*0.30+
+        bounded(personality.ambition)*0.20);
     profile.perseverance=clampDisposition(
-        personality.patience*0.45+
-        personality.conscientiousness*0.35+
-        personality.ambition*0.20);
+        bounded(personality.patience)*0.45+
+        bounded(personality.conscientiousness)*0.35+
+        bounded(personality.ambition)*0.20);
     profile.resourcefulness=clampDisposition(
-        personality.adaptability*0.35+
-        personality.curiosity*0.30+
-        personality.openness*0.20+
-        genetics.learningPotential*0.15);
+        bounded(personality.adaptability)*0.35+
+        bounded(personality.curiosity)*0.30+
+        bounded(personality.openness)*0.20+
+        bounded(genetics.learningPotential)*0.15);
     return profile;
 }
 
@@ -85,43 +89,44 @@ inline PreferenceProfile derivePreferenceProfile(
     const Personality& personality,
     const GeneticsProfile& genetics)
 {
+    const auto bounded=[](double value){ return clampDisposition(value); };
     PreferenceProfile profile;
     profile.socializing=clampDisposition(
-        personality.sociability*0.45+
-        personality.agreeableness*0.25+
-        personality.empathy*0.20+
-        (1.0-personality.introversion)*0.10);
+        bounded(personality.sociability)*0.45+
+        bounded(personality.agreeableness)*0.25+
+        bounded(personality.empathy)*0.20+
+        (1.0-bounded(personality.introversion))*0.10);
     profile.solitude=clampDisposition(
-        personality.introversion*0.55+
-        personality.emotionalStability*0.25+
-        personality.patience*0.20);
+        bounded(personality.introversion)*0.55+
+        bounded(personality.emotionalStability)*0.25+
+        bounded(personality.patience)*0.20);
     profile.exploration=clampDisposition(
-        personality.curiosity*0.35+
-        personality.openness*0.30+
-        personality.riskTolerance*0.20+
-        personality.adaptability*0.15);
+        bounded(personality.curiosity)*0.35+
+        bounded(personality.openness)*0.30+
+        bounded(personality.riskTolerance)*0.20+
+        bounded(personality.adaptability)*0.15);
     profile.crafting=clampDisposition(
-        personality.conscientiousness*0.35+
-        personality.openness*0.25+
-        personality.patience*0.25+
-        personality.orderliness*0.15);
+        bounded(personality.conscientiousness)*0.35+
+        bounded(personality.openness)*0.25+
+        bounded(personality.patience)*0.25+
+        bounded(personality.orderliness)*0.15);
     profile.gathering=clampDisposition(
-        personality.patience*0.30+
-        personality.adaptability*0.25+
-        personality.conscientiousness*0.25+
-        genetics.healthPotential*0.20);
+        bounded(personality.patience)*0.30+
+        bounded(personality.adaptability)*0.25+
+        bounded(personality.conscientiousness)*0.25+
+        bounded(genetics.healthPotential)*0.20);
     profile.comfort=clampDisposition(
-        (1.0-personality.riskTolerance)*0.40+
-        personality.orderliness*0.30+
-        personality.emotionalStability*0.30);
+        (1.0-bounded(personality.riskTolerance))*0.40+
+        bounded(personality.orderliness)*0.30+
+        bounded(personality.emotionalStability)*0.30);
     profile.novelty=clampDisposition(
-        personality.openness*0.50+
-        personality.curiosity*0.35+
-        personality.adaptability*0.15);
+        bounded(personality.openness)*0.50+
+        bounded(personality.curiosity)*0.35+
+        bounded(personality.adaptability)*0.15);
     profile.order=clampDisposition(
-        personality.orderliness*0.50+
-        personality.conscientiousness*0.30+
-        personality.patience*0.20);
+        bounded(personality.orderliness)*0.50+
+        bounded(personality.conscientiousness)*0.30+
+        bounded(personality.patience)*0.20);
     return profile;
 }
 
