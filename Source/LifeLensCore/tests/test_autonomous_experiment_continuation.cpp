@@ -79,6 +79,27 @@ int main()
         ::PreviousAlternativeStillPreferred);
     assert(review.currentBest.has_value());
 
+    // A real Core-issued request (Simulation::observeCognitiveRequest) binds
+    // its world/population/generation lineage in the request. Matching
+    // lineage is the same current world; a mismatched lineage is never a
+    // fresh context for this resident's previous experiment.
+    auto boundRequest=fresh;
+    boundRequest.worldSeed=advanced.seed;
+    boundRequest.populationSeed=advanced.populationSeed;
+    boundRequest.generationVersion=advanced.generationVersion;
+    review=reviewAutonomousExperimentContinuation(
+        advanced,relations,boundRequest,goal,issued,selected);
+    assert(review.status==AutonomousExperimentContinuationStatus
+        ::PreviousAlternativeStillPreferred);
+    assert(review.currentBest.has_value());
+    auto foreignLineage=boundRequest;
+    foreignLineage.worldSeed=advanced.seed+1;
+    review=reviewAutonomousExperimentContinuation(
+        advanced,relations,foreignLineage,goal,issued,selected);
+    assert(review.status==AutonomousExperimentContinuationStatus
+        ::InvalidCurrentContext);
+    assert(!review.currentBest);
+
     // A resident's old goal may not silently survive NEW GAME or a
     // different world-generation/population lineage, even when actor IDs,
     // social facts, and the goal's deadline happen to match exactly.

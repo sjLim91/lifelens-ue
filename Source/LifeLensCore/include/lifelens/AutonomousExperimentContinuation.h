@@ -80,6 +80,26 @@ inline AutonomousExperimentContinuation reviewAutonomousExperimentContinuation(
         out.status=AutonomousExperimentContinuationStatus::InvalidCurrentContext;
         return out;
     }
+    // A real Core-issued request (Simulation::observeCognitiveRequest) binds
+    // its world/population/generation lineage in the request. Any supplied
+    // lineage must match the CURRENT World; a bare buildCognitiveRequest view
+    // omits it. The legacy context comparison used by compose rebuilds an
+    // authoritative request without lineage fields, so verify and clear them
+    // on this read-only copy (issued option lineage is taken from `world`).
+    CognitiveRequest contextView=freshRequest;
+    if(contextView.worldSeed!=0
+       ||contextView.populationSeed!=0
+       ||contextView.generationVersion!=0){
+        if(contextView.worldSeed!=world.seed
+           ||contextView.populationSeed!=world.populationSeed
+           ||contextView.generationVersion!=world.generationVersion){
+            out.status=AutonomousExperimentContinuationStatus::InvalidCurrentContext;
+            return out;
+        }
+        contextView.worldSeed=0;
+        contextView.populationSeed=0;
+        contextView.generationVersion=0;
+    }
     if(world.minute>goal.expiresMinute){
         out.status=AutonomousExperimentContinuationStatus::DeadlineExpired;
         return out;
@@ -91,7 +111,7 @@ inline AutonomousExperimentContinuation reviewAutonomousExperimentContinuation(
     auto reconsideredGoal=goal;
     reconsideredGoal.createdMinute=world.minute;
     const auto fresh=composeAutonomousExperimentOptions(
-        world,relationships,freshRequest,reconsideredGoal,budget);
+        world,relationships,contextView,reconsideredGoal,budget);
     if(fresh.status==AutonomousExperimentStatus::RejectedContext
        ||fresh.status==AutonomousExperimentStatus::RejectedGoal
        ||fresh.status==AutonomousExperimentStatus::InvalidBudget){
