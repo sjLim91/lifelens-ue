@@ -469,8 +469,10 @@ int main()
         }
 
         // A planner-issued portable Drink has no destination. Compare only
-        // the actor's live step and carried stock; do not cancel ordinary
-        // expired self-owned Work or change the last permitted Work minute.
+        // the actor's live step and carried stock. The valid emergency arm
+        // keeps its own drink plan while the Work token retires; every other
+        // expired self-owned Work arm settles in place before navigation
+        // without paying labor. The last permitted Work minute still pays.
         enum class DrinkCase { Issued, NoPlan, Completed, Spent, OldFourTicks, OtherStep, OtherGoal, WrongObject, NoWater, LastValid };
         for(const auto arm : {DrinkCase::Issued,DrinkCase::NoPlan,DrinkCase::Completed,
                 DrinkCase::Spent,DrinkCase::OldFourTicks,DrinkCase::OtherStep,DrinkCase::OtherGoal,
@@ -530,12 +532,74 @@ int main()
                         CHECK(portableWaterCount(sim.world().characters.front().civilization.inventory)==0);
                     }
                 }else{
-                    CHECK(r.pendingContext.token==pending.token && r.navigationHasTarget && sameGridPos(r.navigationTarget,target));
+                    // No qualifying emergency Drink: the expired self-owned
+                    // Work trip settles before navigation, in place, without
+                    // crediting labor or discarding the actor's own plan.
+                    CHECK(!r.pendingContext.active() && sameGridPos(r.pos,rt.pos));
+                    CHECK(!r.navigationHasTarget && r.navigationRoute.empty());
+                    CHECK(r.goal==rt.goal && r.actionIndex==rt.actionIndex
+                          && r.plan.size()==rt.plan.size());
                     CHECK(final.world.facilities.front().constructionWork==site.constructionWork);
                 }
             }
         }
 
+        // A Work token reaching its exact construction site at 119 still
+        // pays real labor. The same trip at 120 must not move or pay at all.
+        {
+        std::vector<GridPos> workRoute;
+        CHECK(buildCoreGroundRoute(origin.world,start,target,1,workRoute));
+        CHECK(workRoute.size()>=2);
+        const GridPos beforeContact=workRoute[workRoute.size()-2];
+        const GridPos contact=workRoute.back();
+        CHECK(!contextActionNearTarget(beforeContact,target,1));
+        CHECK(contextActionNearTarget(contact,target,1));
+        for(const int age : {119,120}){
+            auto work=delivery;
+            auto& site=work.world.facilities.front();
+            for(auto& demand:site.requirements) demand.delivered=demand.required;
+            site.state=FacilityState::UnderConstruction;
+            site.constructionWork=0.5;
+            const double previousWork=site.constructionWork;
+            site.lastWorkedBy=work.world.characters.at(1).id;
+            const auto previousWorker=site.lastWorkedBy;
+            auto& residentState=work.runtime.at(id);
+            residentState.pos=beforeContact;
+            residentState.navigationHasTarget=true;
+            residentState.navigationTarget=target;
+            residentState.navigationArrivalRadius=1;
+            residentState.navigationRoute={contact};
+            residentState.pendingContext.issuedMinute=work.world.minute-age;
+            auto& task=residentState.pendingContext.civilization;
+            task.facilityAction=FacilityBuildAction::Work;
+            task.material=MaterialKind::Unknown;
+            task.quantity=0;
+            task.facilityWork=2.0;
+            const auto beforeSkill=work.world.characters.front().civilization.craftingSkill;
+
+            Simulation worker(Seed,Population);
+            CHECK(worker.restoreSnapshot(work,&error));
+            worker.step();
+            const auto settled=worker.captureSnapshot();
+            const auto& after=settled.runtime.at(id);
+            const auto& project=settled.world.facilities.front();
+            CHECK(!after.pendingContext.active());
+            CHECK(!after.navigationHasTarget && after.navigationRoute.empty());
+            CHECK(facilityMaterialsComplete(project));
+            CHECK(settled.world.characters.front().civilization.inventory.count(
+                ItemKind::RawMaterial,MaterialKind::Wood)==1);
+            CHECK(worker.observeResidentCivilizationActivity(id).success==(age==119));
+            if(age==119){
+                CHECK(sameGridPos(after.pos,contact));
+                CHECK(project.lastWorkedBy==id && project.constructionWork>previousWork);
+                CHECK(settled.world.characters.front().civilization.craftingSkill>beforeSkill);
+            }else{
+                CHECK(sameGridPos(after.pos,beforeContact));
+                CHECK(project.lastWorkedBy==previousWorker && project.constructionWork==previousWork);
+                CHECK(settled.world.characters.front().civilization.craftingSkill==beforeSkill);
+            }
+        }
+        }
     }
 
 
