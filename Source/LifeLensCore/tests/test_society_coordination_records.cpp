@@ -1,5 +1,6 @@
 #include <cassert>
 #include <iostream>
+#include <limits>
 
 #include "lifelens/CivilizationSnapshotCodec.h"
 #include "lifelens/SocialUtility.h"
@@ -347,6 +348,162 @@ static void testDurableRecordKnowledgeAuthority()
     }
 }
 
+// K05 A-2 same-class stock sums: a valid stack, resident, storage or node
+// may hold up to INT_MAX units. Aggregates across them must saturate instead
+// of wrapping negative, and demand subtraction must not overflow when the
+// saturated stock is combined with the uncovered demand.
+static void testStockAggregateSaturation()
+{
+    const int ceiling=std::numeric_limits<int>::max();
+    const GridPos anchor{64,64};
+
+    Inventory splitFood;
+    splitFood.add(
+        {ItemKind::RawMaterial,MaterialKind::PlantFood,1500000000,0.50,1.0});
+    splitFood.add(
+        {ItemKind::RawMaterial,MaterialKind::PlantFood,1500000000,0.90,1.0});
+    assert(inventoryUnitCount(splitFood)==ceiling);
+
+    {
+        World world(1);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        StorageSite first; first.id=1; first.pos={anchor.x+1,anchor.y};
+        first.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        StorageSite second; second.id=2; second.pos={anchor.x+2,anchor.y};
+        second.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        world.storageSites={first,second};
+        assert(storageCountForMaterial(world,MaterialKind::Wood)==ceiling);
+        assert(storageCountForMaterialNear(
+            world,MaterialKind::Wood,anchor)==ceiling);
+
+        Character holder=makeAdult(3);
+        holder.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        Character secondHolder=makeAdult(4);
+        secondHolder.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        world.characters={holder,secondHolder};
+        assert(worldItemCount(
+            world,holder,ItemKind::RawMaterial,MaterialKind::Wood)==ceiling);
+        assert(settlementCarriedMaterialCount(
+            world,MaterialKind::Wood)==ceiling);
+    }
+
+    {
+        World world(1);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        Character self=makeAdult(5);
+        self.civilization.inventory.add(
+            {ItemKind::SimpleContainer,MaterialKind::Unknown,ceiling,0.5,1.0});
+        StorageSite storage; storage.id=1; storage.pos={anchor.x+1,anchor.y};
+        storage.inventory.add(
+            {ItemKind::SimpleContainer,MaterialKind::Unknown,ceiling,0.5,1.0});
+        world.storageSites={storage};
+        assert(settlementContainerCapitalAtPosition(
+            world,self,anchor)==ceiling);
+    }
+
+    {
+        World world(1);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        ResourceNode near; near.id=1; near.material=MaterialKind::Stone;
+        near.quantity=ceiling; near.maxQuantity=ceiling; near.pos=anchor;
+        ResourceNode farther; farther.id=2; farther.material=MaterialKind::Stone;
+        farther.quantity=ceiling; farther.maxQuantity=ceiling;
+        farther.pos={anchor.x+1,anchor.y};
+        world.resourceNodes={near,farther};
+        assert(knownNaturalResourceUnits(world,MaterialKind::Stone)==ceiling);
+        assert(localNaturalResourceUnits(
+            world,MaterialKind::Stone,anchor)==ceiling);
+    }
+
+    {
+        World world(1);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        ConstructedFacility shelter; shelter.id=1;
+        shelter.kind=FacilityKind::SleepingPlace;
+        shelter.state=FacilityState::UnderConstruction;
+        shelter.pos={anchor.x+3,anchor.y};
+        shelter.requirements.push_back({MaterialKind::Wood,5,0});
+        world.facilities.push_back(shelter);
+        Character self=makeAdult(6);
+        self.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        StorageSite storage; storage.id=1; storage.pos={anchor.x+1,anchor.y};
+        storage.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        world.storageSites.push_back(storage);
+        world.characters.push_back(self);
+        assert(settlementUncoveredMaterialDemand(
+            world,MaterialKind::Wood)==0);
+        assert(residentUncoveredCommittedMaterialDemandAtPosition(
+            world,self,MaterialKind::Wood,anchor)==0);
+        assert(residentUncoveredCommittedMaterialDemand(
+            world,self,MaterialKind::Wood)==0);
+    }
+
+    {
+        World world(1);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        Character first=makeAdult(7);
+        first.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        Character second=makeAdult(8);
+        second.civilization.inventory.add(
+            {ItemKind::RawMaterial,MaterialKind::Wood,ceiling,0.60,1.0});
+        world.characters={first,second};
+        assert(societyWorldMaterialUnits(world,MaterialKind::Wood)==ceiling);
+
+        ConstructedFacility planned; planned.id=1;
+        planned.kind=FacilityKind::PrimitiveStorage;
+        planned.state=FacilityState::UnderConstruction;
+        planned.requirements.push_back({MaterialKind::Wood,ceiling,0});
+        ConstructedFacility secondPlanned=planned;
+        secondPlanned.id=2;
+        world.facilities={planned,secondPlanned};
+        assert(societyFacilityMaterialNeed(world,MaterialKind::Wood)==ceiling);
+        const SocietyDemandSignal demand=
+            observeSocietyMaterialDemand(world,MaterialKind::Wood);
+        assert(demand.desiredUnits==ceiling);
+        assert(demand.availableUnits==ceiling);
+        assert(demand.deficitUnits==0);
+    }
+
+    {
+        World world(1);
+        world.characters.clear();
+        world.resourceNodes.clear();
+        world.storageSites.clear();
+        world.facilities.clear();
+        Character holder=makeAdult(9);
+        holder.civilization.inventory.add(
+            {ItemKind::RecordTablet,MaterialKind::Clay,ceiling,0.7,1.0});
+        StorageSite storage; storage.id=1; storage.pos={anchor.x+1,anchor.y};
+        storage.inventory.add(
+            {ItemKind::RecordTablet,MaterialKind::Clay,ceiling,0.7,1.0});
+        world.characters={holder};
+        world.storageSites={storage};
+        assert(societyRecordTabletUnits(world)==ceiling);
+    }
+}
+
 int main()
 {
     constexpr std::uint64_t seed=919292;
@@ -505,6 +662,7 @@ int main()
     assert(observation.coordinatedResidentCount>=1);
     assert(!observation.coordination.empty());
 
+    testStockAggregateSaturation();
     testDurableRecordKnowledgeAuthority();
     std::cout<<"society coordination + ownership + durable records passed\n";
     return 0;
