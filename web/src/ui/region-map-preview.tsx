@@ -117,8 +117,8 @@ export function RegionMapPreview({
     event.preventDefault();
     const candidate = {
       ...view,
-      centerX: (keyboardTarget?.x ?? centerChunkX) + dx,
-      centerY: (keyboardTarget?.y ?? centerChunkY) + dy,
+      centerX: (keyboardTarget?.x ?? center.x) + dx,
+      centerY: (keyboardTarget?.y ?? center.y) + dy,
     };
     const target = illustratedRegionHit(terrain, candidate, candidate.width / 2, candidate.height / 2);
     if (target) setCenter(target);
