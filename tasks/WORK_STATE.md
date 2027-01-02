@@ -6,7 +6,7 @@
 
 - #1149 실제 대체 종료(미병합), 현재 정규 제품의 #1171/#1680/#1852 실제 입증. [처분 근거](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8301890471), 원형·후속 스택 보존. #1145/#1147/#1148/#1150 별도 검토 delta 보존. 현 열린 PR17건(이 장부 PR 생성 전).
 - #1821 실제 공개 대조 4/4, 최신 성능 재검증 플랫폼 격리 복사 거부, 이전 p95 악화 [근거](https://github.com/sjLim91/lifelens-ue/pull/1821#issuecomment-8301883521) HOLD. #1656 실제 stock2→0 vs trace/freshness 관찰 부족 [18/18 및 3/9·2/8](https://github.com/sjLim91/lifelens-ue/pull/1656#issuecomment-8301889322) HOLD. #2017 실제 runtime helper 미호출 [근거](https://github.com/sjLim91/lifelens-ue/pull/2017#issuecomment-8299294242).
-- #1476 수정 후보 실제 양성 검증 및 기존 음성 lost/Experiment 권위 반례 [실제 증거](https://github.com/sjLim91/lifelens-ue/pull/1476#issuecomment-8301904653) HOLD, 공식 장기 검사 대기. #2050 수정 후보 정상 생존 공급 저장 회복 실제 확인, 허용되지 않는 공급 형태의 손상 원본 분리 검증 마감 중. #1805 최신 성능 독립 측정 준비. 신규 제품 작업은 Pickle 소관, 총괄은 기존 PR 검증과 처분만.
+- #1476 수정 후보 실제 양성 검증 및 기존 음성 lost/Experiment 권위 반례 [실제 증거](https://github.com/sjLim91/lifelens-ue/pull/1476#issuecomment-8301904653) HOLD, 공식 장기 검사 대기. #2050 v2 실제 6종 합법 공급 저장 회복, 손상 Hunt Water 허용 [실제 권위 반례](https://github.com/sjLim91/lifelens-ue/pull/2050#issuecomment-8301918768) HOLD. #1805 최신 성능 독립 측정 준비. 신규 제품 작업은 Pickle 소관, 총괄은 기존 PR 검증과 처분만.
 
 ## 2027-01-02 16:35 KST — 잔여 PR 개별 처분 및 재검증
 
