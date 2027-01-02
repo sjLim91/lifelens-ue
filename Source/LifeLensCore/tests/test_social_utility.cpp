@@ -1,4 +1,7 @@
 #include <cassert>
+#include <climits>
+#include <cstdint>
+#include <limits>
 #include <optional>
 
 #include "lifelens/ContextAction.h"
@@ -309,6 +312,52 @@ int main()
             exhaustedFrontierWorld,exhaustedSelf,exhaustedPos);
     assert(criticalWaterFrontier.intent==CivilizationIntent::Explore);
     assert(criticalWaterFrontier.material==MaterialKind::Water);
+
+    // Frontier chunks at the signed 32-bit grid edge: chunk origin arithmetic
+    // must stay in 64-bit until range-checked. A chunk whose 32-cell span
+    // sticks out of the i32 grid (chunk 67108864 or -67108865) has no
+    // representable entry point and must be rejected rather than wrapped into
+    // the opposite side of the world; valid extreme positions may only pick
+    // in-grid chunks with a target inside the chosen chunk.
+    {
+        World edgeWorld(7);
+        edgeWorld.minute=0;
+        GridPos edgeTarget{};
+        assert(!chooseDryExplorationEntryPoint(
+            edgeWorld,ChunkCoord{67108864,0},GridPos{INT_MAX,0},edgeTarget));
+        assert(!chooseDryExplorationEntryPoint(
+            edgeWorld,ChunkCoord{-67108865,0},GridPos{INT_MIN,0},edgeTarget));
+        bool foundTopChunk=false;
+        for(int cy=0;cy<80&&!foundTopChunk;++cy){
+            if(deriveMacroSurfaceFacts(edgeWorld.genesisIdentity(),
+                   ChunkCoord{67108863,cy}).surfaceClass
+               ==MacroSurfaceClass::Ocean) continue;
+            assert(chooseDryExplorationEntryPoint(
+                edgeWorld,ChunkCoord{67108863,cy},GridPos{INT_MAX,0},edgeTarget));
+            assert(chunkCoordForGrid(edgeTarget)==(ChunkCoord{67108863,cy}));
+            assert(edgeTarget.x>=2147483617 &&edgeTarget.x<=2147483646);
+            assert(edgeTarget.y>=1 &&edgeTarget.y<=30);
+            foundTopChunk=true;
+        }
+        assert(foundTopChunk);
+        for(const GridPos extreme:{
+                GridPos{INT_MAX,INT_MAX},GridPos{INT_MIN,INT_MIN},
+                GridPos{INT_MAX,INT_MIN},GridPos{INT_MIN,INT_MAX}}){
+            const ResourceExplorationOpportunity opportunity=
+                chooseResourceExplorationOpportunity(
+                    edgeWorld,5,MaterialKind::PlantFood,extreme);
+            if(!opportunity.available) continue;
+            const std::int64_t originX=
+                static_cast<std::int64_t>(opportunity.chunk.x)*WorldChunkSpanGridCells;
+            const std::int64_t originY=
+                static_cast<std::int64_t>(opportunity.chunk.y)*WorldChunkSpanGridCells;
+            assert(originX>=std::numeric_limits<int>::min()
+                &&originX+WorldChunkSpanGridCells-1<=std::numeric_limits<int>::max());
+            assert(originY>=std::numeric_limits<int>::min()
+                &&originY+WorldChunkSpanGridCells-1<=std::numeric_limits<int>::max());
+            assert(chunkCoordForGrid(opportunity.target)==opportunity.chunk);
+        }
+    }
 
     // Repeated betrayal should shift the same resident toward avoiding that person.
     friendlyWorld.characters[0].personality.agreeableness = 0.10;
