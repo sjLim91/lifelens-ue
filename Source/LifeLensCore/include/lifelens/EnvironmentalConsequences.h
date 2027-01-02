@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include "Civilization.h"
 #include "Needs.h"
@@ -112,7 +113,15 @@ inline int environmentalRegenerationUnits(
     }else if(material==MaterialKind::PlantFood){
         multiplier=profile.plantFoodRegenerationMultiplier;
     }
-    return std::max(0,static_cast<int>(std::lround(static_cast<double>(baselineUnits)*multiplier)));
+    // Saturate instead of converting an out-of-range long into int. A water or
+    // plant-food rate near INT_MAX multiplied by wet/growing weather can exceed
+    // int; the previous cast wrapped negative and the clamp turned that into 0,
+    // silently disabling renewal for a valid saved rate.
+    const double scaled=static_cast<double>(baselineUnits)*multiplier;
+    if(!(scaled>0.0)) return 0;
+    if(scaled>=static_cast<double>(std::numeric_limits<int>::max()))
+        return std::numeric_limits<int>::max();
+    return static_cast<int>(std::lround(scaled));
 }
 
 } // namespace lifelens
