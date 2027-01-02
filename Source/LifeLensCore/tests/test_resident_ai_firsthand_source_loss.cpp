@@ -5,6 +5,153 @@
 
 using namespace lifelens;
 
+static void verifyResolvedContainerFailure()
+{
+    // Actual generated natural sources and payment/harvest functions, with a
+    // controlled one-resident fixture. A fresh thought is not a replay of
+    // the failed token. Losing a vessel says nothing about the water site.
+    World world(874213954ULL);
+    world.minute=480;
+    world.clearGeneratedNaturalWorld();
+    const auto center=chunkCoordForGrid(world.initialStartRegionCenterGrid());
+    for(int y=-2;y<=2;++y) for(int x=-2;x<=2;++x)
+        world.materializeNaturalChunk({center.x+x,center.y+y});
+    std::vector<ResourceNodeId> sources;
+    GridPos origin{};
+    for(const auto& node:world.resourceNodes){
+        GridPos access{};
+        if(node.material!=MaterialKind::Water ||node.quantity<=0
+           ||!findGeneratedNaturalResourcePatch(world,node)
+           ||!resolveCivilizationResourceAccessGridPosition(world,node.id,access)) continue;
+        if(sources.empty()) origin=access;
+        sources.push_back(node.id);
+        if(sources.size()==2) break;
+    }
+    assert(sources.size()==2);
+    world.resourceNodes.erase(std::remove_if(world.resourceNodes.begin(),
+        world.resourceNodes.end(),[&](const auto& node){
+            return node.material==MaterialKind::Water
+                &&std::find(sources.begin(),sources.end(),node.id)==sources.end();
+        }),world.resourceNodes.end());
+
+    Character actor;
+    actor.id=19;actor.civilization.character=actor.id;
+    actor.lifeStage=LifeStage::Adult;
+    actor.needs={.10,.30,.10,.10,.10};
+    actor.civilization.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,1,.5,1});
+    const auto preferred=bestGatherDecisionAtPosition(
+        world,actor,origin,nullptr,MaterialKind::Water);
+    assert(preferred.intent==CivilizationIntent::Gather &&preferred.resourceNode!=0);
+    GridPos bank{};
+    assert(resolveCivilizationResourceAccessGridPosition(world,preferred.resourceNode,bank));
+    const auto stock=[&](const World& w){
+        return findCivilizationResourceNodeSpatial(w,preferred.resourceNode)->quantity;
+    };
+    const auto missing=[&](World& w,Character& c,int minute){
+        w.minute=minute;
+        assert(c.civilization.inventory.remove(ItemKind::SimpleContainer,MaterialKind::Clay,1));
+        const int before=stock(w);
+        const auto result=executeCivilizationDecisionAtPosition(w,c,preferred,bank);
+        const auto cause=diagnoseResidentGatherFailure(w,c,preferred,bank);
+        assert(!result.executed &&!result.success &&stock(w)==before);
+        assert(cause==ResidentGatherFailureCause::ContainerMissing);
+        rememberCivilizationAttemptOutcome(c,preferred,minute,false,cause);
+        assert(residentAIRecentGatherSourceFailed(c,MaterialKind::Water,preferred.resourceNode,minute,minute));
+    };
+    const auto craft=[&](World& w,Character& c,int minute){
+        w.minute=minute;
+        c.civilization.knowledge.learn(TechniqueId::SimpleContainer,KnowledgeLevel::Reproducible,1);
+        c.civilization.inventory.add({ItemKind::RawMaterial,MaterialKind::Clay,3,.5,1});
+        CivilizationUtilityDecision action;
+        action.intent=CivilizationIntent::Craft;action.technique=TechniqueId::SimpleContainer;action.utility=.9;
+        const auto result=executeCivilizationDecisionAtPosition(w,c,action,bank);
+        assert(result.executed &&result.success);
+        assert(c.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Clay)==0
+            &&emptySimpleContainerCount(c.civilization.inventory)==1);
+    };
+    const auto realAccessFailure=[&](World& w,Character& c,int minute){
+        w.minute=minute;const GridPos away{bank.x+12,bank.y+12};
+        const int before=stock(w);
+        const auto result=executeCivilizationDecisionAtPosition(w,c,preferred,away);
+        const auto cause=diagnoseResidentGatherFailure(w,c,preferred,away);
+        assert(!result.executed &&!result.success &&stock(w)==before);
+        assert(cause==ResidentGatherFailureCause::ResourceAccessUnavailable);
+        rememberCivilizationAttemptOutcome(c,preferred,minute,false,cause);
+    };
+    const auto hasSourceFailure=[&](const World& w,const Character& c){
+        return residentAIRecentGatherSourceFailed(c,MaterialKind::Water,
+            preferred.resourceNode,w.minute,w.minute);
+    };
+    const auto originalActor=actor;
+    const auto originalWorld=world;
+    missing(world,actor,480);
+    craft(world,actor,481);
+    const auto key=std::string("Civilization:Gather:Water");
+    const auto recordedIndex=buildResidentResourceOutcomeIndex(actor,world.minute);
+    assert(recordedIndex.find(preferred.resourceNode,key).reason==ResidentResourceOutcomeReason::ContainerMissing);
+    assert(!hasSourceFailure(world,actor)); // actual vessel, not a revoked historical record
+    AcceptedCognitiveDecision thought;
+    thought.actor=actor.id;thought.minute=world.minute;thought.priority=.9;
+    thought.intent=CognitiveIntentKind::ImproveWaterSecurity;
+    const auto rng=world.rng;const int before=stock(world);
+    const auto wish=chooseResidentAIExistingCivilizationAffordance(world,actor,bank,thought);
+    assert(wish && wish->intent==CivilizationIntent::Gather &&wish->resourceNode==preferred.resourceNode);
+    assert(world.rng==rng && stock(world)==before
+        && portableWaterCount(actor.civilization.inventory)==0);
+    const auto* belief=actor.beliefs.find(0,actionExperienceProposition(key.c_str()));
+    assert(belief &&belief->contradictionCount==1);
+    assert(buildResidentResourceOutcomeIndex(actor,world.minute).find(preferred.resourceNode,key).reason
+        ==ResidentResourceOutcomeReason::ContainerMissing);
+
+    // A still-full or newly lost vessel does not make the blocked capability
+    // available. These branches are controlled inventory states, not evidence
+    // that the source suddenly became inaccessible or a free resource gain.
+    auto lost=actor;
+    assert(lost.civilization.inventory.remove(ItemKind::SimpleContainer,MaterialKind::Clay,1));
+    assert(hasSourceFailure(world,lost));
+    auto harvested=world;auto full=actor;
+    const auto result=executeCivilizationDecisionAtPosition(harvested,full,*wish,bank);
+    assert(result.executed&&result.success &&result.event.quantity==1
+        &&stock(harvested)==before-1 &&portableWaterCount(full.civilization.inventory)==1);
+    assert(emptySimpleContainerCount(full.civilization.inventory)==0 &&hasSourceFailure(harvested,full));
+
+    // A later vessel problem must not hide prior genuine source evidence
+    // unless an intervening real success already superseded that evidence.
+    for(bool interveningSuccess:{false,true}){
+        auto mixedWorld=originalWorld;
+        auto mixed=originalActor;
+        realAccessFailure(mixedWorld,mixed,477);
+        if(interveningSuccess){
+            mixedWorld.minute=478;
+            const auto success=executeCivilizationDecisionAtPosition(mixedWorld,mixed,preferred,bank);
+            assert(success.executed&&success.success&&success.event.quantity==1);
+            rememberCivilizationAttemptOutcome(mixed,preferred,478,true,
+                ResidentGatherFailureCause::Unknown,success.event.quantity);
+            assert(consumePortableWater(mixed.civilization.inventory,1));
+        }
+        missing(mixedWorld,mixed,480);
+        craft(mixedWorld,mixed,481);
+        assert(hasSourceFailure(mixedWorld,mixed)==!interveningSuccess);
+    }
+    // Source exhaustion is an independent, genuine cause even when a
+    // later failed attempt happened after controlled stock replenishment.
+    auto depletedWorld=originalWorld;auto depleted=originalActor;
+    depletedWorld.minute=477;
+    const auto depletedSource=std::find_if(depletedWorld.resourceNodes.begin(),depletedWorld.resourceNodes.end(),
+        [&](const auto& node){return node.id==preferred.resourceNode;});
+    assert(depletedSource!=depletedWorld.resourceNodes.end());
+    const int stocked=depletedSource->quantity;
+    depletedSource->quantity=0;
+    const auto unavailable=executeCivilizationDecisionAtPosition(depletedWorld,depleted,preferred,bank);
+    const auto exhaustion=diagnoseResidentGatherFailure(depletedWorld,depleted,preferred,bank);
+    assert(!unavailable.executed && exhaustion==ResidentGatherFailureCause::SourceExhausted);
+    rememberCivilizationAttemptOutcome(depleted,preferred,477,false,exhaustion);
+    depletedSource->quantity=stocked; // controlled environment change, not an action outcome
+    missing(depletedWorld,depleted,480);
+    craft(depletedWorld,depleted,481);
+    assert(hasSourceFailure(depletedWorld,depleted));
+}
+
 int main()
 {
     World world(606002);
@@ -136,5 +283,6 @@ int main()
         actor,MaterialKind::PlantFood,482));
     assert(!residentAIHasConfirmedLostGatherSource(
         removed,MaterialKind::PlantFood,481+1441));
+    verifyResolvedContainerFailure();
     return 0;
 }
