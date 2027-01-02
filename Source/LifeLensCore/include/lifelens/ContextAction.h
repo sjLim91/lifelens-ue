@@ -316,10 +316,22 @@ inline bool contextActionExpired(const PendingContextAction& action,int currentM
     return timeout>0 && currentMinute-action.issuedMinute>=timeout;
 }
 
+// A GridPos coordinate is any valid int, so a resolved position and its action
+// target can sit on opposite i32 extremes. The int subtraction (and
+// std::abs(INT_MIN)) then overflows, and a wrapped negative axis distance would
+// report a target two billion cells away as already reached. Measure in 64 bits
+// so the committed token's proximity gate keeps its exact meaning.
+inline std::int64_t contextActionAxisDistance(int a,int b)
+{
+    const std::int64_t delta=static_cast<std::int64_t>(a)-b;
+    return delta<0 ? -delta : delta;
+}
+
 inline bool contextActionNearTarget(GridPos resolved,GridPos target,int maxGridDelta=1)
 {
-    return std::abs(resolved.x-target.x)<=std::max(0,maxGridDelta)
-        && std::abs(resolved.y-target.y)<=std::max(0,maxGridDelta);
+    const std::int64_t bounded=std::max(0,maxGridDelta);
+    return contextActionAxisDistance(resolved.x,target.x)<=bounded
+        && contextActionAxisDistance(resolved.y,target.y)<=bounded;
 }
 
 inline bool resolveCivilizationContextTarget(
