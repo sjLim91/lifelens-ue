@@ -35,6 +35,38 @@ static Simulation fixture(int extraSources=0) {
     assert(sim.acceptCognitiveProposal(request,proposal,"controlled-native-test","source-loss-fixture"));
     return sim;
 }
+static Simulation chippedFixture(unsigned seed) {
+    auto rules=DefaultSimulationRuleset;
+    rules.needs.hungerPerMinute=rules.needs.thirstPerMinute=rules.needs.sleepPerMinute=0;
+    rules.needs.bladderPerMinute=rules.needs.hygienePerMinute=0;
+    Simulation sim(seed,0,CurrentWorldGenerationVersion,rules);sim.setupNewGame();
+    sim.world().wildlifePopulations.clear();sim.world().wildlifeEnabled=false;
+    for(auto& c:sim.world().characters){
+        c.needs={.03,.03,.03,.03,.03};
+        if(c.id!=sim.world().characters.front().id)c.alive=false;
+    }
+    auto& actor=sim.world().characters.front();
+    actor.civilization.inventory=Inventory{};
+    actor.civilization.inventory.add({ItemKind::SharpFlake,MaterialKind::Stone,1,.6,1});
+    actor.civilization.knowledge=KnowledgeState{};
+    actor.civilization.knowledge.learn(TechniqueId::SharpFlake,KnowledgeLevel::Reproducible,1);
+    for(auto& n:sim.world().resourceNodes){n.quantity=0;n.regenerationPerDay=0;for(auto& t:n.trees)t.remainingWood=0;}
+    GridPos from{};assert(sim.runtimePosition(actor.id,from));
+    GridPos wood{};bool reachable=false;
+    for(int d=3;d<=5 &&!reachable;++d)for(auto off:{GridPos{d,0},GridPos{-d,0},GridPos{0,d},GridPos{0,-d}}) {
+        GridPos p{from.x+off.x,from.y+off.y};std::vector<GridPos> route;
+        if(coreGroundTraversable(sim.world(),p)&&buildCoreGroundRoute(sim.world(),from,p,1,route)&&!route.empty()) {
+            wood=p;reachable=true;break;
+        }
+    }
+    assert(reachable);
+    ResourceNode node;node.id=9000202;node.material=MaterialKind::Wood;node.quantity=20;node.maxQuantity=20;
+    node.pos=wood;node.renewable=false;sim.world().resourceNodes.push_back(node);
+    const auto request=sim.observeCognitiveRequest(actor.id,CognitiveTriggerKind::Reflection);
+    CognitiveProposal proposal;proposal.actor=actor.id;proposal.intent=CognitiveIntentKind::CraftUsefulTools;proposal.priority=.96;
+    assert(sim.acceptCognitiveProposal(request,proposal,"controlled-i08","chipped intermediate"));
+    return sim;
+}
 int main() {
     auto sim=fixture();const auto actor=sim.world().characters.front().id;
     sim.step();const auto* p=sim.residentProductionPlan(actor);assert(p &&p->steps.size()==1);
@@ -148,5 +180,36 @@ int main() {
     assert(!expired.residentProductionPlan(actor)->open());
     assert(expired.residentProductionPlan(actor)->reason==ProductionPlanReason::Deadline);
     assert(expired.residentProductionPlan(actor)->expiresMinute==expires);
+    // A missing intermediate product (SharpFlake) with no legal source must
+    // not discard the same concrete tool objective while another missing
+    // ingredient (Wood) still has a real source. The chipped tool experiment
+    // consumes both inputs and fails deterministically (seed 1); the plan must
+    // then take the real available Wood again instead of abandoning at once.
+    {
+        auto chipped=chippedFixture(1);const CharacterId maker=chipped.world().characters.front().id;
+        chipped.step();
+        const auto* plan=chipped.residentProductionPlan(maker);
+        assert(plan &&plan->target==TechniqueId::ChippedStoneTool);
+        assert(plan->steps.size()==1 &&plan->steps.front().intent==CivilizationIntent::Gather);
+        assert(plan->steps.front().material==MaterialKind::Wood);
+        const auto woodSource=plan->steps.front().source;
+        for(int i=0;i<80;++i) {
+            chipped.step();plan=chipped.residentProductionPlan(maker);
+            if(!plan->open())break;
+        }
+        assert(plan &&plan->target==TechniqueId::ChippedStoneTool);
+        assert(plan->state==ProductionPlanState::Abandoned &&plan->reason==ProductionPlanReason::NoFeasibleStep);
+        assert(plan->steps.size()>=3);
+        assert(plan->steps[1].intent==CivilizationIntent::Experiment &&plan->steps[1].result==CognitiveStepResult::Failed);
+        const auto& regather=plan->steps[2];
+        assert(regather.intent==CivilizationIntent::Gather &&regather.material==MaterialKind::Wood);
+        assert(regather.source==woodSource &&regather.result==CognitiveStepResult::Succeeded);
+        assert(regather.stockBefore==0 &&regather.stockAfter==1);
+        for(const auto& node:chipped.world().resourceNodes)if(node.id==woodSource)assert(node.quantity==18);
+        assert(chipped.world().characters.front().civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::Wood)==1);
+        assert(chipped.world().characters.front().civilization.inventory.count(ItemKind::StoneCuttingTool,MaterialKind::Stone)==0);
+        assert(chipped.world().characters.front().civilization.inventory.count(ItemKind::DiggingStick,MaterialKind::Wood)==0);
+        assert(!encode(chipped).empty());
+    }
     std::cout<<"PASS concrete tool goal: real source A failure -> movement/source B -> craft, exact saved replay, forged/torn/old saves, bounded deadline\n";
 }
