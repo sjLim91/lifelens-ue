@@ -322,12 +322,84 @@ static bool verifyReadOnlyInventoryTotals()
         && large.storages[1].totalUnits==exactTotal(world.storageSites[1].inventory.stacks());
 }
 
+static bool verifyResourceAndFacilityUnitSaturation()
+{
+    constexpr int limit=std::numeric_limits<int>::max();
+    constexpr int large=1500000000;
+    Simulation sim{515151};
+    sim.setupNewGame();
+    World& world=sim.world();
+    for(int i=0;i<2;++i){
+        ResourceNode node;
+        node.id=900000+i;
+        node.material=MaterialKind::Stone;
+        node.quantity=large;
+        node.maxQuantity=large;
+        node.renewable=false;
+        node.pos={0,0};
+        world.resourceNodes.push_back(node);
+    }
+    ConstructedFacility facility;
+    facility.id=910000;
+    facility.kind=FacilityKind::PrimitiveStorage;
+    facility.state=FacilityState::UnderConstruction;
+    facility.pos={7,-2};
+    facility.initiatedBy=world.characters[0].id;
+    facility.lastWorkedBy=world.characters[0].id;
+    facility.startedMinute=world.minute;
+    facility.completedMinute=-1;
+    facility.constructionWork=10.0;
+    facility.requiredWork=100.0;
+    facility.durability=1.0;
+    facility.active=false;
+    facility.requirements.push_back({MaterialKind::Wood,large,large});
+    facility.requirements.push_back({MaterialKind::Fiber,large,1200000000});
+    world.facilities.push_back(facility);
+
+    // The extreme totals come from a save the codec accepts and restore accepts.
+    std::string error;
+    std::vector<std::uint8_t> bytes;
+    if(!encodeSimulationSnapshot(sim.captureSnapshot(),bytes,&error)) return false;
+    SimulationStateSnapshot snapshot;
+    if(!decodeSimulationSnapshot(bytes,snapshot,&error)) return false;
+    Simulation restored{1};
+    if(!restored.restoreSnapshot(snapshot,&error)) return false;
+
+    const CivilizationWorldObservation observed=restored.observeCivilizationWorld();
+    if(observed.totalResourceUnits!=limit) return false;
+    if(observed.facilityCount!=1 || observed.facilities.size()!=1) return false;
+    const CivilizationFacilityObservation& read=observed.facilities[0];
+    if(read.requiredMaterialUnits!=limit || read.deliveredMaterialUnits!=limit) return false;
+    if(read.requirements.size()!=2) return false;
+    if(read.requirements[0].required!=large || read.requirements[0].delivered!=large) return false;
+    if(read.requirements[1].required!=large || read.requirements[1].delivered!=1200000000) return false;
+
+    // Totals that already fit in int are unchanged by the 64-bit accumulation.
+    World small{77,0,4};
+    ResourceNode first,second;
+    first.id=1; first.material=MaterialKind::Stone; first.quantity=3; first.maxQuantity=10;
+    second.id=2; second.material=MaterialKind::Stone; second.quantity=4; second.maxQuantity=10;
+    small.resourceNodes={first,second};
+    ConstructedFacility smallFacility;
+    smallFacility.id=12;
+    smallFacility.requirements.push_back({MaterialKind::Wood,4,4});
+    smallFacility.requirements.push_back({MaterialKind::Fiber,2,2});
+    small.facilities.push_back(smallFacility);
+    const CivilizationWorldObservation smallRead=
+        buildCivilizationWorldObservation(small,SocialKnowledgeBook{},0);
+    return smallRead.totalResourceUnits==7
+        && smallRead.facilities.size()==1
+        && smallRead.facilities[0].requiredMaterialUnits==6
+        && smallRead.facilities[0].deliveredMaterialUnits==6;
+}
+
 int main()
 {
     CHECK(verifyReadOnlyInventoryTotals());
     CHECK(verifyLegacyKnownCraftIsNotDiscovery()==0);
     CHECK(verifyNonOriginPatchObservation());
     CHECK(verifyLegacyResourceObservation());
+    CHECK(verifyResourceAndFacilityUnitSaturation());
     constexpr std::uint64_t seed=606060;
     Simulation sim(seed);
     sim.setupNewGame();
