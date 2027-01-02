@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -268,6 +269,17 @@ inline const KnowledgeReceipt* earliestTechniqueReceipt(
     return best;
 }
 
+// Valid saved facility requirements can each carry up to INT_MAX units.
+// Sum them in 64-bit and saturate so an abundant observed site never wraps a
+// signed total negative or loses its real remaining requirement.
+inline int addCivilizationObservationUnits(int total,int units)
+{
+    const std::int64_t sum=
+        static_cast<std::int64_t>(total)+static_cast<std::int64_t>(units);
+    return static_cast<int>(std::min<std::int64_t>(
+        std::numeric_limits<int>::max(),std::max<std::int64_t>(0,sum)));
+}
+
 inline CivilizationItemObservation makeCivilizationItemObservation(const ItemStack& stack)
 {
     return {stack.kind,stack.material,stack.quantity,stack.quality,stack.durability};
@@ -437,8 +449,10 @@ inline CivilizationFacilityObservation makeCivilizationFacilityObservation(
         observed.material=requirement.material;
         observed.required=requirement.required;
         observed.delivered=requirement.delivered;
-        dto.requiredMaterialUnits+=std::max(0,requirement.required);
-        dto.deliveredMaterialUnits+=std::max(0,requirement.delivered);
+        dto.requiredMaterialUnits=addCivilizationObservationUnits(
+            dto.requiredMaterialUnits,std::max(0,requirement.required));
+        dto.deliveredMaterialUnits=addCivilizationObservationUnits(
+            dto.deliveredMaterialUnits,std::max(0,requirement.delivered));
         dto.requirements.push_back(observed);
     }
     return dto;
@@ -483,7 +497,16 @@ inline CivilizationWorldObservation buildCivilizationWorldObservation(
     for(const ResourceNode& node:world.resourceNodes){
         // Aggregates always describe the whole authoritative world.
         ++dto.resourceNodeCount;
-        dto.totalResourceUnits+=std::max(0,node.quantity);
+        // A valid save can hold several INT_MAX-sized nodes, so the guarded
+        // int add below only runs when a 64-bit sum still fits; otherwise the
+        // aggregate saturates instead of wrapping negative.
+        const int resourceUnits=std::max(0,node.quantity);
+        if(static_cast<std::int64_t>(dto.totalResourceUnits)+static_cast<std::int64_t>(resourceUnits)
+           <=std::numeric_limits<int>::max()){
+            dto.totalResourceUnits+=resourceUnits;
+        }else{
+            dto.totalResourceUnits=std::numeric_limits<int>::max();
+        }
         if(node.quantity<=0) ++dto.depletedResourceNodeCount;
 
         // Coordinate-heavy resource DTOs are optional/windowed. This keeps Web
