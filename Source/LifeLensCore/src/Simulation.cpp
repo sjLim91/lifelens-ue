@@ -1957,7 +1957,178 @@ void Simulation::recordDiagnosticSleepMinute(const Character& c,double recovery,
     stats.grossRecoverySum+=recovery; stats.lastGrossRecovery=recovery;
 }
 
+void Simulation::appendCompletionReceipt(CompletionReceipt receipt){
+    if(!completionReceiptObservationEnabled_) return;
+    receipt.sequence=static_cast<std::uint64_t>(completionReceipts_.size());
+    completionReceipts_.push_back(receipt);
+}
+
+CompletionReceipt Simulation::makeActionCompletionReceipt(
+    const Character& c,const Runtime& r,
+    CompletionReceiptOutcome outcome,CompletionReceiptReason reason) const
+{
+    CompletionReceipt receipt;
+    receipt.minute=world_.minute;
+    receipt.kind=completionReceiptKindForGoal(r.goal);
+    receipt.outcome=outcome;
+    receipt.reason=reason;
+    receipt.actor=c.id;
+    receipt.recipient=c.id;
+    receipt.goal=r.goal;
+    receipt.actorNeedsBefore=c.needs;
+    receipt.actorNeedsAfter=c.needs;
+    receipt.actorFoodUnitsBefore=c.civilization.inventory.count(
+        ItemKind::RawMaterial,MaterialKind::PlantFood);
+    receipt.actorFoodUnitsAfter=receipt.actorFoodUnitsBefore;
+    receipt.actorWaterUnitsBefore=portableWaterCount(c.civilization.inventory);
+    receipt.actorWaterUnitsAfter=receipt.actorWaterUnitsBefore;
+    receipt.targetKind=CompletionReceiptTargetKind::GroundTile;
+    receipt.targetPos=r.navigationHasTarget ? r.navigationTarget : r.pos;
+    if(r.actionIndex<r.plan.size()){
+        const Action& action=r.plan[r.actionIndex];
+        receipt.actionType=action.type;
+        receipt.actionRemainingBefore=action.remainingTicks;
+        receipt.actionRemainingAfter=action.remainingTicks;
+        if(action.type==ActionType::Use && action.objectId!=0){
+            for(const auto& object:world_.objects){
+                if(object.id!=action.objectId) continue;
+                receipt.targetKind=CompletionReceiptTargetKind::SmartObject;
+                receipt.targetObject=object.id;
+                receipt.targetPos=object.pos;
+                break;
+            }
+        }
+        int duration=0;
+        if(action.type==ActionType::EmergencyUse){
+            duration=emergencyUseDurationTicks(r.goal);
+        }else if(action.type==ActionType::Use){
+            for(const auto& object:world_.objects){
+                if(object.id!=action.objectId) continue;
+                duration=std::max(1,object.useDurationTicks);
+                break;
+            }
+        }
+        receipt.actionDurationTicks=duration;
+        if(action.type==ActionType::Use || action.type==ActionType::EmergencyUse){
+            if(r.goal==Goal::Eat || r.goal==Goal::Drink){
+                receipt.paid=duration>0 && action.remainingTicks<duration;
+            }
+            receipt.stage=(duration>0 && action.remainingTicks==duration)
+                ? CompletionReceiptStage::PaymentTick
+                : (action.remainingTicks<=1 ? CompletionReceiptStage::FinalTick
+                    : CompletionReceiptStage::InProgress);
+        }else{
+            receipt.stage=CompletionReceiptStage::Planned;
+        }
+    }else{
+        receipt.actionType=ActionType::Idle;
+        receipt.stage=CompletionReceiptStage::Planned;
+    }
+    return receipt;
+}
+
+void Simulation::recordPendingFeedInterruption(
+    Character& c,Runtime& r,CompletionReceiptReason reason)
+{
+    if(!completionReceiptObservationEnabled_) return;
+    const auto& pending=r.pendingContext;
+    if(!pending.active() || pending.kind!=ContextActionKind::Parenting
+       || pending.parentingAction!=ParentingAction::Feed) return;
+    CompletionReceipt receipt;
+    receipt.minute=world_.minute;
+    receipt.kind=CompletionReceiptKind::Feed;
+    receipt.outcome=CompletionReceiptOutcome::Interrupted;
+    receipt.stage=CompletionReceiptStage::CareContact;
+    receipt.reason=reason;
+    receipt.actor=c.id;
+    receipt.recipient=pending.parentingTarget;
+    receipt.targetCharacter=pending.parentingTarget;
+    receipt.targetKind=CompletionReceiptTargetKind::DependentChild;
+    receipt.targetPos=pending.hasSpatialTarget ? pending.targetPos : r.pos;
+    if(const Character* child=findFamilyCharacter(world_,pending.parentingTarget))
+        receipt.recipientNeedsBefore=receipt.recipientNeedsAfter=child->needs;
+    receipt.pendingToken=pending.token;
+    receipt.issuedMinute=pending.issuedMinute;
+    receipt.elapsedMinutes=pending.issuedMinute>=0
+        ? world_.minute-pending.issuedMinute : -1;
+    receipt.hasSpatialTarget=pending.hasSpatialTarget;
+    receipt.actorNeedsBefore=c.needs;
+    receipt.actorNeedsAfter=c.needs;
+    receipt.actorFoodUnitsBefore=c.civilization.inventory.count(
+        ItemKind::RawMaterial,MaterialKind::PlantFood);
+    receipt.actorFoodUnitsAfter=receipt.actorFoodUnitsBefore;
+    receipt.actorWaterUnitsBefore=portableWaterCount(c.civilization.inventory);
+    receipt.actorWaterUnitsAfter=receipt.actorWaterUnitsBefore;
+    appendCompletionReceipt(receipt);
+}
+
+void Simulation::recordCompletionInterruption(
+    Character& c,Runtime& r,CompletionReceiptReason reason)
+{
+    if(!completionReceiptObservationEnabled_) return;
+    if(isCompletionReceiptGoal(r.goal) && !r.plan.empty()
+       && r.actionIndex<r.plan.size()){
+        CompletionReceipt receipt=makeActionCompletionReceipt(
+            c,r,CompletionReceiptOutcome::Interrupted,reason);
+        receipt.actionRemainingAfter=0;
+        appendCompletionReceipt(receipt);
+    }
+    recordPendingFeedInterruption(c,r,reason);
+}
+
+void Simulation::recordCompletionFailure(Character& c,Runtime& r){
+    if(!completionReceiptObservationEnabled_) return;
+    if(isCompletionReceiptGoal(r.goal)){
+        CompletionReceipt receipt=makeActionCompletionReceipt(
+            c,r,CompletionReceiptOutcome::Failed,
+            CompletionReceiptReason::PlanFailure);
+        receipt.routeFailure=r.navigationRouteFailed;
+        receipt.actionRemainingAfter=0;
+        if(r.plan.empty() || r.actionIndex>=r.plan.size()){
+            receipt.actionType=ActionType::Idle;
+            receipt.actionRemainingBefore=0;
+            receipt.actionDurationTicks=0;
+            receipt.stage=CompletionReceiptStage::Planned;
+            receipt.paid=false;
+        }
+        appendCompletionReceipt(receipt);
+    }
+    if(r.pendingContext.active()
+       && r.pendingContext.kind==ContextActionKind::Parenting
+       && r.pendingContext.parentingAction==ParentingAction::Feed){
+        CompletionReceipt receipt;
+        receipt=CompletionReceipt{};
+        receipt.minute=world_.minute;
+        receipt.kind=CompletionReceiptKind::Feed;
+        receipt.outcome=CompletionReceiptOutcome::Interrupted;
+        receipt.stage=CompletionReceiptStage::CareContact;
+        receipt.reason=CompletionReceiptReason::PlanFailure;
+        receipt.actor=c.id;
+        receipt.recipient=r.pendingContext.parentingTarget;
+        receipt.targetCharacter=r.pendingContext.parentingTarget;
+        receipt.targetKind=CompletionReceiptTargetKind::DependentChild;
+        receipt.targetPos=r.pendingContext.hasSpatialTarget
+            ? r.pendingContext.targetPos : r.pos;
+        receipt.pendingToken=r.pendingContext.token;
+        receipt.issuedMinute=r.pendingContext.issuedMinute;
+        receipt.elapsedMinutes=r.pendingContext.issuedMinute>=0
+            ? world_.minute-r.pendingContext.issuedMinute : -1;
+        receipt.hasSpatialTarget=r.pendingContext.hasSpatialTarget;
+        receipt.actorNeedsBefore=c.needs;
+        receipt.actorNeedsAfter=c.needs;
+        receipt.actorFoodUnitsBefore=c.civilization.inventory.count(
+            ItemKind::RawMaterial,MaterialKind::PlantFood);
+        receipt.actorFoodUnitsAfter=receipt.actorFoodUnitsBefore;
+        receipt.actorWaterUnitsBefore=portableWaterCount(c.civilization.inventory);
+        receipt.actorWaterUnitsAfter=receipt.actorWaterUnitsBefore;
+        if(const Character* child=findFamilyCharacter(world_,receipt.targetCharacter))
+            receipt.recipientNeedsBefore=receipt.recipientNeedsAfter=child->needs;
+        appendCompletionReceipt(receipt);
+    }
+}
+
 void Simulation::failPlan(Character& character,Runtime& r){
+    recordCompletionFailure(character,r);
     if(sleepDiagnosticsEnabled_){
         auto& stats=sleepDiagnostics_[character.id];
         ++stats.failedPlansByGoal[static_cast<std::size_t>(r.goal)];
@@ -1986,8 +2157,10 @@ void Simulation::failPlan(Character& character,Runtime& r){
 
 void Simulation::cancelRuntimeActivityForCriticalReplan(
     Character& character,
-    Runtime& r)
+    Runtime& r,
+    CompletionReceiptReason reason)
 {
+    recordCompletionInterruption(character,r,reason);
     endGatherProspect(character,r,"prospect-critical-survival");
     if(r.pendingContext.gatherGoal.active()){
         const auto& old=r.pendingContext;
@@ -2363,7 +2536,15 @@ void Simulation::setExternalPhysicalExecution(bool enabled)
     world_.externalPhysicalExecution=enabled;
 }
 
-void Simulation::clearRuntimeActivity(Runtime& r){
+void Simulation::clearRuntimeActivity(Runtime& r,CompletionReceiptReason reason){
+    if(completionReceiptObservationEnabled_){
+        for(auto& entry:runtime_){
+            if(&entry.second!=&r) continue;
+            if(Character* c=findFamilyCharacter(world_,entry.first))
+                recordCompletionInterruption(*c,r,reason);
+            break;
+        }
+    }
     r.gatherProspect={};
     clearNavigation(r);
     r.goal=Goal::Idle;
@@ -4016,6 +4197,13 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
     if(!c.alive){ clearRuntimeActivity(r); return; }
     if(r.actionIndex>=r.plan.size()) return;
     Action& a=r.plan[r.actionIndex]; SmartObject* obj=a.objectId?objectById(a.objectId):nullptr;
+    const bool receiptGoal=completionReceiptObservationEnabled_
+        && isCompletionReceiptGoal(r.goal);
+    const Needs receiptNeedsBefore=c.needs;
+    const int receiptFoodBefore=receiptGoal
+        ? c.civilization.inventory.count(ItemKind::RawMaterial,MaterialKind::PlantFood) : 0;
+    const int receiptWaterBefore=receiptGoal
+        ? portableWaterCount(c.civilization.inventory) : 0;
     if(!r.announced){
         if(a.type==ActionType::MoveTo) emit(c.name+" moving to "+goalName(r.goal));
         else if(a.type==ActionType::Use) emit(c.name+" using "+std::string(goalName(r.goal)));
@@ -4057,6 +4245,17 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
         case ActionType::Use:
             if(!obj){ failPlan(c,r); return; }
             if(r.goal==Goal::Sleep && sleepInterruptedByUrgentNeed(c)){
+                if(completionReceiptObservationEnabled_){
+                    CompletionReceipt receipt=makeActionCompletionReceipt(
+                        c,r,CompletionReceiptOutcome::Interrupted,
+                        CompletionReceiptReason::UrgentNeed);
+                    receipt.stage=CompletionReceiptStage::SessionEnd;
+                    receipt.actionRemainingBefore=a.remainingTicks;
+                    receipt.actionRemainingAfter=a.remainingTicks;
+                    receipt.actorNeedsBefore=receiptNeedsBefore;
+                    receipt.actorNeedsAfter=c.needs;
+                    appendCompletionReceipt(receipt);
+                }
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
                 clearNavigation(r);
@@ -4105,9 +4304,28 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             if(r.goal==Goal::Sleep){
                 SleepEnvironmentEvaluation evaluation;
                 const double recovery=sleepRecoveryPerMinuteAt(world_,r.pos,nullptr,
-                    sleepDiagnosticsEnabled_ ? &evaluation : nullptr);
+                    (sleepDiagnosticsEnabled_ || completionReceiptObservationEnabled_) ? &evaluation : nullptr);
                 recordDiagnosticSleepMinute(c,recovery,evaluation,false);
                 c.needs.apply({0,0,-recovery,0,0});
+                if(completionReceiptObservationEnabled_){
+                    CompletionReceipt receipt=makeActionCompletionReceipt(
+                        c,r,CompletionReceiptOutcome::SleepMinuteCredit,
+                        CompletionReceiptReason::None);
+                    receipt.stage=CompletionReceiptStage::SessionMinute;
+                    receipt.actionRemainingBefore=a.remainingTicks;
+                    receipt.actionRemainingAfter=a.remainingTicks-1;
+                    receipt.actorNeedsBefore=before;
+                    receipt.actorNeedsAfter=c.needs;
+                    receipt.actorFoodUnitsBefore=receiptFoodBefore;
+                    receipt.actorFoodUnitsAfter=receiptFoodBefore;
+                    receipt.actorWaterUnitsBefore=receiptWaterBefore;
+                    receipt.actorWaterUnitsAfter=receiptWaterBefore;
+                    receipt.sleepRecoveryGross=recovery;
+                    receipt.sleepRecoveryApplied=before.sleep-c.needs.sleep;
+                    receipt.protectedSleep=false;
+                    receipt.exposedEmergencyOnly=evaluation.exposedEmergencyOnly;
+                    appendCompletionReceipt(receipt);
+                }
                 appliedSleepRecovery=true;
             }else{
                 auto effect=obj->effectPerTick;
@@ -4122,6 +4340,36 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             }
             applyNeedResolutionEmotion(c,before,r.goal);
             }
+            if(a.remainingTicks<=1 && completionReceiptObservationEnabled_
+               && (r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Sleep)){
+                CompletionReceipt receipt=makeActionCompletionReceipt(
+                    c,r,CompletionReceiptOutcome::Completed,
+                    r.goal==Goal::Sleep
+                        ? (c.needs.sleep<=RestedSleepNeedTarget
+                            ? CompletionReceiptReason::Rested
+                            : CompletionReceiptReason::Budget)
+                        : CompletionReceiptReason::None);
+                receipt.stage=CompletionReceiptStage::FinalTick;
+                receipt.actionRemainingBefore=a.remainingTicks;
+                receipt.actionRemainingAfter=0;
+                receipt.actorNeedsBefore=receiptNeedsBefore;
+                receipt.actorNeedsAfter=c.needs;
+                receipt.actorFoodUnitsBefore=receiptFoodBefore;
+                receipt.actorFoodUnitsAfter=c.civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood);
+                receipt.actorWaterUnitsBefore=receiptWaterBefore;
+                receipt.actorWaterUnitsAfter=portableWaterCount(c.civilization.inventory);
+                if(r.goal==Goal::Eat){
+                    receipt.paid=receipt.actionRemainingBefore<=receipt.actionDurationTicks
+                        || receiptFoodBefore>receipt.actorFoodUnitsAfter;
+                    receipt.consumedFood=true;
+                    receipt.paid=true;
+                }else if(r.goal==Goal::Drink){
+                    receipt.consumedWater=true;
+                    receipt.paid=true;
+                }
+                appendCompletionReceipt(receipt);
+            }
             if(--a.remainingTicks<=0){
                 if(r.goal==Goal::Sleep) closeDiagnosticSleepSession(c.id,c.needs.sleep,
                     c.needs.sleep<=RestedSleepNeedTarget ? SleepDiagnosticEnd::Rested : SleepDiagnosticEnd::Budget);
@@ -4129,6 +4377,17 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             } break;
         case ActionType::EmergencyUse: {
             if(r.goal==Goal::Sleep && sleepInterruptedByUrgentNeed(c)){
+                if(completionReceiptObservationEnabled_){
+                    CompletionReceipt receipt=makeActionCompletionReceipt(
+                        c,r,CompletionReceiptOutcome::Interrupted,
+                        CompletionReceiptReason::UrgentNeed);
+                    receipt.stage=CompletionReceiptStage::SessionEnd;
+                    receipt.actionRemainingBefore=a.remainingTicks;
+                    receipt.actionRemainingAfter=0;
+                    receipt.actorNeedsBefore=receiptNeedsBefore;
+                    receipt.actorNeedsAfter=c.needs;
+                    appendCompletionReceipt(receipt);
+                }
                 closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::UrgentNeed);
                 emit(c.name+" woke from Sleep for urgent physical need");
                 clearNavigation(r);
@@ -4192,6 +4451,9 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                 }
             }
 
+            bool receiptDebitThisTick=false;
+            bool receiptDebitSucceeded=false;
+            bool receiptNaturalWater=false;
             const bool firstProvisionTick=
                 (r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Wash)
                 && a.remainingTicks==emergencyUseDurationTicks(r.goal);
@@ -4216,6 +4478,7 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             }
 
             if(firstProvisionTick){
+                receiptDebitThisTick=true;
                 if(r.goal==Goal::Eat){
                     if(!c.civilization.inventory.remove(
                             ItemKind::RawMaterial,
@@ -4224,6 +4487,7 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                         failPlan(c,r);
                         return;
                     }
+                    receiptDebitSucceeded=true;
                 }else if(directNaturalWater){
                     ResourceNode* water=naturalWaterNodeAtAccess(
                         world_,r.navigationTarget);
@@ -4232,6 +4496,8 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                         return;
                     }
                     --water->quantity;
+                    receiptDebitSucceeded=true;
+                    receiptNaturalWater=(r.goal==Goal::Drink);
                     if(r.goal==Goal::Drink){
                         const double exposure=world_.environmentalResidues.exposureAt(r.navigationTarget);
                         recordContaminatedWaterExposure(c.health,exposure,world_.minute);
@@ -4246,8 +4512,43 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                                && child->needs.thirst>ParentingFeedNeedThreshold
                                && child->needs.thirst>=ruleset_.utilityAI.urgentThreshold
                                && held!=runtime_.end() && sameGridPos(held->second.pos,r.pos)){
+                                const Needs childNeedsBefore=child->needs;
                                 --water->quantity;
                                 child->needs.apply({0,-ParentingWaterRelief,0,0,0});
+                                if(completionReceiptObservationEnabled_){
+                                    CompletionReceipt receipt;
+                                    receipt.minute=world_.minute;
+                                    receipt.kind=CompletionReceiptKind::Drink;
+                                    receipt.outcome=CompletionReceiptOutcome::AtSourceWaterGrant;
+                                    receipt.stage=CompletionReceiptStage::CareContact;
+                                    receipt.reason=CompletionReceiptReason::AtSourceWater;
+                                    receipt.actor=c.id;
+                                    receipt.recipient=child->id;
+                                    receipt.targetCharacter=child->id;
+                                    receipt.targetKind=CompletionReceiptTargetKind::NaturalWaterAccess;
+                                    receipt.targetPos=r.navigationTarget;
+                                    receipt.goal=r.goal;
+                                    receipt.actionType=a.type;
+                                    receipt.actionRemainingBefore=a.remainingTicks;
+                                    receipt.actionRemainingAfter=a.remainingTicks;
+                                    receipt.actionDurationTicks=emergencyUseDurationTicks(r.goal);
+                                    receipt.hasSpatialTarget=true;
+                                    receipt.consumedNaturalWater=true;
+                                    receipt.additionalRecipientUnitConsumed=true;
+                                    receipt.recipientReceivedCare=true;
+                                    receipt.paid=true;
+                                    receipt.actorNeedsBefore=receiptNeedsBefore;
+                                    receipt.actorNeedsAfter=c.needs;
+                                    receipt.recipientNeedsBefore=childNeedsBefore;
+                                    receipt.recipientNeedsAfter=child->needs;
+                                    receipt.recipientHungerDelta=child->needs.hunger-childNeedsBefore.hunger;
+                                    receipt.recipientThirstDelta=child->needs.thirst-childNeedsBefore.thirst;
+                                    receipt.actorFoodUnitsBefore=receiptFoodBefore;
+                                    receipt.actorFoodUnitsAfter=receiptFoodBefore;
+                                    receipt.actorWaterUnitsBefore=receiptWaterBefore;
+                                    receipt.actorWaterUnitsAfter=receiptWaterBefore;
+                                    appendCompletionReceipt(receipt);
+                                }
                                 recordContaminatedWaterExposure(child->health,exposure,world_.minute);
                                 emit(c.name+" gave "+child->name+" water at the source");
                             }
@@ -4257,6 +4558,8 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                     c.civilization.inventory,1)){
                     failPlan(c,r);
                     return;
+                }else{
+                    receiptDebitSucceeded=true;
                 }
             }
             if(r.goal==Goal::UseToilet){
@@ -4288,6 +4591,17 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                                c.needs.sleep,facilityEffectiveness01(*safer))
                               +SleepEnvironmentContract::ReplanCostImprovement
                               <sleepCandidateCost(environment,false,0,c.needs.sleep,1.0)){
+                            if(completionReceiptObservationEnabled_){
+                                CompletionReceipt receipt=makeActionCompletionReceipt(
+                                    c,r,CompletionReceiptOutcome::Interrupted,
+                                    CompletionReceiptReason::Replan);
+                                receipt.stage=CompletionReceiptStage::SessionEnd;
+                                receipt.actionRemainingBefore=a.remainingTicks;
+                                receipt.actionRemainingAfter=0;
+                                receipt.actorNeedsBefore=receiptNeedsBefore;
+                                receipt.actorNeedsAfter=c.needs;
+                                appendCompletionReceipt(receipt);
+                            }
                             closeDiagnosticSleepSession(c.id,c.needs.sleep,SleepDiagnosticEnd::Replan);
                             if(sleepDiagnosticsEnabled_){
                                 ++sleepDiagnostics_[c.id].replans;
@@ -4322,11 +4636,21 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                     return;
                 }
             }
+            FacilityId receiptSleepFacilityId=0;
+            GridPos receiptSleepFacilityPos=r.pos;
+            bool receiptSleepProtected=false;
             {
             ConstructedFacility* settlementSleepFacility=
                 r.goal==Goal::Sleep
                     ? bestOperationalSleepFacility(world_,r.pos,0)
                     : nullptr;
+            receiptSleepFacilityId=
+                settlementSleepFacility!=nullptr ? settlementSleepFacility->id : 0;
+            receiptSleepFacilityPos=
+                settlementSleepFacility!=nullptr ? settlementSleepFacility->pos : r.pos;
+            receiptSleepProtected=
+                settlementSleepFacility!=nullptr
+                && facilityProvidesWeatherProtection(settlementSleepFacility->kind);
             if(settlementSleepFacility!=nullptr
                && !sleepFacilityHasCapacityFor(c.id,*settlementSleepFacility)){
                 failPlan(c,r);
@@ -4336,10 +4660,36 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
             if(r.goal==Goal::Sleep){
                 SleepEnvironmentEvaluation evaluation;
                 const double recovery=sleepRecoveryPerMinuteAt(world_,r.pos,settlementSleepFacility,
-                    sleepDiagnosticsEnabled_ ? &evaluation : nullptr);
+                    (sleepDiagnosticsEnabled_ || completionReceiptObservationEnabled_) ? &evaluation : nullptr);
                 recordDiagnosticSleepMinute(c,recovery,evaluation,settlementSleepFacility!=nullptr
                     && facilityProvidesWeatherProtection(settlementSleepFacility->kind));
                 c.needs.apply({0,0,-recovery,0,0});
+                if(completionReceiptObservationEnabled_){
+                    CompletionReceipt receipt=makeActionCompletionReceipt(
+                        c,r,CompletionReceiptOutcome::SleepMinuteCredit,
+                        CompletionReceiptReason::None);
+                    receipt.stage=CompletionReceiptStage::SessionMinute;
+                    receipt.actionRemainingBefore=a.remainingTicks;
+                    receipt.actionRemainingAfter=a.remainingTicks-1;
+                    receipt.targetKind=receiptSleepFacilityId!=0
+                        ? CompletionReceiptTargetKind::SettlementFacility
+                        : CompletionReceiptTargetKind::GroundTile;
+                    receipt.targetFacility=receiptSleepFacilityId;
+                    receipt.targetPos=receiptSleepFacilityId!=0
+                        ? receiptSleepFacilityPos
+                        : (r.navigationHasTarget ? r.navigationTarget : r.pos);
+                    receipt.actorNeedsBefore=before;
+                    receipt.actorNeedsAfter=c.needs;
+                    receipt.actorFoodUnitsBefore=receiptFoodBefore;
+                    receipt.actorFoodUnitsAfter=receiptFoodBefore;
+                    receipt.actorWaterUnitsBefore=receiptWaterBefore;
+                    receipt.actorWaterUnitsAfter=receiptWaterBefore;
+                    receipt.sleepRecoveryGross=recovery;
+                    receipt.sleepRecoveryApplied=before.sleep-c.needs.sleep;
+                    receipt.protectedSleep=receiptSleepProtected;
+                    receipt.exposedEmergencyOnly=evaluation.exposedEmergencyOnly;
+                    appendCompletionReceipt(receipt);
+                }
                 appliedSleepRecovery=true;
             }else if(r.goal==Goal::UseToilet && sanitationSite!=nullptr){
                 c.needs.apply(
@@ -4366,6 +4716,51 @@ void Simulation::advanceAction(Character& c,Runtime& r,bool& appliedSleepRecover
                     *settlementSleepFacility,
                     facilityWearPerUse(settlementSleepFacility->kind));
             }
+            }
+            if(a.remainingTicks<=1 && completionReceiptObservationEnabled_
+               && (r.goal==Goal::Eat || r.goal==Goal::Drink || r.goal==Goal::Sleep)){
+                CompletionReceipt receipt=makeActionCompletionReceipt(
+                    c,r,CompletionReceiptOutcome::Completed,
+                    r.goal==Goal::Sleep
+                        ? (c.needs.sleep<=RestedSleepNeedTarget
+                            ? CompletionReceiptReason::Rested
+                            : CompletionReceiptReason::Budget)
+                        : CompletionReceiptReason::None);
+                receipt.stage=CompletionReceiptStage::FinalTick;
+                receipt.actionRemainingBefore=a.remainingTicks;
+                receipt.actionRemainingAfter=0;
+                receipt.actorNeedsBefore=receiptNeedsBefore;
+                receipt.actorNeedsAfter=c.needs;
+                receipt.actorFoodUnitsBefore=receiptFoodBefore;
+                receipt.actorFoodUnitsAfter=c.civilization.inventory.count(
+                    ItemKind::RawMaterial,MaterialKind::PlantFood);
+                receipt.actorWaterUnitsBefore=receiptWaterBefore;
+                receipt.actorWaterUnitsAfter=portableWaterCount(c.civilization.inventory);
+                if(r.goal==Goal::Eat){
+                    receipt.consumedFood=true;
+                    receipt.paid=receiptDebitSucceeded
+                        || a.remainingTicks<emergencyUseDurationTicks(r.goal);
+                    if(receiptDebitThisTick && receiptDebitSucceeded) receipt.paid=true;
+                }else if(r.goal==Goal::Drink){
+                    receipt.consumedWater=!receiptNaturalWater;
+                    receipt.consumedNaturalWater=receiptNaturalWater;
+                    receipt.paid=receiptDebitSucceeded
+                        || a.remainingTicks<emergencyUseDurationTicks(r.goal);
+                    if(receiptNaturalWater){
+                        receipt.targetKind=CompletionReceiptTargetKind::NaturalWaterAccess;
+                        receipt.targetPos=r.navigationTarget;
+                    }
+                }else if(r.goal==Goal::Sleep){
+                    receipt.targetKind=receiptSleepFacilityId!=0
+                        ? CompletionReceiptTargetKind::SettlementFacility
+                        : CompletionReceiptTargetKind::GroundTile;
+                    receipt.targetFacility=receiptSleepFacilityId;
+                    receipt.targetPos=receiptSleepFacilityId!=0
+                        ? receiptSleepFacilityPos
+                        : (r.navigationHasTarget ? r.navigationTarget : r.pos);
+                    receipt.protectedSleep=receiptSleepProtected;
+                }
+                appendCompletionReceipt(receipt);
             }
             if(--a.remainingTicks<=0){
                 if(r.goal==Goal::Sleep) closeDiagnosticSleepSession(c.id,c.needs.sleep,
@@ -4990,7 +5385,8 @@ void Simulation::advanceDependentCare()
             }
             if(runtime.pendingContext.active() || !runtime.plan.empty()){
                 cancelRuntimeActivityForCriticalReplan(
-                    *provisionCaregiver,runtime);
+                    *provisionCaregiver,runtime,
+                    CompletionReceiptReason::DependentCarePreemption);
                 emit(
                     provisionCaregiver->name
                     +" preempted lower-priority activity to secure "
@@ -5027,7 +5423,8 @@ void Simulation::advanceDependentCare()
         if(runtime.pendingContext.active() || !runtime.plan.empty()){
             if(!criticalDirectCare) continue;
             cancelRuntimeActivityForCriticalReplan(
-                *chosenCaregiver,runtime);
+                *chosenCaregiver,runtime,
+                CompletionReceiptReason::DependentCarePreemption);
             emit(
                 chosenCaregiver->name
                 +" preempted lower-priority activity for urgent dependent care of "
@@ -5295,7 +5692,7 @@ void Simulation::evaluateDailyMortality()
             // A terminal carrier cannot own the next tick's care window.
             // Release at the death boundary, before observation or save.
             runtimeIt->second.dependentEscort.clear();
-            clearRuntimeActivity(runtimeIt->second);
+            clearRuntimeActivity(runtimeIt->second,CompletionReceiptReason::Death);
         }
         // The receiver can also die after a living holder already moved it
         // this tick. Cancel only the matching custody and escort leg here;
@@ -5307,11 +5704,13 @@ void Simulation::evaluateDailyMortality()
                 && pending.kind==ContextActionKind::Parenting
                 && pending.parentingTarget==due.id;
             if(!holdingDependent && !awaitingCare) continue;
-            const auto* carrier=findFamilyCharacter(world_,holderId);
+            auto* carrier=findFamilyCharacter(world_,holderId);
             if(!carrier || !carrier->alive) continue;
             if(awaitingCare){
                 // Nothing can settle for this recipient. Free only the
                 // unclaimed approach and never record a care attempt or cost.
+                recordPendingFeedInterruption(
+                    *carrier,holder,CompletionReceiptReason::DependentDied);
                 finishCognitiveStep(holderId,pending.token,
                     CognitiveStepResult::Cancelled,"dependent-died");
                 pending.clear();
@@ -5801,7 +6200,7 @@ void Simulation::step(){
         if(!c.alive){
             r.dependentRest.clear();
             r.dependentEscort.clear();
-            clearRuntimeActivity(r);
+            clearRuntimeActivity(r,CompletionReceiptReason::Death);
             continue;
         }
 
@@ -5934,7 +6333,8 @@ void Simulation::step(){
                    ||r.socialActive){
                     // A real threat supersedes lower-priority tasks; do not
                     // count this voluntary interruption as a failed action.
-                    cancelRuntimeActivityForCriticalReplan(c,r);
+                    cancelRuntimeActivityForCriticalReplan(
+                        c,r,CompletionReceiptReason::PredatorEscape);
                 }
                 clearNavigation(r);
                 // Honours terrain obstacles, climate and health movement
