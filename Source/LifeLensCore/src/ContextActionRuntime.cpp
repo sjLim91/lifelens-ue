@@ -68,11 +68,11 @@ bool closeDependentCareKin(
 }
 
 bool hasLivingBiologicalParent(
-    World& world,
+    const World& world,
     const Character& child)
 {
     for(CharacterId parentId:child.parentIds){
-        Character* parent=findContextCharacter(world,parentId);
+        const Character* parent=findObservedCharacter(world,parentId);
         if(parent!=nullptr && parent->alive) return true;
     }
     return false;
@@ -159,6 +159,22 @@ bool Simulation::completeExternalContextAction(
     return completed;
 }
 
+Simulation::CaregiverRole Simulation::existingCaregiverRole(
+    const World& world,const HouseholdBook& households,
+    const GenealogyBook& genealogy,const Character& actor,
+    const Character* child)
+{
+    // The same authorization is read from the live or incoming saved world.
+    if(!actor.alive || child==nullptr || !child->alive) return CaregiverRole::Ineligible;
+    if(isParentOf(actor,*child)) return CaregiverRole::BiologicalParent;
+    if(!lifeStageProfile(actor.lifeStage).canParent) return CaregiverRole::Ineligible;
+    const bool householdCaregiver=sameDependentCareHousehold(households,actor.id,child->id);
+    const bool kinCaregiver=closeDependentCareKin(genealogy,actor.id,child->id);
+    const bool orphanCommunityCaregiver=!hasLivingBiologicalParent(world,*child);
+    const bool fallbackCaregiver=householdCaregiver || kinCaregiver || orphanCommunityCaregiver;
+    return fallbackCaregiver ? CaregiverRole::ExistingFallback : CaregiverRole::Ineligible;
+}
+
 bool Simulation::completeContextAction(
     Character& actor,
     Runtime& runtime,
@@ -167,7 +183,41 @@ bool Simulation::completeContextAction(
 {
     PendingContextAction& pending=runtime.pendingContext;
     if(!actor.alive || !pending.active() || pending.token!=token) return false;
+    // Arbitration retires only the matching context route, never an independent
+    // physical plan or a continuing transport obligation.
+    const auto cancelOwnedContext=[this](Runtime& other,int requiredRadius=-1){
+        const auto& action=other.pendingContext;
+        if(action.hasSpatialTarget &&other.navigationHasTarget
+           &&sameGridPos(other.navigationTarget,action.targetPos)
+           &&(requiredRadius<0 ||other.navigationArrivalRadius==requiredRadius)
+           &&other.plan.empty() &&!other.dependentEscort.active()
+           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
+            clearNavigation(other);
+        other.pendingContext.clear();
+    };
+    // A hunt token owns only the approach endpoint actually recorded on it:
+    // never a newer unrelated route, an independent physical plan or a route
+    // with a different arrival radius.
+    const auto clearOwnedHuntApproach=[&]{
+        if(pending.kind!=ContextActionKind::Civilization
+           ||pending.civilization.intent!=CivilizationIntent::Hunt
+           ||!pending.hasSpatialTarget ||!runtime.navigationHasTarget
+           ||!sameGridPos(runtime.navigationTarget,pending.targetPos)
+           ||!runtime.plan.empty() ||runtime.dependentEscort.active()
+           ||runtime.gatherProspect.active() ||runtime.tradeJourney.active)
+            return;
+        // An obstructed diagonal uses radius zero, unlike an ordinary
+        // adjacent hunt. A different radius can belong to another action.
+        const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
+            &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
+        if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
+            clearNavigation(runtime);
+    };
     if(contextActionExpired(pending,world_.minute)){
+        // Native, delegated-tick and explicit completion all retire the same
+        // expired hunt. A moving animal does not own a newer unrelated route:
+        // only the approach endpoint actually recorded on this token counts.
+        clearOwnedHuntApproach();
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
                 world_,pending.civilization.resourceNode);
@@ -176,7 +226,33 @@ bool Simulation::completeContextAction(
                 node ? node->quantity : 0,"expired");
         }
         finishCognitiveStep(actor.id,token,CognitiveStepResult::Expired,"action-expired");
-        pending.clear();
+        if(pending.kind==ContextActionKind::KnowledgeTeaching
+           &&pending.knowledgeTeachingTechnique!=TechniqueId::None)
+            cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Retrieve)
+            // Only the original radius-one storage approach is owned by
+            // the expired retrieval, never another physical plan.
+            cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Gather
+                &&pending.gatherGoal.active())
+            // The original linked goal owns only its radius-one resource
+            // approach, not a separate physical commitment.
+            cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Parenting
+                &&pending.parentingAction==ParentingAction::Feed){
+            // An old approach can target the child's previous OR current
+            // cell. Do not retire a separate route or the actor's own plan.
+            const auto child=runtime_.find(pending.parentingTarget);
+            const bool feedRoute=runtime.navigationHasTarget &&runtime.navigationArrivalRadius==1
+                &&((pending.hasSpatialTarget &&sameGridPos(runtime.navigationTarget,pending.targetPos))
+                   ||(child!=runtime_.end() &&sameGridPos(runtime.navigationTarget,child->second.pos)));
+            if(feedRoute &&runtime.plan.empty() &&!runtime.dependentEscort.active()
+               &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active)
+                clearNavigation(runtime);
+            pending.clear();
+        }else pending.clear();
         return false;
     }
     SubsistenceAnimalLookup huntTarget;
@@ -187,8 +263,8 @@ bool Simulation::completeContextAction(
         if(huntTarget.ambiguous){
             finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
                 "ambiguous-hunt-target");
+            clearOwnedHuntApproach();
             pending.clear();
-            clearNavigation(runtime);
             return false;
         }
     }
@@ -212,30 +288,19 @@ bool Simulation::completeContextAction(
     }
 
     if(hunting){
+        // Elapsed time and real contact precede any attempt or failure
+        // learning. A premature or shore-blocked ACK keeps the issued token.
         if(!huntTarget.animal
-           ||!contextActionNearTarget(resolvedPosition,huntTarget.animal->position,1))
-            return false;
-        // Unlike legacy ACK-only work, hunting pays an explicit Core duration.
-        if(world_.minute-pending.issuedMinute<contextActionDurationTicks(pending))
+           ||world_.minute-pending.issuedMinute<contextActionDurationTicks(pending)
+           ||!subsistenceHuntContact(world_,resolvedPosition,huntTarget.animal->position))
             return false;
     }
 
-    // Arbitration retires only the matching care route, never an independent
-    // physical plan or a continuing transport obligation.
-    const auto cancelCompetingCare=[this](Runtime& other){
-        const auto& care=other.pendingContext;
-        if(care.hasSpatialTarget &&other.navigationHasTarget
-           &&sameGridPos(other.navigationTarget,care.targetPos)
-           &&other.plan.empty() &&!other.dependentEscort.active()
-           &&!other.gatherProspect.active() &&!other.tradeJourney.active)
-            clearNavigation(other);
-        other.pendingContext.clear();
-    };
     if(pending.kind==ContextActionKind::Parenting){
         for(const auto& entry:runtime_){
             if(entry.first!=actor.id
                &&entry.second.dependentEscort.child==pending.parentingTarget){
-                cancelCompetingCare(runtime);
+                cancelOwnedContext(runtime);
                 return false;
             }
         }
@@ -244,6 +309,11 @@ bool Simulation::completeContextAction(
     if(pending.kind==ContextActionKind::Parenting
        &&pending.parentingAction==ParentingAction::ToiletAssist
        &&pending.sanitationSiteId!=0 &&pending.civilization.quantity==2){
+        // A destination ACK is not evidence that the child was picked up.
+        if(runtime.dependentEscort.child!=pending.parentingTarget){
+            cancelOwnedContext(runtime,0);
+            return false;
+        }
         auto child=runtime_.find(pending.parentingTarget);
         if(child==runtime_.end() ||!sameGridPosition(resolvedPosition,pending.targetPos))
             return false;
@@ -393,6 +463,18 @@ bool Simulation::completeContextAction(
                 reportGatherGoalResult(actor,pending,inventoryBefore,
                     resourceBefore,"already-satisfied");
                 pending.clear();
+                return false;
+            }
+            // Personal water can be used while walking to an autonomous deposit.
+            // Cancel that issued surplus order without changing its amount or
+            // disabling an explicit low-level local transfer of owned water.
+            if(decision.intent==CivilizationIntent::Store && decision.item==ItemKind::RawMaterial
+               && decision.material==MaterialKind::Water
+               && portableWaterCount(actor.civilization.inventory)-PortableProvisionCarryTarget
+                      <std::max(1,decision.quantity)){
+                finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                    "closed-without-execution-evidence");
+                cancelOwnedContext(runtime,1);
                 return false;
             }
             GatherToolUseProfile gatherTool;
@@ -880,6 +962,14 @@ bool Simulation::completeContextAction(
                 pending.clear();return advanced;
             }
             const TechniqueId technique=pending.knowledgeTeachingTechnique;
+            // A formal lesson admitted before the learner took custody did
+            // not occur. Contact alone cannot pay for or teach that lesson.
+            if(technique!=TechniqueId::None &&learnerRuntime->second.dependentEscort.active()){
+                finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
+                    "learner-escorting-dependent");
+                cancelOwnedContext(runtime,1);
+                return false;
+            }
             if(technique==TechniqueId::None
                || !actor.civilization.knowledge.knowsAtLeast(
                     technique,KnowledgeLevel::Reproducible)
@@ -894,6 +984,26 @@ bool Simulation::completeContextAction(
                 return false;
             }
 
+            // A valid lesson can find its learner already resting. The teacher
+            // who actually arrived experienced a rejected attempt, not a test
+            // of the pupil's comprehension or trust. A remote ACK cannot
+            // supply that firsthand evidence.
+            const auto& pupil=learnerRuntime->second;
+            if(pupil.goal==Goal::Sleep &&pupil.announced
+               &&pupil.actionIndex<pupil.plan.size() &&!sleepInterruptedByUrgentNeed(*learner)){
+                const auto action=pupil.plan[pupil.actionIndex].type;
+                if(action==ActionType::Use ||(action==ActionType::EmergencyUse
+                   &&(!pupil.navigationHasTarget ||pupil.navigationArrived))){
+                    if(!contextActionNearTarget(runtime.pos,pupil.pos,1))return false;
+                    runtime.socialCooldownUntilMinute=world_.minute+20;
+                    emitCoreContextOutcome(actor,pending,learner->id,CoreContextOutcomeCode::TeachingRejected);
+                    // The teacher did spend this action at the target. Use the
+                    // standard completed-attempt settlement used by other failed
+                    // lessons; the outcome records no successful instruction.
+                    completed=true;
+                    break;
+                }
+            }
             const TechniqueTransmissionOutcome outcome=teachTechnique(
                 socialKnowledge_,actor,*learner,technique,relationships_,
                 world_.seed,world_.minute,
@@ -951,31 +1061,9 @@ bool Simulation::completeContextAction(
 
         case ContextActionKind::Parenting: {
             Character* child=findContextCharacter(world_,pending.parentingTarget);
-            const bool biologicalParent =
-                child!=nullptr && isParentOf(actor,*child);
-            const bool eligibleFallbackAdult =
-                child!=nullptr
-                && !biologicalParent
-                && actor.alive
-                && child->alive
-                && lifeStageProfile(actor.lifeStage).canParent;
-            const bool householdCaregiver =
-                eligibleFallbackAdult
-                && sameDependentCareHousehold(
-                    households_,actor.id,child->id);
-            const bool kinCaregiver =
-                eligibleFallbackAdult
-                && closeDependentCareKin(
-                    genealogy_,actor.id,child->id);
-            const bool orphanCommunityCaregiver =
-                eligibleFallbackAdult
-                && !hasLivingBiologicalParent(world_,*child);
-            const bool fallbackCaregiver =
-                householdCaregiver
-                || kinCaregiver
-                || orphanCommunityCaregiver;
-            if(child==nullptr || !child->alive
-               || (!biologicalParent && !fallbackCaregiver)){
+            const auto role=existingCaregiverRole(world_,households_,genealogy_,actor,child);
+            const bool fallbackCaregiver=role==CaregiverRole::ExistingFallback;
+            if(role==CaregiverRole::Ineligible){
                 emitCoreContextOutcome(
                     actor,pending,pending.parentingTarget,
                     CoreContextOutcomeCode::ParentingRejected);
@@ -1000,9 +1088,27 @@ bool Simulation::completeContextAction(
                 if(site==nullptr || !site->active
                    || !validPrimitiveSanitationSiteKind(site->kind)
                    || !sameGridPosition(site->pos,resolvedPosition)){
+                    // A remote ACK or stale reference is not a personal trial.
+                    // The actor and child reached the named, now-closed site.
+                    if(pending.hasSpatialTarget &&sameGridPosition(runtime.pos,resolvedPosition)
+                       &&parentingActionAllowed(pending.parentingAction,child->lifeStage)
+                       &&reachedClosedSanitationSite(site,pending.targetPos,runtime.pos,childRuntime->second.pos)){
+                        emitCoreContextOutcome(actor,pending,child->id,
+                            CoreContextOutcomeCode::ParentingRejected);
+                    }
                     pending.clear();
                     return false;
                 }
+            }
+
+            // The resolved contact is real (including an external executor's arrival),
+            // but a directly resting dependent did not participate in a play session.
+            if(pending.parentingAction==ParentingAction::Play
+               && requiresDirectCare(child->lifeStage) && childRuntime->second.dependentRest.active()){
+                runtime.pos=resolvedPosition;
+                emitCoreContextOutcome(actor,pending,child->id,CoreContextOutcomeCode::ParentingRejected);
+                completed=true; // Settle the caregiver's attempt, not a success for the child.
+                break;
             }
 
             const bool dependentSleep=pending.parentingAction==ParentingAction::PutToSleep
@@ -1074,7 +1180,7 @@ bool Simulation::completeContextAction(
                         || pending.parentingAction==ParentingAction::Bathe)
                        && competing.parentingAction==ParentingAction::Feed)
                         continue;
-                    cancelCompetingCare(runtimeEntry.second);
+                    cancelOwnedContext(runtimeEntry.second);
                 }
             }
 

@@ -19,7 +19,7 @@ export function restoreDurableRuntime(core: RestoreRuntime, saved: PersistedWorl
   if (overview.worldSeed !== saved.worldSeed || Number(overview.minute) !== saved.minute) {
     throw Error('복원된 세계의 식별자나 시간이 저장된 기록과 다릅니다.');
   }
-  const earth = core.earthScenario(overview);
+  const earth = core.earthScenario(overview, true);
   // Core observes latitude/longitude with finite precision. Match the same
   // allowance as the tab-exit handoff; this is not permission to bind/move it.
   if (origin ? (!earth.available

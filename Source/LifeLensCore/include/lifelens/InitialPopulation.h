@@ -8,6 +8,7 @@
 
 #include "Aging.h"
 #include "Character.h"
+#include "FounderRandom.h"
 #include "Genetics.h"
 
 namespace lifelens {
@@ -17,6 +18,7 @@ inline double clampFounderValue(double value,double low,double high)
     return std::max(low,std::min(high,value));
 }
 
+template<class Draws=LegacyFounderRandom>
 inline Character generateFounder(
     CharacterId id,
     const std::string& name,
@@ -28,14 +30,15 @@ inline Character generateFounder(
     founder.id=id;
     founder.name=name;
     founder.sex=sex;
-    founder.personality=Personality::generate(rng);
-    founder.genetics=generateFounderGenetics(rng);
+    using Normal=typename Draws::Normal;
+    founder.personality=Personality::generate<Normal>(rng);
+    founder.genetics=generateFounderGenetics<Normal>(rng);
 
-    std::normal_distribution<double> needDistribution(0.20,0.07);
+    Normal needDistribution(0.20,0.07);
     auto need=[&](){ return clampFounderValue(needDistribution(rng),0.06,0.38); };
     founder.needs={need(),need(),need(),need(),need()};
 
-    std::normal_distribution<double> bodyRate(1.0,0.08);
+    Normal bodyRate(1.0,0.08);
     founder.baseMetabolism=clampFounderValue(bodyRate(rng),0.82,1.18);
     founder.baseSleepTendency=clampFounderValue(bodyRate(rng),0.82,1.18);
     founder.metabolism=founder.baseMetabolism;
@@ -58,11 +61,10 @@ inline Character generateFounder(
     // Formal New Game founders start as independent adults. Keeping the birth
     // minute authoritative lets the existing Growth/Aging system advance them
     // naturally instead of storing a separate mutable age field.
-    std::uniform_int_distribution<int> ageYears(25,34);
-    std::uniform_int_distribution<int> birthdayOffset(0,LifeMinutesPerYear-1);
-    const int age=ageYears(rng);
+    const int age=Draws::integer(rng,25,34);
+    const int birthdayOffset=Draws::integer(rng,0,LifeMinutesPerYear-1);
     founder.hasBirthMinute=true;
-    founder.birthMinute=currentMinute-(age*LifeMinutesPerYear)-birthdayOffset(rng);
+    founder.birthMinute=currentMinute-(age*LifeMinutesPerYear)-birthdayOffset;
     founder.lifeStage=lifeStageForAgeYears(age);
     founder.lifeCondition=lifeConditionForAge(age,founder.genetics.healthPotential,0);
     founder.alive=true;
@@ -70,6 +72,7 @@ inline Character generateFounder(
     return founder;
 }
 
+template<class Draws=LegacyFounderRandom>
 inline std::vector<Character> generateInitialFounders(std::mt19937_64& rng,int currentMinute)
 {
     // Keep the pool in Core for the first authoritative slice. A later
@@ -84,15 +87,15 @@ inline std::vector<Character> generateInitialFounders(std::mt19937_64& rng,int c
         "Chaewon","Naeun","Jiwon","Yuna","Soyeon","Eunji"
     };
 
-    std::shuffle(maleNames.begin(),maleNames.end(),rng);
-    std::shuffle(femaleNames.begin(),femaleNames.end(),rng);
+    Draws::shuffle(maleNames,rng);
+    Draws::shuffle(femaleNames,rng);
 
     std::vector<Character> founders;
     founders.reserve(4);
-    founders.push_back(generateFounder(1,maleNames[0],Sex::Male,rng,currentMinute));
-    founders.push_back(generateFounder(2,maleNames[1],Sex::Male,rng,currentMinute));
-    founders.push_back(generateFounder(3,femaleNames[0],Sex::Female,rng,currentMinute));
-    founders.push_back(generateFounder(4,femaleNames[1],Sex::Female,rng,currentMinute));
+    founders.push_back(generateFounder<Draws>(1,maleNames[0],Sex::Male,rng,currentMinute));
+    founders.push_back(generateFounder<Draws>(2,maleNames[1],Sex::Male,rng,currentMinute));
+    founders.push_back(generateFounder<Draws>(3,femaleNames[0],Sex::Female,rng,currentMinute));
+    founders.push_back(generateFounder<Draws>(4,femaleNames[1],Sex::Female,rng,currentMinute));
     return founders;
 }
 

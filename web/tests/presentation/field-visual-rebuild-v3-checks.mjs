@@ -12,6 +12,90 @@ export function fieldVisualRebuildV3Checks({test,source,chunk,windowOf}){
   const {ResidentContinuity}=source('runtime/resident-continuity.ts');
   const {drawFieldResident}=source('render/field-resident-presentation.ts');
 
+  test('Legacy vector fallback preserves explicitly observed Fiber wrap structure without synthetic garments',()=>{
+    const garment={item:'PrimitiveWrap',material:'Fiber',quantity:1,quality:.67,durability:1};
+    const base={id:'resident-actual-shape',name:'관찰자',sex:'Male'};
+    const draw=(wornGarment,pose='idle',facing='S',mode='vector')=>{
+      const calls=[],ctx={};
+      for(const fn of ['save','restore','translate','scale','rotate','beginPath',
+        'ellipse','fill','stroke','moveTo','lineTo','closePath','quadraticCurveTo','transform']){
+        ctx[fn]=(...args)=>calls.push([fn,...args,ctx.fillStyle,ctx.strokeStyle,ctx.lineWidth]);
+      }
+      const resident={...base,civilization:wornGarment===undefined?undefined:{wornGarment}};
+      const original=JSON.stringify(resident);
+      let observed;
+      const art=mode==='rig'?{rigResidentsEnabled:true,
+        drawRigResident:(_ctx,_sex,wrapped)=>{observed=wrapped;return true;}}:
+        mode==='loaded'?{drawResidentFrame:(_ctx,_sex,wrapped)=>{observed=wrapped;return true;}}:
+        {drawResidentFrame:(_ctx,_sex,wrapped)=>{observed=wrapped;return false;}};
+      drawFieldResident(ctx,resident,120,210,65,100,{facing,pose,step:0},art);
+      assert.equal(JSON.stringify(resident),original);
+      return {calls,observed};
+    };
+    for(const [pose,facing] of [['idle','S'],['idle','N'],['sleep','SW'],['walk','E']]){
+      const neutral=draw(undefined,pose,facing);
+      for(const unknown of [null,{...garment,material:'Hide'},{...garment,quantity:0},{...garment,durability:0},{...garment,quality:NaN}]){
+        assert.deepEqual(draw(unknown,pose,facing),neutral,'unsupported/invalid/absent garment must preserve neutral fallback');
+      }
+      const worn=draw(garment,pose,facing);
+      assert.equal(worn.observed,true);
+      assert.ok(worn.calls.length>neutral.calls.length,'valid worn wrap must have distinct actual vector structure');
+      const strands=(colour)=>{
+        const i=worn.calls.findIndex(c=>c[0]==='stroke'&&c.at(-2)===colour);
+        assert.ok(i>=0,'actual weave strand group is missing');
+        const from=worn.calls.findLastIndex((c,j)=>j<i&&c[0]==='beginPath');
+        return worn.calls.slice(from+1,i).filter(c=>c[0]==='lineTo');
+      };
+      assert.equal(strands('#72563b').length,3,'longitudinal fiber structure');
+      assert.equal(strands('#e0c394').length,4,'crossing transverse fibers');
+      for(const name of ['translate','rotate','transform']){
+        assert.equal(worn.calls.filter(c=>c[0]===name).length-neutral.calls.filter(c=>c[0]===name).length,0,
+          'material cue must not move the pose or ground point');
+      }
+      assert.deepEqual(worn,draw(garment,pose,facing),'same observed input and pose must paint deterministically');
+      for(const mode of ['rig','loaded']){
+        const normal=draw(garment,pose,facing,mode);
+        assert.equal(normal.observed,true);
+        assert.deepEqual(normal.calls,draw(undefined,pose,facing,mode).calls,'normal atlas path must not enter vector decoration');
+      }
+    }
+  });
+
+  test('Observed fiber wraps show crossed material strands inside their own panels only',()=>{
+    const {wardrobe}=source('render/field-figure-costume.ts');
+    const previousPath2D=globalThis.Path2D;
+    try{
+      globalThis.Path2D=class {constructor(d){this.d=d;}};
+      const sample=(wrap,row,worn=false,fine=false)=>{
+        const panels=[],stack=[],outside=[];let panel;
+        const c={save(){stack.push(panel);},restore(){assert.ok(stack.length);panel=stack.pop();},
+          translate(){},scale(){},rotate(){},transform(){},clip(path){
+            assert.ok(path.d?.startsWith('M'));panel={shape:path.d,strands:[]};panels.push(panel);
+          }};
+        const b={c,path(d,fill,stroke,width){if(panel)panel.strands.push({d,fill,stroke,width});else outside.push(d);},
+          oval(){},gradient(){return '#9d734d';},segment(){}};
+        const state={pose:'idle',phase:0,stage:'Adult',female:false,row,wrap,worn,fine};
+        const {tunic,hem}=wardrobe(b,{skin:'#e6bb94',hair:'#252a2b'},state);
+        tunic([0,-22],[0,0],0,row===0);hem([0,0],0,0,0);
+        assert.equal(stack.length,0,'garment clipping leaked into anatomy or later draws');
+        assert.equal(panel,undefined);
+        if(wrap&&worn)assert.ok(outside.some(d=>d.startsWith('M-4 -16 L-1 -17')),'damage patch must remain above, not inside weave clip');
+        if(wrap&&fine)assert.ok(outside.some(d=>d.startsWith('M-8 -21 Q-1 -13')),'fine binding must remain above, not inside weave clip');
+        return panels;
+      };
+      assert.deepEqual(sample(false,0),[],'unobserved wrap must retain neutral original layer');
+      for(const [row,worn,fine] of [[0,false,false],[4,false,false],[0,true,false],[0,false,true]]){
+        const panels=sample(true,row,worn,fine);
+        assert.equal(panels.length,2,'both the diagonal drape and visible apron need fiber structure');
+        for(const {strands} of panels){
+          const lines=[...new Set(strands.filter(s=>!s.fill&&s.stroke).map(s=>s.d))];
+          assert.ok(lines.length>=3,'a gradient or parallel hatch cannot depict crossed woven strands');
+          assert.ok(lines.every(d=>(d.match(/M/g)??[]).length>=3),'material construction must repeat across the panel');
+        }
+        assert.deepEqual(sample(true,row,worn,fine),panels,'same Core garment/pose must paint identically');
+      }
+    }finally{if(previousPath2D===undefined)delete globalThis.Path2D;else globalThis.Path2D=previousPath2D;}
+  });
   test('V3 terrain paints continuously through actual neighboring Core land',()=>{
     const a=chunk(0,0,'None',.53,{forestCoverage01:.83,grassCoverage01:.17});
     const b=chunk(1,0,'None',.49,{forestCoverage01:.14,grassCoverage01:.9});

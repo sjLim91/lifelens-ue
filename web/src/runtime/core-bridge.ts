@@ -303,16 +303,21 @@ export class LifeLensCoreBridge {
     );
   }
 
-  earthScenario(overview: WorldOverview): CoreEarthScenarioObservation {
+  earthScenario(overview: WorldOverview, restoring = false): CoreEarthScenarioObservation {
+    // Legacy readers without this API can still open ordinary saves.
     if (typeof this.client.earthScenarioJson !== 'function')
       return UNBOUND_EARTH_SCENARIO;
     try {
-      return readCoreEarthScenario(
-        JSON.parse(this.client.earthScenarioJson()) as unknown, overview,
-      );
+      const raw: unknown = JSON.parse(this.client.earthScenarioJson());
+      const scenario = readCoreEarthScenario(raw, overview);
+      if (!restoring || scenario.available ||
+          (raw !== null && typeof raw === 'object' && 'available' in raw && raw.available === false))
+        return scenario;
     } catch {
-      return UNBOUND_EARTH_SCENARIO;
+      if (!restoring) return UNBOUND_EARTH_SCENARIO;
     }
+    // A failed observation cannot certify that the restored world is unbound.
+    throw Error('복원된 월드의 지구 시작 위치를 확인할 수 없습니다.');
   }
 
   earthSolar(

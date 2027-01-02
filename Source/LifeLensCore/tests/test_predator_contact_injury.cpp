@@ -1,8 +1,10 @@
 #include <algorithm>
 #include <cassert>
+#include <climits>
 #include <string>
 #include <vector>
 
+#include "lifelens/HealthSnapshotCodec.h"
 #include "lifelens/ResidentPredatorResponse.h"
 #include "lifelens/Simulation.h"
 #include "lifelens/SimulationSnapshotCodec.h"
@@ -130,6 +132,28 @@ static void testLegacyWetPredatorCannotStrikeFromStream()
     assert(recentResidentPredatorSighting(resident,world.minute,tiger.id));
     assert(!observeResidentPredatorThreat(world,residentPosition).detected);
     assert(!chooseResidentPredatorEscapeStep(world,residentPosition,escape));
+
+    // P12 cumulative accident counter: a valid saved HealthState at INT_MAX
+    // must saturate on a real new strike instead of wrapping negative, which
+    // invalidates later saves through validHealthState.
+    WildlifeAnimal nextTiger;
+    for(int attempt=0;attempt<128;++attempt){
+        auto candidate=wildlifeCreateAnimal(population,WildlifeSpecies::Tiger,true);
+        if(candidate.alive &&wildlifeRoll(population,candidate.id,540/60,
+             ResidentPredatorAttackDomain^resident.id)<0.70){
+            nextTiger=candidate;
+            break;
+        }
+    }
+    assert(nextTiger.id!=0);
+    nextTiger.hunger01=1.0;
+    nextTiger.position=dryPosition;
+    population.animals.push_back(nextTiger);
+    world.minute=540;
+    resident.health.accidentEpisodes=INT_MAX;
+    assert(applyResidentPredatorContactInjury(world,resident,residentPosition));
+    assert(resident.health.accidentEpisodes==INT_MAX);
+    assert(validHealthState(resident.health));
 }
 
 int main()

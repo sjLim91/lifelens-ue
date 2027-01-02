@@ -247,6 +247,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.145,.13),noseMask*.74);
           // without inferring pursuit, impact, or intervening steps.
           pose.x=goalX;pose.z=goalZ;pose.speed=0;pose.motion=0;
         }
+      }else if(pose===old&&!fish&&pose.behavior!==undefined
+               &&pose.behavior!=='Rest'&&animal.behavior==='Rest'){
+        // A delayed frame can still be drawing the previous trip. Core now
+        // reports rest at its same destination; end that tail, not a new step.
+        pose.x=goalX;pose.z=goalZ;pose.speed=0;pose.motion=0;
       }
       pose.goalX=goalX;pose.goalZ=goalZ;pose.scale=scale;
       pose.behavior=animal.behavior;pose.fish=fish;pose.sex=animal.sex;

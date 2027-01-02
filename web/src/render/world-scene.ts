@@ -322,8 +322,11 @@ export class WorldScene {
     terrain: TerrainWindow,
     centerX: number,
     centerY: number,
+    confirmedDeaths: readonly Resident[] = [],
   ): void {
-    this.lifeEventLayer.captureDepartures(residents);
+    // Capture the old rendered anchor before updating the live-only layer.
+    // Compact Core death receipts must never enter that resident list.
+    this.lifeEventLayer.captureDepartures(residents, confirmedDeaths);
     this.lifeResidents = residents;
     this.settlementFocusLayer.setSelectedResident(residents.find(entry => entry.id === this.selectedResidentId));
     if (this.socialEventCenter) {

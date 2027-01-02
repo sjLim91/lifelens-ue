@@ -211,6 +211,25 @@ try {
     'browser cannot request an extra WASM blob URL');
   const {LifeLensCoreBridge,loadRuntimeFromDirectory}=compile('core-bridge',
     bridgeSource+'\nexport { loadRuntimeFromDirectory };');
+  await test('durable restore distinguishes an unreadable Earth response from an ordinary world', () => {
+    const saved = Object.freeze({ worldSeed:'7', minute:720, snapshotBase64:'exact', earthOrigin:null });
+    const overview = { worldSeed:'7', minute:720, livingResidents:4, generationVersion:4 };
+    const make = earthScenarioJson => new LifeLensCoreBridge({
+      restoreSnapshotBase64(bytes) { assert.equal(bytes, saved.snapshotBase64); return true; },
+      worldOverviewJson: () => text(overview),
+      earthScenarioJson,
+    });
+    for (const read of [
+      () => { throw Error('reader failed'); }, () => '{', () => 'null', () => '{}',
+      () => '{"available":0}', () => '{"available":true,"worldSeed":"8"}',
+    ]) {
+      const candidate = make(read);
+      assert.equal(candidate.earthScenario(overview).available, false);
+      assert.throws(() => durableRestore.restoreDurableRuntime(candidate, saved), /지구 시작 위치/);
+    }
+    durableRestore.restoreDurableRuntime(make(undefined), saved);
+    durableRestore.restoreDurableRuntime(make(() => '{"available":false}'), saved);
+  });
   await test('failed runtime directory stops its sibling download without cancelling a fallback pair', async () => {
     const originalFetch=globalThis.fetch;
     try {

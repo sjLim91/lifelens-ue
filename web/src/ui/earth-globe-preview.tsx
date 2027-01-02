@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCanvasCompatibilityProfile } from '../runtime/device-performance';
 import { GlobeInput } from '../input/globe-input';
 import {
@@ -22,6 +22,8 @@ export function EarthGlobePreview({
   world: WorldOverview;
 }) {
   const holder = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const zoomRef = useRef<(amount: number) => void>(() => {});
   const enterLifeRef = useRef(onEnterLife);
   enterLifeRef.current = onEnterLife;
@@ -42,6 +44,33 @@ export function EarthGlobePreview({
     activeSlotRef.current = slot;
     setActiveSlot(slot);
   };
+
+  // Same modal focus contract as the region-map dialog: opening moves focus
+  // into the dialog, Tab stays inside it, and closing returns focus to the
+  // topbar opener (aria-modal makes the background inert for assistive tech).
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const previous = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      if (previous?.isConnected && (active === document.body || (active && dialog?.contains(active)))) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  function keepDialogTabFocus(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled)');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (event.shiftKey ? active !== first : active !== last) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -284,14 +313,14 @@ export function EarthGlobePreview({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section className="earth-globe-dialog" role="dialog" aria-modal="true"
-        aria-label="지구 자연지리 관찰 미리보기">
+      <section ref={dialogRef} className="earth-globe-dialog" role="dialog" aria-modal="true"
+        aria-label="지구 자연지리 관찰 미리보기" onKeyDown={keepDialogTabFocus}>
         <header className="earth-globe-header">
           <div>
             <strong>지구 → 지역 → 주민 생활</strong>
             <span>{regionScale ? '지역 확대' : '행성 관찰'} · Core 연결 지역만 실제 생활 관찰</span>
           </div>
-          <button type="button" aria-label="지구본 닫기" onClick={onClose}>×</button>
+          <button ref={closeRef} type="button" aria-label="지구본 닫기" onClick={onClose}>×</button>
         </header>
         <div className="earth-scale-controls" aria-label="지구 관찰 단계">
           <span>행성</span><span>→</span>

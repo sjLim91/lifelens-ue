@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include "LegacySnapshotCombinations.h"
 using namespace lifelens;
 constexpr CharacterId Father=1,Mother=3;
 constexpr int Slot=40*FamilyProgressionDayMinutes+FamilyProgressionDecisionMinuteOfDay;
@@ -154,6 +155,7 @@ static void checkFamilyDefersForLocalUrgentDirectCare(){
     assert(issuer.observePendingContextAction(Mother).token==proposal.token);
     const auto common=encode(issuer);
     assert(common[8]==SimulationSnapshotFamilyPlanningFormatVersion);
+    assert(checkLegacySnapshotCombinations(common));
     exportGuardProbe("combined-pending.bin",common);
 
     for(const int scenario:{0,1,2}){

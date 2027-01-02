@@ -86,6 +86,16 @@ inline int settlementTechniqueSuccessfulUses(
     return 0;
 }
 
+// Settlement use counts aggregate validated non-negative individual counts.
+// Saturate instead of wrapping negative when the sum exceeds int capacity.
+inline int settlementKnowledgeSaturatingAdd(int total,int added)
+{
+    if(added<=0) return total;
+    if(total>std::numeric_limits<int>::max()-added)
+        return std::numeric_limits<int>::max();
+    return total+added;
+}
+
 inline const SettlementKnowledgeProfile* settlementKnowledgeById(
     const SettlementKnowledgeNetworkObservation& observation,
     SettlementClusterId settlementId)
@@ -169,9 +179,11 @@ observeSettlementKnowledgeNetwork(
                     KnowledgeLevel::Mastered)){
                     ++technique.masteredResidents;
                 }
-                technique.successfulUses+=
-                    settlementTechniqueSuccessfulUses(
-                        resident,technique.technique);
+                technique.successfulUses=
+                    settlementKnowledgeSaturatingAdd(
+                        technique.successfulUses,
+                        settlementTechniqueSuccessfulUses(
+                            resident,technique.technique));
                 normalizedKnowledge+=
                     static_cast<double>(levelValue)/6.0;
             }

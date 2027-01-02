@@ -1,7 +1,8 @@
 #include <cassert>
 #include <iostream>
+#include <limits>
 
-#include "lifelens/CivilizationDecision.h"
+#include "lifelens/Simulation.h"
 
 using namespace lifelens;
 
@@ -120,8 +121,118 @@ static bool checkTransferableWaterStore()
     return allMatched;
 }
 
+// A personal structural bowl can hold water without being a stack of ordinary
+// containers the settlement can give to another owner. Check both planners
+// against actual arrival/payment, including a recipient with only one slot.
+static void checkFeasibleStoredWaterRetrieve()
+{
+    struct Case {int nearContainers,nearWater; bool bowl,far; int receivedContainers;
+                 StorageId expectedSite; int expectedUnits;};
+    constexpr int full=std::numeric_limits<int>::max();
+    const Case cases[]={
+        {0,2,true,true,0,102,2}, {1,2,true,true,0,101,1},
+        {2,2,false,true,0,101,2}, {0,2,true,false,0,0,0},
+        {2,0,true,true,0,102,2}, {2,2,false,true,full,0,0},
+        {2,2,false,true,full-1,101,1}
+    };
+    for(const auto& c:cases){
+        for(const bool urgent:{true,false}){
+            World world(42);
+            world.storageSites.clear();
+            world.resourceNodes.clear();
+            Character resident;resident.id=903;resident.civilization.character=resident.id;
+            resident.needs.thirst=.97;
+            auto& held=resident.civilization.inventory;
+            held.add({ItemKind::SimpleContainer,MaterialKind::Clay,c.receivedContainers,.55,1});
+            StorageSite near,far;near.id=101;near.pos={0,0};far.id=102;far.pos={1,0};
+            near.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,c.nearContainers,.55,1});
+            near.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,c.nearWater,.8,1});
+            if(c.bowl)addStructuralCarrier(near.inventory,resident.id,95,3);
+            world.storageSites.push_back(near);
+            if(c.far){
+                far.inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,2,.55,1});
+                far.inventory.add({ItemKind::RawMaterial,MaterialKind::Water,2,.8,1});
+                world.storageSites.push_back(far);
+            }
+            const auto proposal=urgent
+                ? urgentSurvivalProvisionDecisionAtPosition(world,resident,{0,0})
+                : bestRetrieveDecisionAtPosition(world,resident,{0,0});
+            const bool waterRetrieve=proposal.intent==CivilizationIntent::Retrieve
+                &&proposal.material==MaterialKind::Water;
+            assert(waterRetrieve==(c.expectedUnits>0));
+            if(!waterRetrieve)continue;
+            assert(proposal.storage==c.expectedSite && proposal.quantity==c.expectedUnits);
+            auto& source=world.storageSites[c.expectedSite==101?0:1];
+            const int water=rawWaterUnitCount(source.inventory);
+            const int containers=source.inventory.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true);
+            assert(!executeCivilizationDecisionAtPosition(world,resident,proposal,{10,10}).executed);
+            const auto result=executeCivilizationDecisionAtPosition(world,resident,proposal,source.pos);
+            assert(result.success &&result.event.quantity==c.expectedUnits);
+            assert(water-rawWaterUnitCount(source.inventory)==c.expectedUnits);
+            assert(containers-source.inventory.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true)
+                ==c.expectedUnits);
+            assert(rawWaterUnitCount(held)==c.expectedUnits);
+            assert(held.count(ItemKind::SimpleContainer,MaterialKind::Unknown,true)
+                -c.receivedContainers==c.expectedUnits);
+            if(c.bowl){
+                const auto& artifacts=world.storageSites.front().inventory.artifacts;
+                assert(artifacts.size()==1 &&artifacts.front().id==95);
+                assert(artifacts.front().durability==near.inventory.artifacts.front().durability);
+            }
+        }
+    }
+}
+
+// Exercise actual issued-token settlement, not an explicit local stock transfer.
+static bool checkStaleFilledWaterStore()
+{
+    Simulation origin(42,0,4);
+    origin.setupNewGame();
+    for(int spent:{0,1,2}){
+        auto state=origin.captureSnapshot();
+        auto& actor=state.world.characters.front();
+        auto& runtime=state.runtime.at(actor.id);
+        auto& bag=actor.civilization.inventory;
+        bag=Inventory{};
+        bag.add({ItemKind::SimpleContainer,MaterialKind::Clay,4,.5,1});
+        bag.add({ItemKind::RawMaterial,MaterialKind::Water,4,.5,1});
+        StorageSite stock;
+        stock.id=501; stock.pos=runtime.pos;
+        state.world.storageSites={stock};
+        const auto issued=bestStoreDecisionAtPosition(state.world,actor,stock.pos);
+        if(issued.intent!=CivilizationIntent::Store || issued.quantity!=2) return false;
+        auto& pending=runtime.pendingContext;
+        pending.clear(); pending.token=state.nextContextActionToken++;
+        pending.kind=ContextActionKind::Civilization; pending.issuedMinute=state.world.minute;
+        pending.civilization=issued; pending.hasSpatialTarget=true; pending.targetPos=stock.pos;
+        const auto token=pending.token;
+        if(!consumePortableWater(bag,spent)) return false;
+        Simulation core(1);
+        if(!core.restoreSnapshot(state)) return false;
+        core.setExternalPhysicalExecution(true);
+        const int expected=spent==0 ? 2 : 0;
+        if(core.completeExternalContextAction(actor.id,token,stock.pos)!=(expected>0)) return false;
+        if(core.completeExternalContextAction(actor.id,token,stock.pos)) return false;
+        const auto& carrier=core.world().characters.front();
+        const auto& held=carrier.civilization.inventory;
+        const auto& bank=core.world().storageSites.front().inventory;
+        std::cout<<"water paid="<<spent<<" issued="<<issued.quantity
+                 <<" transferred="<<portableWaterCount(bank)<<" held="<<portableWaterCount(held)<<'\n';
+        if(rawWaterUnitCount(held)!=4-spent-expected || rawWaterUnitCount(bank)!=expected
+           || simpleContainerCount(bank)!=expected || simpleContainerCount(held)!=4-expected) return false;
+        if(core.observePendingContextAction(actor.id).active) return false;
+        const auto retry=bestStoreDecisionAtPosition(core.world(),carrier,stock.pos);
+        if(spent==1){
+            if(retry.intent!=CivilizationIntent::Store || retry.quantity!=1) return false;
+        }else if(retry.intent==CivilizationIntent::Store) return false;
+    }
+    return true;
+}
+
 int main()
 {
+    checkFeasibleStoredWaterRetrieve();
+    if(!checkStaleFilledWaterStore()) return 1;
     const bool transferableWaterStore=checkTransferableWaterStore();
     if(!transferableWaterStore) return 1;
     World world(773311);

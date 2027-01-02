@@ -118,6 +118,57 @@ static int testAmbientCraftWitness()
         CHECK(sim.world().characters[1].civilization.knowledge.knowsAtLeast(
               technique,KnowledgeLevel::Observed)==sees);
     }
+    // The maker acts before the infant this tick; only already-settled caregiver
+    // contact starts dependent sleep. An unpaid plan is not a sleeping child.
+    const auto factId=civilizationTechniqueFactId(seed,maker.id,technique,minute+1,crafted);
+    CharacterId babyId=5;
+    while(babyId<45 && deterministicKnowledgeUnit(seed+7919ULL,factId,maker.id,babyId,minute/15)>=.45)
+        ++babyId;
+    CHECK(babyId<45);
+    enum class Rest { Pending, Asleep, ActuallyWoke };
+    for(auto state:{Rest::Pending,Rest::Asleep,Rest::ActuallyWoke}){
+        const bool settled=state!=Rest::Pending;
+        const bool sleeping=state==Rest::Asleep;
+        auto input=checkpoint;
+        Character baby;baby.id=babyId;baby.name="RestWitness";baby.hasBirthMinute=true;
+        baby.birthMinute=minute;baby.lifeStage=LifeStage::Baby;baby.parentIds={learner.id,input.world.characters[2].id};
+        baby.civilization.character=baby.id;baby.needs={.03,.03,.85,.03,.03};baby.development.health=1;
+        applyLifeStageProfile(baby,baby.lifeStage);
+        baby.personality.curiosity=baby.personality.sociability=.95;
+        input.world.characters.push_back(baby);
+        CHECK(input.genealogy.registerBirth(baby.id,learner.id,input.world.characters[2].id));
+        input.runtime[baby.id].pos=edge;
+        auto& carer=input.runtime.at(learner.id);
+        carer.pos=edge;carer.plan.clear();carer.actionIndex=0;
+        auto& care=carer.pendingContext;care.clear();care.token=input.nextContextActionToken++;
+        care.issuedMinute=minute;care.kind=ContextActionKind::Parenting;
+        care.parentingAction=ParentingAction::PutToSleep;care.parentingTarget=baby.id;
+        care.hasSpatialTarget=true;care.targetPos=edge;
+        Simulation live(seed,0,CurrentWorldGenerationVersion,rules);
+        CHECK(live.restoreSnapshot(input));live.setExternalPhysicalExecution(true);
+        if(settled) CHECK(live.completeExternalContextAction(learner.id,care.token,edge));
+        CHECK(live.captureSnapshot().runtime.at(baby.id).dependentRest.active()==settled);
+        if(state==Rest::ActuallyWoke) live.world().characters.back().needs.thirst=1;
+        // Preserve the issued craft until the next minute instead of inventing
+        // a previous rest start. Contact is paid; the following tick accrues sleep.
+        live.step();
+        auto start=live.captureSnapshot();
+        CHECK(start.runtime.at(baby.id).dependentRest.active()==sleeping);
+        CHECK(!live.socialKnowledge().findReceipt(baby.id,factId));
+        const auto remaining=start.runtime.at(baby.id).dependentRest.remainingMinutes;
+        const auto fatigue=start.world.characters.back().needs.sleep;
+        live.setExternalPhysicalExecution(false);live.step();
+        CHECK(live.socialKnowledge().findReceipt(maker.id,factId));
+        const auto* seen=live.socialKnowledge().findReceipt(baby.id,factId);
+        CHECK((seen!=nullptr)==!sleeping);
+        CHECK(!seen || seen->source==MemorySource::DirectWitness);
+        const auto end=live.captureSnapshot();
+        CHECK(end.world.characters.back().civilization.knowledge.knowsAtLeast(technique,KnowledgeLevel::Observed)==!sleeping);
+        if(sleeping){
+            CHECK(end.runtime.at(baby.id).dependentRest.remainingMinutes==remaining-1);
+            CHECK(end.world.characters.back().needs.sleep<fatigue);
+        }
+    }
     return 0;
 }
 

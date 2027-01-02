@@ -43,7 +43,7 @@ struct BeliefRecord {
         }
 
         stance = clampSigned((supportWeight - contradictionWeight) / total);
-        confidence = clamp01(1.0 - std::exp(-total));
+        confidence = clamp01(1.0 - deterministicExp(-total));
     }
 
     void applyEvidence(bool supports, double strength, int minute) {

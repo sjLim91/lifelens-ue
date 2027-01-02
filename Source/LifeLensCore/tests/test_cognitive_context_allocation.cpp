@@ -5,6 +5,7 @@
 #include <string>
 #include "fixtures/cognitive_request_reference.h"
 #include "lifelens/CognitiveDecisionJournal.h"
+#include "lifelens/Simulation.h"
 
 static thread_local bool measuring=false;
 static thread_local std::size_t allocatedBytes=0;
@@ -97,4 +98,84 @@ int main()
     assert(cognitiveRequestFingerprint(request)==retainedFingerprint);
     std::cout<<"context allocation baseline="<<referenceBytes
              <<" candidate="<<candidateBytes<<" bytes; fingerprints equal\n";
+
+    // Memory-context ties must not depend on the standard library's unstable
+    // sort permutation (Native libstdc++ vs WASM libc++). Perceptions recorded
+    // in one minute share (recallScore, minute, who, what) and differ only in
+    // where/tags; exact ties keep the resident's personal memory order.
+    {
+        Character tiedActor;
+        tiedActor.id=7;
+        tiedActor.lifeStage=LifeStage::Adult;
+        const int tiedMinute=1000;
+        for(int i=0;i<40;++i){
+            MemoryRecord memory;
+            memory.who=tiedActor.id;
+            memory.sourceCharacter=tiedActor.id;
+            memory.minute=tiedMinute;
+            memory.source=MemorySource::DirectWitness;
+            memory.witnessed=true;
+            memory.confidence=0.9;
+            memory.importance=0.30;
+            memory.what="주변의 실제 대상을 관찰했다. 이후 상태는 다시 확인해야 한다.";
+            memory.where="grid:"+std::to_string(100+i)+",200";
+            memory.tags={"mind_perception_v1","시각","resource",
+                "subject:"+std::to_string(9000+i),"observations:1"};
+            tiedActor.memory.add(std::move(memory));
+        }
+        RelationshipBook tiedRelationships;
+        const auto tied=buildCognitiveRequest(
+            tiedActor,tiedRelationships,tiedMinute,
+            CognitiveTriggerKind::Reflection,
+            cognitiveStrategicIntentCatalog(),8,8,8);
+        assert(tied.memories.size()==8);
+        for(int i=0;i<8;++i){
+            const auto& evidence=tied.memories[static_cast<std::size_t>(i)];
+            assert(evidence.where=="grid:"+std::to_string(100+i)+",200");
+            assert(evidence.tags[3]=="subject:"+std::to_string(9000+i));
+        }
+    }
+    // Same rule on a real New Game state: seed 874213954 v4 at minute 540 has
+    // four simultaneous visual perceptions at minute 525. They tie on every
+    // sort key, so an unstable sort let native libstdc++ reverse them and even
+    // swap resident 3's selected memory[6] against the WASM libc++ request.
+    {
+        Simulation experience(874213954,0,4);
+        experience.setupNewGame();
+        experience.runMinutes(60);
+        const auto first=experience.observeCognitiveRequest(
+            1,CognitiveTriggerKind::Reflection);
+        assert(first.minute==540);
+        const std::string expectedFirst[4]={
+            "subject:4767439730284144928","subject:17560116202221600771",
+            "subject:8841613462346874609","subject:4910042051224201274"
+        };
+        std::size_t seen=0;
+        for(const auto& memory:first.memories){
+            if(memory.minute!=525 || memory.who!=1
+               || memory.tags.size()<4
+               || memory.tags[0]!="mind_perception_v1") continue;
+            assert(seen<4);
+            assert(memory.tags[3]==expectedFirst[seen]);
+            ++seen;
+        }
+        assert(seen==4);
+        const auto third=experience.observeCognitiveRequest(
+            3,CognitiveTriggerKind::Reflection);
+        // who ascending keeps the observed person (who=1) first, then the
+        // three tied who=3 perceptions in their personal memory order.
+        const std::string expectedThird[4]={
+            "subject:1","subject:8841613462346874609",
+            "subject:4767439730284144928","subject:17560116202221600771"
+        };
+        seen=0;
+        for(const auto& memory:third.memories){
+            if(memory.minute!=525 || memory.tags.size()<4
+               || memory.tags[0]!="mind_perception_v1") continue;
+            assert(seen<4);
+            assert(memory.tags[3]==expectedThird[seen]);
+            ++seen;
+        }
+        assert(seen==4);
+    }
 }

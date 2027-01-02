@@ -135,6 +135,13 @@ bool readCivilizationItemStack(ReaderT& r,ItemStack& stack)
         && validCivilizationUnit(stack.durability);
 }
 
+inline bool civilizationStacksWouldMerge(const ItemStack& first,const ItemStack& second)
+{
+    const auto near=[](double a,double b){ return a>b ? a-b<1e-9 : b-a<1e-9; };
+    return first.kind==second.kind && first.material==second.material
+        && near(first.quality,second.quality) && near(first.durability,second.durability);
+}
+
 template<typename WriterT>
 void writeCivilizationInventory(WriterT& w,const Inventory& inventory)
 {
@@ -151,6 +158,11 @@ bool readCivilizationInventory(ReaderT& r,Inventory& inventory)
     for(std::uint32_t i=0;i<count;++i){
         ItemStack stack;
         if(!readCivilizationItemStack(r,stack)) return false;
+        // A canonical Inventory can never persist two stacks that add() would
+        // merge. Reject those duplicate records instead of silently merging
+        // them or overflowing stack.quantity while summing them.
+        for(const ItemStack& existing:result.stacks())
+            if(civilizationStacksWouldMerge(existing,stack)) return false;
         result.add(stack);
     }
     inventory=std::move(result);

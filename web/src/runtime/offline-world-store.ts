@@ -321,7 +321,13 @@ async function commitCheckpoint(
           // validation within the current synchronous get/put callback.
           let currentValid: boolean | undefined;
           const validateCurrent: typeof valid = (value): value is PersistedWorld =>
-            value === current ? (currentValid ??= valid(current)) : valid(value);
+            value === current ? (currentValid ??= valid(current, text =>
+              // A paused repeat may have separately cloned but byte-identical text.
+              // Reuse only canonicality of the exact immutable incoming string;
+              // all predecessor metadata and the transaction/CAS remain checked.
+              (current?.minute === record.minute && current?.worldSeed === record.worldSeed
+                && text === verifiedSnapshotBase64) || canonicalBase64(text),
+            )) : valid(value);
           // Recovery is an update of the exact verified durable predecessor,
           // not an implicit new-world replacement. Verify inside get/put.
           if (expectedBase && (record.worldSeed !== expectedBase.worldSeed || !validateCurrent(current)

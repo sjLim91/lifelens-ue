@@ -441,6 +441,17 @@ try {
       'neither failed transaction rewrites the corrupt predecessor');
     persistent.set('active-world',committedRequest);
 
+    // Equality of a frozen payload is only a shortcut for its alphabet; it
+    // does not authorize corrupt metadata, a changed final quartet or another writer.
+    const pausedRepeat = {...committedRequest, savedAtWallMs:committedRequest.savedAtWallMs+1};
+    const otherOrigin = {...committedRequest, earthOrigin:{latitudeDeg:182,longitudeDeg:0}};
+    for (const badBase of [corruptPredecessor,otherOrigin]) {
+      persistent.set('active-world',badBase);
+      await assert.rejects(writePersistedWorld(pausedRepeat),/기존 월드 기록이 손상/);
+      await assert.rejects(writePersistedWorld(pausedRepeat,committedRequest),/원래 월드 저장본이 달라져/);
+      assert.deepEqual(persistent.get('active-world'),badBase);
+    }
+    persistent.set('active-world',committedRequest);
     const mutableIncoming = { ...forwardClock };
     const pendingWrite = writePersistedWorld(mutableIncoming,committedRequest);
     // The synchronous precheck has run, but IndexedDB open has not completed.
