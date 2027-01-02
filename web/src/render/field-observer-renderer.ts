@@ -488,9 +488,14 @@ export function paintFieldWorld(
       ||chunk.waterKind==='Stream'||chunk.waterKind==='Wetland')))return false;
     return fieldInlandWaterClearance(chunk,x/span-cx,y/span-cy)>=-1e-9;
   };
-  wildlifeMotion?.retain(animals);
+  // Only the Core's explicit negative contact excludes a fish from the
+  // presentation path. Missing legacy observations keep the original masks.
+  // Remove its visual track too, so a later valid contact starts at its
+  // actual observed endpoint without bridging the unobservable interval.
+  const visualAnimals=animals.filter(animal=>animal.species!=='FreshwaterFish'||animal.freshwaterContact!==false);
+  wildlifeMotion?.retain(visualAnimals);
   const seenAnimals=new Set<string>();
-  for(const animal of animals){
+  for(const animal of visualAnimals){
     if(!animal.id || seenAnimals.has(animal.id)
       || !Number.isFinite(animal.gridX+animal.gridY))continue;
     seenAnimals.add(animal.id);

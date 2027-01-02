@@ -148,16 +148,17 @@ try{
   globalThis.Path2D=RecordedPath;
   const terrain=(chunks,animals)=>({available:true,worldSeed:'8',chunks,wildlife:{available:true,animals}});
   const springView=terrain([spring],springFish);
-  const paintedFish=(t,compositor,panX=0)=>{
+  const paintedFish=(t,compositor,panX=0,motion=new FieldWildlifeMotion(),nowMs=0,paused=true)=>{
     const view={width:390,height:844,zoom:2.7868421890192705,centerChunkX:spring.x,centerChunkY:spring.y,panX,panZ:0};
     const ctx=canvas(view.width,view.height).getContext('2d'),actual=[];
     const painter={draw:()=>false,rect:()=>null,image:()=>null,building:()=>null,
       drawWildlife:(ctx,animal,frame,x,y)=>{
-        actual.push({id:animal.id,x,y,clip:ctx.clipped,tx:ctx.x,ty:ctx.y});return true;
+        actual.push({id:animal.id,x,y,gridX:frame.gridX,gridY:frame.gridY,
+          clip:ctx.clipped,tx:ctx.x,ty:ctx.y});return true;
       }};
     const result=paintFieldWorld(ctx,view,{terrain:t,residents:[],civilization:{available:false},
-      centerX:spring.x,centerY:spring.y,worldMinute:480,paused:true},
-      {positionFor:()=>null},painter,undefined,0,compositor,new FieldWildlifeMotion());
+      centerX:spring.x,centerY:spring.y,worldMinute:480,paused},
+      {positionFor:()=>null},painter,undefined,nowMs,compositor,motion);
     assert.equal(ctx.clipped,null,'actor clip never leaks to later rendering');
     return {actual,marks:result.markers.filter(r=>r.kind==='animal')};
   };
@@ -207,5 +208,44 @@ try{
   const river=paintedFish(terrain([{...spring,waterKind:'River'}],springFish),new FieldTerrainCompositor(true));
   assert.equal(river.actual.length,7);
   assert(river.actual.every(r=>!r.clip),'unmeasured River path is unchanged');
+  // Controlled DTO boundary: only explicit false is negative, while the
+  // existing wetAt and owner masks still govern true and unknown.
+  const controls=springFish.map((a,i)=>({...a,
+    ...(i===0?{freshwaterContact:false}:i===1?{freshwaterContact:true}:i===2?{freshwaterContact:null}:{})}));
+  const controlJson=JSON.stringify(controls);
+  const expectedIds=springFish.slice(1).map(a=>a.id).sort();
+  const stream={...spring,waterKind:'Stream'};
+  for(const compositor of [new FieldTerrainCompositor(true),undefined]){
+    const seen=paintedFish(terrain([stream],controls),compositor);
+    assert.deepEqual(seen.actual.map(a=>a.id).sort(),expectedIds,'false fish must not draw');
+    assert.deepEqual(seen.marks.map(a=>a.id).sort(),expectedIds,'false fish must not have a pick marker');
+    assert(seen.actual.every(a=>compositor?!!a.clip:!a.clip),'old Stream mask semantics');
+    const onDry=[{...springFish[0],freshwaterContact:true,gridX:springFish[0].gridX+1}];
+    const bad=paintedFish(terrain([stream],onDry),compositor);
+    assert.deepEqual([bad.actual,bad.marks],[[],[]],'true contact cannot override old wet footprint');
+    const unknown=paintedFish(terrain([stream],springFish),compositor);
+    assert.deepEqual(unknown.actual.map(a=>a.id).sort(),springFish.map(a=>a.id).sort(),'old missing field stays visible');
+  }
+  const trueSpring=paintedFish(terrain([spring],[{...springFish[1],freshwaterContact:true}]),comp);
+  assert.deepEqual(trueSpring.actual.map(a=>a.id),[springFish[1].id]);
+  const noSpringMask=paintedFish(terrain([spring],[{...springFish[1],freshwaterContact:true}]),undefined);
+  assert.deepEqual([noSpringMask.actual,noSpringMask.marks],[[],[]],'true cannot override a missing Spring mask');
+  assert.equal(JSON.stringify(controls),controlJson,'observer never modifies its Core DTO');
+  for(const compositor of [new FieldTerrainCompositor(true),undefined]){
+    // A false contact can interrupt an in-flight display-only segment. Its
+    // later true observation must start at the actual endpoint, not the old
+    // cached interpolated point, even within the prior step distance.
+    const motion=new FieldWildlifeMotion();
+    const fishAt=(gridY,contact)=>({...springFish[0],gridY,freshwaterContact:contact});
+    const paint=(sample,time)=>paintedFish(terrain([stream],[sample]),compositor,0,motion,time,false);
+    assert.equal(paint(fishAt(-438,true),0).actual[0].gridY,-438);
+    assert.equal(paint(fishAt(-437,true),83).actual[0].gridY,-438,'existing visual motion interpolates a real step');
+    const invisible=paint(fishAt(-436,false),166);
+    assert.deepEqual([invisible.actual,invisible.marks],[[],[]],'negative observation drops the in-flight track');
+    const renewed=paint(fishAt(-436,true),190);
+    assert.equal(renewed.actual[0].gridY,-436,'renewed true contact begins at its real endpoint');
+    assert.deepEqual(renewed.marks.map(a=>a.id),[springFish[0].id]);
+  }
+  console.log('PASS D02 explicit negative freshwater contact never draws or picks; true/missing masks and renewed visual track preserved');
   console.log('PASS E11 owner-only projected mask, edge clipping, exact pan lifetime, safe fallback, interior Stream banks and open adjoining water');
 }finally{Object.assign(globalThis,previous);}
