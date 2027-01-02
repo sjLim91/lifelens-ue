@@ -1,6 +1,81 @@
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
 #include <iostream>
 #include "lifelens/UtilityAI.h"
 #include "lifelens/Planner.h"
+
+static std::uint64_t utilityCurveBits(double value){
+    std::uint64_t bits=0;
+    std::memcpy(&bits,&value,sizeof(bits));
+    return bits;
+}
+
+// C01/A-1: UtilityAI scoring must use the repository's fixed binary64 pow
+// (Emscripten 3.1.69 musl evaluation) instead of the platform std::pow.
+// Native glibc and WASM musl pow differ by 1 ulp for a small fraction of
+// inputs (measured 14,072/20,000,000 for pow(x, 4.0)), so goal scores could
+// otherwise diverge between Native and the public Web build.
+static bool checkUtilityCurveDeterministicPow(){
+    // Known pow(x, 4.0) inputs where Native glibc std::pow and musl differ by
+    // 1 ulp. Expected bits are the musl evaluation (deterministicPow).
+    struct KnownCase{double need;std::uint64_t expectedBits;};
+    const KnownCase known[]={
+        {0.17665096950196707,0x3f4fe8b84764a36aULL},
+        {0.30951140122876181,0x3f82cb74bfd16472ULL},
+        {0.24723999864437488,0x3f6e9c3017c1bf9cULL},
+        {0.19315020173639677,0x3f56cdaf0eb33078ULL},
+    };
+    for(const KnownCase& c:known){
+        const double actual=lifelens::utilityCurve(c.need);
+        if(utilityCurveBits(actual)!=c.expectedBits){
+            std::cerr<<"utilityCurve("<<c.need<<") bits 0x"<<std::hex
+                     <<utilityCurveBits(actual)<<" != deterministic pow 0x"
+                     <<c.expectedBits<<std::dec<<"\n";
+            return false;
+        }
+    }
+    const double exponents[]={4.0,3.0,1.5};
+    const double needs[]={0.0,0.17665096950196707,0.41688161614372277,0.70,1.0,1.25};
+    for(double exponent:exponents){
+        lifelens::UtilityAIRuleset rules=lifelens::DefaultSimulationRuleset.utilityAI;
+        rules.needExponent=exponent;
+        for(double need:needs){
+            const double clamped=std::clamp(need,0.0,1.0);
+            const double base=lifelens::terrain_detail::deterministicPow(clamped,exponent);
+            const double urgent=clamped>=rules.urgentThreshold
+                ? (clamped-rules.urgentThreshold)*rules.urgentSlope
+                : 0.0;
+            if(utilityCurveBits(lifelens::utilityCurve(need,rules))!=utilityCurveBits(base+urgent)){
+                std::cerr<<"utilityCurve need="<<need<<" exponent="<<exponent
+                         <<" does not match deterministicPow\n";
+                return false;
+            }
+        }
+    }
+    // Deterministic sweep over [0, 1.25], including the clamp range. With the
+    // old std::pow, glibc diverged on roughly 0.07% of inputs (~175 cases).
+    std::uint64_t state=0x9E3779B97F4A7C15ULL;
+    const int samples=250000;
+    for(int i=0;i<samples;++i){
+        state=state*6364136223846793005ULL+1442695040888963407ULL;
+        const double need=static_cast<double>(state>>11)*(1.25/9007199254740992.0);
+        const double exponent=exponents[i%3];
+        lifelens::UtilityAIRuleset rules=lifelens::DefaultSimulationRuleset.utilityAI;
+        rules.needExponent=exponent;
+        const double clamped=std::clamp(need,0.0,1.0);
+        const double base=lifelens::terrain_detail::deterministicPow(clamped,exponent);
+        const double urgent=clamped>=rules.urgentThreshold
+            ? (clamped-rules.urgentThreshold)*rules.urgentSlope
+            : 0.0;
+        if(utilityCurveBits(lifelens::utilityCurve(need,rules))!=utilityCurveBits(base+urgent)){
+            std::cerr<<"utilityCurve sweep mismatch at sample "<<i
+                     <<" need="<<need<<" exponent="<<exponent<<"\n";
+            return false;
+        }
+    }
+    return true;
+}
 
 static bool checkSleepUrgentWakeThreshold(){
     lifelens::Character character;
@@ -36,6 +111,9 @@ static bool checkSleepUrgentWakeThreshold(){
 }
 
 int main(){
+    if(!checkUtilityCurveDeterministicPow()){
+        std::cerr<<"utility curve must use deterministic binary64 pow\n"; return 12;
+    }
     if(!checkSleepUrgentWakeThreshold()){
         std::cerr<<"sleep wake relative-dominance contract failed\n"; return 5;
     }
