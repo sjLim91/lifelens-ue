@@ -201,20 +201,43 @@ inline GridPos civilizationSanitationReferencePosition(const World& world)
         : GridPos{};
 }
 
+// Stock aggregates are signed 32-bit totals. One valid stack, storage or
+// resource node can already hold up to INT_MAX units, so a plain int sum
+// across residents, storages or nodes wraps negative and turns an abundant
+// settlement into a deficit (same class as K05 A-2). Sum in 64 bits and
+// saturate at INT_MAX instead: every sum that fits in int is unchanged.
+inline int clampCivilizationDecisionStockUnits(std::int64_t units)
+{
+    return static_cast<int>(std::min<std::int64_t>(
+        std::numeric_limits<int>::max(),std::max<std::int64_t>(0,units)));
+}
+
+inline int addCivilizationDecisionStockUnits(int total,int units)
+{
+    return clampCivilizationDecisionStockUnits(
+        static_cast<std::int64_t>(total)+static_cast<std::int64_t>(units));
+}
+
 inline int inventoryUnitCount(const Inventory& inventory)
 {
-    int total=0;
-    for(const auto& stack:inventory.stacks()) total+=std::max(0,stack.quantity);
-    return total;
+    std::int64_t total=0;
+    for(const auto& stack:inventory.stacks()){
+        total+=std::max(0,stack.quantity);
+        if(total>=std::numeric_limits<int>::max())
+            return std::numeric_limits<int>::max();
+    }
+    return static_cast<int>(total);
 }
 
 inline int storageCountForMaterial(const World& world,MaterialKind material)
 {
     int total=0;
     for(const auto& storage:world.storageSites){
-        total+=material==MaterialKind::Water
-            ? portableWaterCount(storage.inventory)
-            : storage.inventory.count(ItemKind::RawMaterial,material);
+        total=addCivilizationDecisionStockUnits(
+            total,
+            material==MaterialKind::Water
+                ? portableWaterCount(storage.inventory)
+                : storage.inventory.count(ItemKind::RawMaterial,material));
     }
     return total;
 }
@@ -239,9 +262,11 @@ inline int storageCountForMaterialNear(
     for(const auto& storage:world.storageSites){
         if(!settlementStorageServesPosition(
             storage,authoritativePosition,maxDistance)) continue;
-        total+=material==MaterialKind::Water
-            ? portableWaterCount(storage.inventory)
-            : storage.inventory.count(ItemKind::RawMaterial,material);
+        total=addCivilizationDecisionStockUnits(
+            total,
+            material==MaterialKind::Water
+                ? portableWaterCount(storage.inventory)
+                : storage.inventory.count(ItemKind::RawMaterial,material));
     }
     return total;
 }
@@ -385,19 +410,23 @@ inline int residentUncoveredCommittedMaterialDemandAtPosition(
         ? portableWaterCount(resident.civilization.inventory)
         : resident.civilization.inventory.count(
             ItemKind::RawMaterial,material);
-    return std::max(
-        0,
-        residentCommittedMaterialDemandAtPosition(
-            world,resident,material,authoritativePosition)
-            -held
-            -storageCountForMaterialNear(
-                world,material,authoritativePosition));
+    return clampCivilizationDecisionStockUnits(
+        static_cast<std::int64_t>(
+            residentCommittedMaterialDemandAtPosition(
+                world,resident,material,authoritativePosition))
+        -held
+        -storageCountForMaterialNear(
+            world,material,authoritativePosition));
 }
 
 inline int worldItemCount(const World& world,const Character& self,ItemKind kind,MaterialKind material,bool anyMaterial=false)
 {
-    int total=self.civilization.inventory.count(kind,material,anyMaterial);
-    for(const auto& storage:world.storageSites) total+=storage.inventory.count(kind,material,anyMaterial);
+    int total=0;
+    total=addCivilizationDecisionStockUnits(
+        total,self.civilization.inventory.count(kind,material,anyMaterial));
+    for(const auto& storage:world.storageSites)
+        total=addCivilizationDecisionStockUnits(
+            total,storage.inventory.count(kind,material,anyMaterial));
     return total;
 }
 
@@ -423,10 +452,12 @@ inline int settlementCarriedMaterialCount(
     int total=0;
     for(const auto& resident:world.characters){
         if(!resident.alive) continue;
-        total+=material==MaterialKind::Water
-            ? portableWaterCount(resident.civilization.inventory)
-            : resident.civilization.inventory.count(
-                ItemKind::RawMaterial,material);
+        total=addCivilizationDecisionStockUnits(
+            total,
+            material==MaterialKind::Water
+                ? portableWaterCount(resident.civilization.inventory)
+                : resident.civilization.inventory.count(
+                    ItemKind::RawMaterial,material));
     }
     return total;
 }
@@ -454,11 +485,11 @@ inline int settlementUncoveredMaterialDemand(
     const World& world,
     MaterialKind material)
 {
-    return std::max(
-        0,
-        settlementCommittedMaterialDemand(world,material)
-            -settlementCarriedMaterialCount(world,material)
-            -storageCountForMaterial(world,material));
+    return clampCivilizationDecisionStockUnits(
+        static_cast<std::int64_t>(
+            settlementCommittedMaterialDemand(world,material))
+        -settlementCarriedMaterialCount(world,material)
+        -storageCountForMaterial(world,material));
 }
 
 inline int residentCommittedMaterialDemand(
@@ -496,11 +527,11 @@ inline int residentUncoveredCommittedMaterialDemand(
         ? portableWaterCount(resident.civilization.inventory)
         : resident.civilization.inventory.count(
             ItemKind::RawMaterial,material);
-    return std::max(
-        0,
-        residentCommittedMaterialDemand(world,resident,material)
-            -held
-            -storageCountForMaterial(world,material));
+    return clampCivilizationDecisionStockUnits(
+        static_cast<std::int64_t>(
+            residentCommittedMaterialDemand(world,resident,material))
+        -held
+        -storageCountForMaterial(world,material));
 }
 
 inline const TechniqueKnowledge* civilizationKnowledgeRecord(const KnowledgeState& knowledge,TechniqueId technique)
@@ -692,19 +723,22 @@ inline int settlementContainerCapitalAtPosition(
                >SettlementServiceRadiusGrid) continue;
             for(const Character& resident:world.characters){
                 if(resident.id!=entry.first || !resident.alive) continue;
-                total+=simpleContainerCount(
-                    resident.civilization.inventory);
+                total=addCivilizationDecisionStockUnits(
+                    total,simpleContainerCount(
+                        resident.civilization.inventory));
                 break;
             }
         }
     }else{
-        total+=simpleContainerCount(self.civilization.inventory);
+        total=addCivilizationDecisionStockUnits(
+            total,simpleContainerCount(self.civilization.inventory));
     }
 
     for(const StorageSite& storage:world.storageSites){
         if(!settlementStorageServesPosition(
             storage,authoritativePosition)) continue;
-        total+=simpleContainerCount(storage.inventory);
+        total=addCivilizationDecisionStockUnits(
+            total,simpleContainerCount(storage.inventory));
     }
     return total;
 }
@@ -764,7 +798,8 @@ inline int knownNaturalResourceUnits(
 {
     int total=0;
     for(const auto& node:world.resourceNodes){
-        if(node.material==material && node.quantity>0) total+=node.quantity;
+        if(node.material==material && node.quantity>0)
+            total=addCivilizationDecisionStockUnits(total,node.quantity);
     }
     return total;
 }
@@ -783,7 +818,8 @@ inline int localNaturalResourceUnits(
         const int distance=std::max(
             std::abs(nodePos.x-authoritativePosition.x),
             std::abs(nodePos.y-authoritativePosition.y));
-        if(distance<=radius) total+=node.quantity;
+        if(distance<=radius)
+            total=addCivilizationDecisionStockUnits(total,node.quantity);
     }
     return total;
 }
@@ -2426,8 +2462,9 @@ inline CivilizationUtilityDecision bestCultivationDecision(
             // future cultivation commitment. A tie keeps the reversible option
             // (food) rather than irreversibly consuming it as seed.
             const int accessibleFoodReserve=
-                seedUnits+storageCountForMaterialNear(
-                    world,MaterialKind::PlantFood,authoritativePosition);
+                addCivilizationDecisionStockUnits(
+                    seedUnits,storageCountForMaterialNear(
+                        world,MaterialKind::PlantFood,authoritativePosition));
             if(accessibleFoodReserve<=1){
                 const double retentionClaim=plantFoodRetentionClaim01(self);
                 const double seedCommitment=cultivationSeedCommitmentClaim01(

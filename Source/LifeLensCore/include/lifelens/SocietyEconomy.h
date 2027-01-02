@@ -245,16 +245,35 @@ struct SocietyDemandSignal {
     double demand01=0.0;
 };
 
+// Stock aggregates are signed 32-bit totals. One valid stack, resident or
+// storage can already hold up to INT_MAX units, so a plain int sum wraps
+// negative and reports an abundant settlement as short of materials (same
+// class as K05 A-2). Sum in 64 bits and saturate at INT_MAX instead: every
+// sum that fits in int is unchanged.
+inline int clampSocietyEconomyStockUnits(std::int64_t units)
+{
+    return static_cast<int>(std::min<std::int64_t>(
+        std::numeric_limits<int>::max(),std::max<std::int64_t>(0,units)));
+}
+
+inline int addSocietyEconomyStockUnits(int total,int units)
+{
+    return clampSocietyEconomyStockUnits(
+        static_cast<std::int64_t>(total)+static_cast<std::int64_t>(units));
+}
+
 inline int societyWorldMaterialUnits(const World& world,MaterialKind material)
 {
     int total=0;
     for(const auto& resident:world.characters){
         if(!resident.alive) continue;
-        total+=resident.civilization.inventory.count(
-            ItemKind::RawMaterial,material);
+        total=addSocietyEconomyStockUnits(
+            total,resident.civilization.inventory.count(
+                ItemKind::RawMaterial,material));
     }
     for(const auto& storage:world.storageSites){
-        total+=storage.inventory.count(ItemKind::RawMaterial,material);
+        total=addSocietyEconomyStockUnits(
+            total,storage.inventory.count(ItemKind::RawMaterial,material));
     }
     return total;
 }
@@ -267,7 +286,9 @@ inline int societyFacilityMaterialNeed(const World& world,MaterialKind material)
            || facility.state==FacilityState::Ruined) continue;
         for(const auto& requirement:facility.requirements){
             if(requirement.material==material){
-                total+=std::max(0,requirement.required-requirement.delivered);
+                total=addSocietyEconomyStockUnits(
+                    total,
+                    std::max(0,requirement.required-requirement.delivered));
             }
         }
     }
@@ -286,18 +307,22 @@ inline SocietyDemandSignal observeSocietyMaterialDemand(
     switch(material){
         case MaterialKind::PlantFood:
         case MaterialKind::Water: out.desiredUnits=living*6; break;
-        case MaterialKind::Wood: out.desiredUnits=living*3+build; break;
+        case MaterialKind::Wood: out.desiredUnits=
+            addSocietyEconomyStockUnits(living*3,build); break;
         case MaterialKind::Fiber:
-        case MaterialKind::Clay: out.desiredUnits=living*2+build; break;
+        case MaterialKind::Clay: out.desiredUnits=
+            addSocietyEconomyStockUnits(living*2,build); break;
         case MaterialKind::Stone:
         case MaterialKind::Flint:
         case MaterialKind::CopperOre:
         case MaterialKind::TinOre:
-        case MaterialKind::Charcoal: out.desiredUnits=living+build; break;
+        case MaterialKind::Charcoal: out.desiredUnits=
+            addSocietyEconomyStockUnits(living,build); break;
         case MaterialKind::Bronze:
         case MaterialKind::CopperMetal:
         case MaterialKind::TinMetal:
-            out.desiredUnits=std::max(1,living/2)+build; break;
+            out.desiredUnits=
+                addSocietyEconomyStockUnits(std::max(1,living/2),build); break;
         default: out.desiredUnits=build; break;
     }
     out.availableUnits=societyWorldMaterialUnits(world,material);
@@ -1073,12 +1098,14 @@ inline int societyRecordTabletUnits(const World& world)
     int total=0;
     for(const Character& resident:world.characters){
         if(!resident.alive) continue;
-        total+=resident.civilization.inventory.count(
-            ItemKind::RecordTablet,MaterialKind::Unknown,true);
+        total=addSocietyEconomyStockUnits(
+            total,resident.civilization.inventory.count(
+                ItemKind::RecordTablet,MaterialKind::Unknown,true));
     }
     for(const StorageSite& storage:world.storageSites){
-        total+=storage.inventory.count(
-            ItemKind::RecordTablet,MaterialKind::Unknown,true);
+        total=addSocietyEconomyStockUnits(
+            total,storage.inventory.count(
+                ItemKind::RecordTablet,MaterialKind::Unknown,true));
     }
     return total;
 }
