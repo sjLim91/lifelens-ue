@@ -252,3 +252,106 @@ try {
   assert(reported.some(text => text.includes('2_2_5878014388788031927_5_600_114_0_1')));
 } finally { console.error = originalError; }
 console.log('PASS natural Core storage experiment, delivery, wood, and typed gather-assessment observation localization');
+
+// Natural Core memories outside the predator sighting: a resident perceiving a
+// burning fire pit or a residue (ResidentMind.cpp perceptionSubjectName returns
+// "place"/"trace"), a 12-hour proximity resource hint
+// (ResidentLocalResourceMemory), the actor's own mood after an executed
+// Approach/Repair (AutonomousSocialOutcomeLearning), an actual predator attack
+// (ResidentPredatorResponse) and a spouse's bereavement (Death.h). These tokens
+// are emitted by the running Core, so the Korean panel must read them instead
+// of the unregistered-tag fallback.
+const naturalWarnings = [];
+console.error = message => naturalWarnings.push(message);
+try {
+  const natural = over => ({
+    who: '1', sourceCharacter: '1', source: 'DirectWitness', witnessed: true,
+    minute: 15, what: '', where: '', tags: [], ...over,
+  });
+  const tagsOf = value => summarizeResidentMemories([value])[0].tags;
+  const expectTags = (value, labels) => {
+    const tags = tagsOf(value);
+    assert.deepEqual([...tags].sort(), [...labels].sort(), JSON.stringify(tags));
+    assert(!tags.some(tag => tag.startsWith('미등록 태그(')), JSON.stringify(tags));
+  };
+
+  // Vision of a lit FirePit: PerceptionSubject::Fire is recorded as "place".
+  expectTags(natural({
+    what: '주변의 실제 대상을 관찰했다. 이후 상태는 다시 확인해야 한다.',
+    where: 'grid:3,-4', tags: ['mind_perception_v1', '시각', 'place', 'subject:17', 'observations:1'],
+  }), ['주변 감지', '시각', '장소', '관찰 대상 #17', '관찰 1회']);
+  // Hearing that fire (the same subject without a visible position).
+  expectTags(natural({
+    source: 'Inferred', witnessed: false, confidence: 0.45,
+    what: '타는 불 소리를 들었다. 보이지 않는 대상의 정체와 정확한 위치는 알 수 없다.',
+    where: '들린 소리·위치 미상',
+    tags: ['mind_perception_v1', '청각', 'place', 'subject:0', 'observations:1'],
+  }), ['주변 감지', '청각', '장소', '관찰 대상 미확인', '관찰 1회']);
+  // Trace perception of a real residue: PerceptionSubject::Residue is "trace".
+  expectTags(natural({
+    what: '주변의 실제 대상을 관찰했다. 이후 상태는 다시 확인해야 한다.',
+    where: 'grid:5,6', tags: ['mind_perception_v1', '흔적', 'trace', 'subject:44', 'observations:2'],
+  }), ['주변 감지', '흔적', '관찰 대상 #44', '관찰 2회']);
+
+  // Every 12 in-world hours: an inferred nearby resource signal, never a
+  // confirmed stock or reachability promise.
+  expectTags(natural({
+    source: 'Inferred', witnessed: false, confidence: 0.6, minute: 720,
+    what: '근처에서 자원 존재 신호를 감지했다. 현재도 남아 있거나 접근 가능한지는 알 수 없다.',
+    where: 'grid:1,2', tags: ['proximity_resource_inference', 'node:42', 'material:3'],
+  }), ['근처 자원 신호 감지', '자원 지점 #42', '관찰 자원: 나무']);
+
+  // A completed Approach/Repair action changed the actor's own mood.
+  expectTags(natural({
+    who: '2', minute: 30, what: '이 사람과의 행동 후 내 기분이 실제로 나아졌다',
+    where: 'personal social experience', tags: ['social_self_outcome', 'Approach', 'improved', 'direct'],
+  }), ['사회 행동 후 내 기분', '다가가기', '좋아짐', '직접 경험']);
+  expectTags(natural({
+    who: '2', minute: 31, what: '이 사람과의 행동 후 내 기분이 실제로 나빠졌다',
+    where: 'personal social experience', tags: ['social_self_outcome', 'Repair', 'worsened', 'direct'],
+  }), ['사회 행동 후 내 기분', '관계 회복', '나빠짐', '직접 경험']);
+  assert.equal(formatBelief('experienced-social-self-mood:Approach'),
+    '다가가기 행동 후 내 기분 변화 경험');
+  assert.equal(formatBelief('experienced-social-self-mood:Repair'),
+    '관계 회복 행동 후 내 기분 변화 경험');
+
+  // The victim of an actual predator attack keeps the specific animal ID.
+  const attacked = natural({
+    minute: 60, what: '야생 늑대와 실제 근접 접촉 중 공격을 받아 부상했다',
+    where: 'Core 야생동물 실제 근접 접촉', tags: ['predator_contact_injury', '744900728178343944'],
+  });
+  expectTags(attacked, ['포식자 접촉 부상', '공격한 동물 #744900728178343944']);
+  expectTags({ ...attacked, what: '야생 호랑이와 실제 근접 접촉 중 공격을 받아 부상했다' },
+    ['포식자 접촉 부상', '공격한 동물 #744900728178343944']);
+
+  // A surviving spouse's bereavement memory adds the "partner" tag.
+  expectTags(natural({
+    who: '3', minute: 90, what: 'death', where: '', tags: ['death', 'loss', 'family', 'partner'],
+  }), ['사망', '상실', '가족', '배우자']);
+
+  assert.deepEqual(naturalWarnings, [],
+    'these Core tokens are registered Korean labels, not missing translations');
+
+  // Same tags without the exact Core shape must not borrow the meaning.
+  for (const unproven of [
+    { ...attacked, source: 'ToldByOther' },
+    { ...attacked, witnessed: false, source: 'Inferred' },
+    { ...attacked, where: 'grid:1,1' },
+    { ...attacked, what: '가까운 곳에서 야생 늑대를 직접 목격했다' },
+    { ...attacked, who: '2' },
+    { ...attacked, tags: ['predator_contact_injury', '0'] },
+    { ...attacked, tags: ['predator_contact_injury', '744900728178343944', 'direct'] },
+  ]) {
+    const tags = tagsOf(unproven);
+    assert(!tags.includes('공격한 동물 #744900728178343944'), JSON.stringify(tags));
+    assert(tags.some(tag => tag.startsWith('미등록 태그(')), JSON.stringify(tags));
+  }
+  for (const unprovenBelief of [
+    'experienced-social-self-mood:Avoid',
+    'experienced-social-self-mood:FamilyPlanning',
+    'experienced-social-self-mood:Approach:Other',
+  ]) {
+    assert.equal(formatBelief(unprovenBelief), `미등록 믿음(${unprovenBelief})`);
+  }
+} finally { console.error = originalError; }
+console.log('PASS natural Core perception, proximity, social-mood, predator-injury and bereavement memory localization');

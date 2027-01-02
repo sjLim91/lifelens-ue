@@ -129,8 +129,35 @@ inline bool residentAIRecentGatherSourceFailed(
     // Both "any failed source" and "this failed source" must use the SAME
     // Core-authored exact-message / actor / time / source evidence contract.
     // Tags or a purported firsthand flag alone are not executed actions.
-    const auto evidence=buildResidentResourceOutcomeIndex(actor,nowMinute)
+    auto evidence=buildResidentResourceOutcomeIndex(actor,nowMinute)
         .find(node,key);
+    if(material==MaterialKind::Water
+       &&evidence.reason==ResidentResourceOutcomeReason::ContainerMissing
+       &&emptySimpleContainerCount(actor.civilization.inventory)>0){
+        // An actually usable empty vessel resolves this inventory blocker,
+        // not the historical failure. A later loss of that capability still
+        // uses the unchanged evidence. Do not let the prerequisite-only
+        // episode hide an older, genuine unresolved source failure either.
+        // Recheck the same actor/node's remaining firsthand history with
+        // the existing Core outcome index, including its success/tie rules.
+        Character sourceHistory;
+        sourceHistory.id=actor.id;
+        sourceHistory.alive=actor.alive;
+        const std::string sourceLocation="resource-node:"+std::to_string(node);
+        const std::string resolvedFailure="실제 문명 행동 "+key
+            +" 수행을 시도했지만 실패했다 (직접 확인한 원인: "
+            +residentGatherFailureCauseName(ResidentGatherFailureCause::ContainerMissing)+")";
+        for(const auto& memory:actor.memory.entries){
+            if(memory.where!=sourceLocation ||memory.tags.size()<2
+               ||memory.tags[1]!=key) continue;
+            if(memory.tags.size()==3 &&memory.tags[0]=="action_experience"
+               &&memory.tags[2]=="failure" &&memory.what==resolvedFailure)
+                continue;
+            sourceHistory.memory.entries.push_back(memory);
+        }
+        evidence=buildResidentResourceOutcomeIndex(sourceHistory,nowMinute)
+            .find(node,key);
+    }
     return evidence.hasEvidence &&!evidence.succeeded
         &&evidence.minute>=0
         &&static_cast<std::int64_t>(nowMinute)-evidence.minute
@@ -307,9 +334,7 @@ inline bool residentAIToolOutputNeeded(
            ||(capability==ToolCapability::Dig&&measured.digging*a.durability>=0.25)
            ||(capability==ToolCapability::Carry&&measured.carrying>=1.0))return false;
     }
-    return resident.civilization.inventory.count(
-        recipe.outputKind,recipe.outputMaterial,
-        recipe.outputMaterial==MaterialKind::Unknown)
+    return techniqueOutputStock(resident.civilization.inventory,recipe)
             <desiredTechniqueOutputStock(technique);
 }
 

@@ -24,3 +24,28 @@
 
 - **창고**: `FieldAssetAtlas`의 `store` 키는 `storage-shell-authored.webp`를 요청하고 실패 시 같은 이름의 SVG를 읽는다. 기존 `store.webp/.svg`는 보존되지만 이 분기의 실제 요청은 아니다. [직접 저작 영수증·래스터화 명령](storage-shell-authored.md)의 원본 SVG SHA-256 `fa3b5c19774b9b1d0f823075d8aa7417bf09a7b1b8e7b0599bc5a21f8c2de9b3`에서 다시 만든 512×512 WebP의 SHA-256 `70fc2640e39a546eac5673a6f1814b2de3ecd6d361f65355356d4bbee718b10e` 및 모든 RGBA 픽셀이 배포 원본과 동일했다. 정적 패키지 검사도 기존 파일과 실제 로딩·대체 경로를 모두 검사한다.
 - **호랑이**: 현장 시트 `wildlife-tiger.webp`(640×2240, SHA-256 `918f072d99e99f3bef7f217dc2ee9dea26b107f0fa5973342707484cd45794d4`)의 [도입 #1075](https://github.com/sjLim91/lifelens-ue/pull/1075)는 원본 리그, 8방향 시트 제작기, 표시 코드와 저작자 표기를 함께 기록한다. [제품 크레디트](../../../../web/public/vendor/wildlife/CREDITS.md)는 Amil의 *Running Tiger*, Unity(shehab house)의 *tiger walk v02*, 두 원본 링크·CC BY 4.0·변환 내역 및 현장 시트 파생관계를 명시한다. 현재 해시의 기존 표시 자료에 대한 출처 확인이다. 크레디트를 빼거나 다른 호랑이 그림까지 이 조건을 확장할 수 없으며, 시각 품질·실기기 인수와는 별개다.
+
+### 2027-01-01 · K03 분류표 동기화: 창고 외피·호랑이와 미등재 현장 자산 20개
+
+2026-12-28 정정에서 확인한 창고 외피와 호랑이 시트의 출처를 파일별 표에 반영하고, G00 세 표 어디에도 행이 없던 현장 자산 22개(창고 외피 2 + 아래 20개)를 분류표에 올렸다. 기존 행의 지문·판단과 날짜가 붙은 이전 기록(최초 45개, 2026-12-03의 42개·91행)은 그 시점 기준으로 보존한다.
+
+- [CURRENT_FIELD_ASSET_DELTA.csv](CURRENT_FIELD_ASSET_DELTA.csv): 42 → 64행. `wildlife-tiger.webp`의 `evidence_scope`를 12/28 출처 확인으로 바꾸고, 미등재 22개 행을 추가했다. [AUDIT_INVENTORY.csv](../../AUDIT_INVENTORY.csv) 기준선 45개와 합쳐 현행 `web/public/field` 109개가 모두 표에 올라온다(45 + 64).
+- [G00_CURRENT_OPERATIONAL_CROSSWALK.csv](G00_CURRENT_OPERATIONAL_CROSSWALK.csv): 91 → 113행. 같은 22개 행을 추가하고 `wildlife-tiger.webp` 행의 확인 범위·위험·판정·남은 범위를 12/28 정정과 맞췄다.
+- 두 표의 갱신은 기존 배포를 유지하는 분류이며 새 V4 재사용 허가나 시각·실기기 인수가 아니다. 권리가 확인되지 않은 자료를 새 V4 재사용 후보로 넘기지 않는다.
+
+**창고 외피 `storage-shell-authored.svg` / `.webp`** — LifeLens용으로 직접 그린 독립 SVG와 무손실 WebP이며 외부 이미지·생성 서비스·제3자 자산·별도 라이선스 의존성이 없다([직접 저작 영수증](storage-shell-authored.md):3-13). SVG는 `viewBox="17 15 244 207"` 244×207, 35,305 B, SHA-256 `fa3b5c19774b9b1d0f823075d8aa7417bf09a7b1b8e7b0599bc5a21f8c2de9b3`; WebP는 512×512, 46,546 B, SHA-256 `70fc2640e39a546eac5673a6f1814b2de3ecd6d361f65355356d4bbee718b10e`로 12/28 재현과 같다. `FieldAssetAtlas`의 `store` 별칭이 먼저 이 WebP를 요청하고 실패하면 같은 이름의 SVG를 읽는다. 기존 `store.svg`/`.webp`(기준선 45개)는 보존한다.
+
+**호랑이 `wildlife-tiger.webp`** — 12/28 정정과 같은 내용이다. Amil의 *Running Tiger*, Unity(shehab house)의 *tiger walk v02*, 두 CC BY 4.0 원본(AI2 Objaverse, ODC-By 1.0 재배포)이며 현장 시트는 같은 리그의 직교 렌더다([CREDITS.md](../../../../web/public/vendor/wildlife/CREDITS.md):3-11,29). 현재 해시의 기존 표시 자료에 대한 출처 확인이며 새 V4 재사용·시각 품질·실기기 인수와는 별개다.
+
+**미등재였던 현장 자산 20개** — 해시·치수·로더 연결과 도입 PR에 기록된 제작 경로만 정리했다. 전체 SHA-256과 투명 경계는 [CURRENT_FIELD_ASSET_DELTA.csv](CURRENT_FIELD_ASSET_DELTA.csv)에 있다.
+
+| 파일 (치수) | 도입 PR | 기록된 제작 경로·출처 | 판정 |
+|---|---|---|---|
+| `dwell-early.webp`, `dwell-settler.webp`, `dwell-agrarian.webp`, `dwell-copper.webp`, `dwell-bronze.webp`, `dwell-hearth.webp`, `dwell-land.webp` (768×768, 7개) | [#1546](https://github.com/sjLim91/lifelens-ue/pull/1546) | PR 본문: 이번 작업에서 OpenAI 이미지 생성으로 제작한 투명 원화 28점을 768×768 WebP 7장으로 묶음 | 제작 경로 기록 있음·재사용 권리 판단 별도 |
+| `dwell-upgrade.webp` (768×768) | [#1550](https://github.com/sjLim91/lifelens-ue/pull/1550) | PR 기록: 이번 작업의 OpenAI 이미지 생성 원화 | 제작 경로 기록 있음·재사용 권리 판단 별도 |
+| `dwell-land-crop-young.png`, `dwell-land-crop-sprout.png`, `dwell-land-crop-developing.png` (337×253, 3개) | [#1816](https://github.com/sjLim91/lifelens-ue/pull/1816) | `dwell-land.webp`(SHA-256 `c9153bce…`, #1546 LifeLens 원화)에서 미리 생성한 native PNG 3장. `Tools/report_asset_health.py` 고정값과 일치 | 같은 원화의 파생·재사용 권리 판단 별도 |
+| `meadow-plants.webp` (756×756) | [#1541](https://github.com/sjLim91/lifelens-ue/pull/1541) | PR 본문: OpenAI 이미지 생성으로 만든 투명 원화 9종을 756×756 WebP 하나로 묶음 | 제작 경로 기록 있음·재사용 권리 판단 별도 |
+| `bank-stones.webp` (512×512), `brook.webp` (900×900), `packed-earth.webp` (640×640) | [#1542](https://github.com/sjLim91/lifelens-ue/pull/1542) | PR 본문: OpenAI 이미지 생성으로 제작한 물길 3종·수변석 4종·마당 2종 원화 | 제작 경로 기록 있음·재사용 권리 판단 별도 |
+| `open-sea.webp` (768×768), `ponds.webp` (1024×1024) | [#1543](https://github.com/sjLim91/lifelens-ue/pull/1543) | 기록: 이번 작업의 OpenAI 이미지 생성 호수 2종·습지·샘 원화와 바다 타일 | 제작 경로 기록 있음·재사용 권리 판단 별도 |
+| `furnace-off.svg` (230×200), `furnace-off.webp` (470×426) | [#1481](https://github.com/sjLim91/lifelens-ue/pull/1481) | 기존 `furnace.webp`(SHA-256 `0ca5dc66…`, #1060)를 원본 치수로 재사용하고 조리구 내부에만 중립 음영을 적용(SVG `desc`) | 원본 `furnace.webp`는 G00에서 출처 미확인·재사용 보류 |
+| `v4-dry-floor-pigment.webp` (640×640) | [#1687](https://github.com/sjLim91/lifelens-ue/pull/1687) | 프로젝트 직접 저작 절차 생성(`Tools/assets/paint_field_dry_pigment.py`). [asset-origin-decisions.json](coverage/asset-origin-decisions.json)에 V4 지면 전용으로 기록 | V4 지면 전용·레거시 `meadow-floor.webp`는 별도 |

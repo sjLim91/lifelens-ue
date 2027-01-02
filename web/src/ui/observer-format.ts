@@ -10,6 +10,9 @@ export function formatDay(minuteValue: unknown): string {
 }
 
 export function formatPercent(value: unknown): string {
-  const normalized = Math.max(0, Math.min(1, Number(value) || 0));
+  // Observed DTO metric fields are optional; an absent or non-finite
+  // measurement is unknown, not a measured 0% (or 100%) reading.
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const normalized = Math.max(0, Math.min(1, value));
   return `${Math.round(normalized * 100)}%`;
 }

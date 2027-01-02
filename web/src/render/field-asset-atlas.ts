@@ -1,6 +1,7 @@
 import { figureMotion, type FigureCondition, type Point } from './field-figure-motion';
 import { FigureCache, samplePhase } from './field-figure-cache';
 import type {FieldBuilding,LoadedBuilding} from './field-architecture';
+import type {CropVisualStage} from './field-scene-clarity';
 import {paintUprightHead,uprightCrown,weaveRigCloth,type RigTones} from './field-rig-detail';
 import type { WildlifeAnimalObservation, WildlifeSpecies } from '../runtime/core-types';
 import { FIELD_WILDLIFE_ATLAS, FIELD_WILDLIFE_CLIPS, FIELD_WILDLIFE_FISH_CLIPS, type FieldWildlifeFrame } from './field-wildlife-motion';
@@ -13,6 +14,14 @@ export const FIELD_SPRITES = [
   'workbench','store','sleeping','furnace','furnace-off','farm','site','flag',
 ] as const;
 export type FieldSpriteName = typeof FIELD_SPRITES[number];
+// Three exact lossless native PNG cells generated offline from the existing
+// LifeLens-owned dwell-land.webp. See Tools/assets/generate_field_crop_visual_stages.mjs.
+export const FIELD_CROP_STAGE_ASSETS={
+  young:'dwell-land-crop-young.png',
+  sprout:'dwell-land-crop-sprout.png',
+  developing:'dwell-land-crop-developing.png',
+} as const satisfies Record<CropVisualStage,string>;
+
 // Pixel bounds of the painted subject in each padded WebP.
 const artworkBounds:Record<FieldSpriteName,readonly [number,number,number,number]>={
   bush:[138,176,204,191],
@@ -252,6 +261,27 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
   }
 
   private readonly buildings=new Map<string,HTMLImageElement>();
+  // At most three native cells. A pending Image or null failed receipt is
+  // cached too, so repeated facility paints never duplicate work or requests.
+  private readonly cropStages=new Map<CropVisualStage,HTMLImageElement|null>();
+  private requestCropStage(stage:CropVisualStage):void {
+    if(this.cropStages.has(stage)||this.disposed)return;
+    try{
+      const image=new Image();this.cropStages.set(stage,image);
+      const finish=(ok:boolean)=>{
+        image.onload=null;image.onerror=null;
+        if(this.disposed)return;
+        if(ok&&image.naturalWidth===337&&image.naturalHeight===253)this.onReady();
+        else this.cropStages.set(stage,null);
+      };
+      image.onload=()=>finish(true);
+      image.onerror=()=>finish(false);
+      image.src=new URL('field/'+FIELD_CROP_STAGE_ASSETS[stage],document.baseURI).toString();
+    }catch{
+      this.cropStages.set(stage,null); // old authored fallback, no retry loop
+    }
+  }
+
   building(frame:FieldBuilding):LoadedBuilding|undefined {
     if(this.disposed||typeof Image==='undefined'||typeof document==='undefined')return;
     let image=this.buildings.get(frame.sheet);
@@ -261,17 +291,29 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       image.onload=()=>{if(!this.disposed)this.onReady();};
       image.src=new URL('field/dwell-'+frame.sheet+'.webp',document.baseURI).toString();
     }
-    return image.complete&&image.naturalWidth===768&&image.naturalHeight===768
-      ?{...frame,image}:undefined;
+    const stage=frame.cropVisualStage,[x,y,w,h]=frame.rect;
+    const actualStage=(stage==='young'||stage==='sprout'||stage==='developing')
+      &&frame.sheet==='land'&&x===24&&y===52&&w===337&&h===253?stage:undefined;
+    const originalReady=image.complete&&image.naturalWidth===768&&image.naturalHeight===768;
+    // Request only the proved observed stage. Its native PNG can load in
+    // parallel with the original sheet, without per-frame processing or PNG
+    // encoding. A known-invalid original still takes the existing fallback.
+    if(actualStage&&(!image.complete||originalReady))this.requestCropStage(actualStage);
+    if(!originalReady)return;
+    const cell=actualStage?this.cropStages.get(actualStage):undefined;
+    if(cell?.complete&&cell.naturalWidth===337&&cell.naturalHeight===253)
+      return {...frame,image:cell,rect:[0,0,337,253],shadowSource:{image,rect:frame.rect}};
+    return {...frame,image};
   }
 
   // Small silhouettes shared across poses of the camera and times of day.
   private readonly silhouettes=new Map<string,HTMLCanvasElement>();
   castShadow(ctx:CanvasRenderingContext2D,name:FieldSpriteName,x:number,y:number,
     w:number,h:number,direction:number,strength:number,mirror:boolean,building?:LoadedBuilding){
-    const image=building?.image??this.images.get(name);
+    const image=building?.shadowSource?.image??building?.image??this.images.get(name);
     if(!image?.complete||!image.naturalWidth||strength<=0||!image.src.endsWith('.webp'))return;
-    const key=building?building.sheet+':'+building.rect.join(','):name;
+    const sourceRect=building?.shadowSource?.rect??building?.rect;
+    const key=building?building.sheet+':'+sourceRect!.join(','):name;
     let tile=this.silhouettes.get(key);
     if(!tile){
       tile=document.createElement('canvas');
@@ -279,7 +321,7 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
       const brush=tile.getContext('2d');
       if(!brush)return;
       brush.filter='blur(2px)';
-      brush.drawImage(image,...(building?.rect??artworkBounds[name]),5,5,118,118);
+      brush.drawImage(image,...(sourceRect??artworkBounds[name]),5,5,118,118);
       brush.globalCompositeOperation='source-in';
       brush.fillStyle='#142e29';
       brush.fillRect(0,0,128,128);
@@ -507,6 +549,8 @@ export class FieldSpriteAtlas implements FieldSpritePainter {
     this.silhouettes.clear();this.painted.clear();
     for(const sheet of this.buildings.values())sheet.onload=null;
     this.buildings.clear();
+    for(const image of this.cropStages.values())if(image){image.onload=null;image.onerror=null;}
+    this.cropStages.clear();
     this.images.clear();
     this.plantVariants.clear();
   }

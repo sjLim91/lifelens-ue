@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include "lifelens/CivilizationObserverReadModel.h"
@@ -258,8 +259,72 @@ static int verifyLegacyKnownCraftIsNotDiscovery()
     return 0;
 }
 
+static bool verifyReadOnlyInventoryTotals()
+{
+    constexpr int limit=std::numeric_limits<int>::max();
+    constexpr std::int64_t wideLimit=limit;
+    const auto addWater=[](Inventory& inventory,int quantity){
+        inventory.add({ItemKind::RawMaterial,MaterialKind::Water,quantity,0.5,1.0});
+    };
+    const auto addContainer=[](Inventory& inventory,int quantity){
+        inventory.add({ItemKind::SimpleContainer,MaterialKind::Clay,quantity,0.5,1.0});
+    };
+    const auto exactTotal=[](const auto& items){
+        std::int64_t total=0;
+        for(const auto& item:items) total+=item.quantity;
+        return total;
+    };
+
+    World world{77,0,4};
+    const SocialKnowledgeBook book;
+    Character resident;
+    resident.id=1;
+    if(buildResidentCivilizationObservation(world,book,resident).totalInventoryUnits!=0
+       || buildCivilizationWorldObservation(world,book,0).totalStoredUnits!=0
+       || makeCivilizationStorageObservation(StorageSite{}).totalUnits!=0) return false;
+
+    addWater(resident.civilization.inventory,limit-1);
+    addContainer(resident.civilization.inventory,1);
+    if(buildResidentCivilizationObservation(world,book,resident).totalInventoryUnits!=wideLimit)
+        return false;
+    addContainer(resident.civilization.inventory,limit-1);
+    const auto person=buildResidentCivilizationObservation(world,book,resident);
+    if(person.totalInventoryUnits!=2*wideLimit-1
+       || person.inventory.size()!=2
+       || person.totalInventoryUnits!=exactTotal(person.inventory)
+       || person.totalInventoryUnits!=exactTotal(resident.civilization.inventory.stacks()))
+        return false;
+
+    StorageSite first,second;
+    first.id=11;
+    second.id=12;
+    addWater(first.inventory,limit);
+    addWater(second.inventory,1);
+    if(makeCivilizationStorageObservation(first).totalUnits!=wideLimit) return false;
+    world.storageSites={first,second};
+    const auto split=buildCivilizationWorldObservation(world,book,0);
+    if(split.totalStoredUnits!=wideLimit+1 || split.storages.size()!=2
+       || split.storages[0].totalUnits!=wideLimit || split.storages[1].totalUnits!=1)
+        return false;
+
+    addContainer(world.storageSites[0].inventory,limit);
+    addContainer(world.storageSites[1].inventory,limit-1);
+    const auto large=buildCivilizationWorldObservation(world,book,0);
+    const CivilizationResourceObservationWindow window{{2,2},0};
+    const auto windowed=buildCivilizationWorldObservation(world,book,0,&window);
+    return large.totalStoredUnits==3*wideLimit && windowed.totalStoredUnits==large.totalStoredUnits
+        && large.storages.size()==2
+        && large.storages[0].totalUnits==2*wideLimit
+        && large.storages[1].totalUnits==wideLimit
+        && large.storages[0].totalUnits==exactTotal(large.storages[0].inventory)
+        && large.storages[1].totalUnits==exactTotal(large.storages[1].inventory)
+        && large.storages[0].totalUnits==exactTotal(world.storageSites[0].inventory.stacks())
+        && large.storages[1].totalUnits==exactTotal(world.storageSites[1].inventory.stacks());
+}
+
 int main()
 {
+    CHECK(verifyReadOnlyInventoryTotals());
     CHECK(verifyLegacyKnownCraftIsNotDiscovery()==0);
     CHECK(verifyNonOriginPatchObservation());
     CHECK(verifyLegacyResourceObservation());

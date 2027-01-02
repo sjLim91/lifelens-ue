@@ -141,7 +141,11 @@ inline bool resolveCivilizationResourceAccessAtKnownPosition(
     }
 
     const ChunkCoord coord=chunkCoordForGrid(exact);
-    const HydrologyFacts facts=deriveHydrologyFacts(world.genesisIdentity(),coord);
+    // A compatibility resource can still exist in an actual macro ocean.
+    // The local hydrology alone cannot grant a terrestrial interaction bank.
+    const GroundWaterAdmission land(world.genesisIdentity(),coord);
+    if(land.ocean) return false;
+    const HydrologyFacts& facts=land.hydrology;
 
     NaturalPhysicalObstacleOccupancy naturalObstacles;
     if(const GeneratedNaturalChunk* chunk=world.findGeneratedNaturalChunk(coord)){
@@ -256,6 +260,28 @@ inline bool resolveCivilizationResourceAccessGridPosition(
     GridPos exact{};
     if(!node ||!resolveCivilizationResourceGridPosition(world,id,exact)) return false;
     return resolveCivilizationResourceAccessAtKnownPosition(world,id,node->material,exact,outPosition);
+}
+
+// Both internal and external direct use must debit the same live source
+// at the already resolved bank. A bank cannot lie outside its source
+// chunk (v1 uses the exact position). Use generated positions even for
+// legacy nodes whose saved coordinates differ from their natural patch.
+inline ResourceNode* naturalWaterNodeAtAccess(World& world,GridPos access)
+{
+    const ChunkCoord bankChunk=chunkCoordForGrid(access);
+    ResourceNode* best=nullptr;
+    for(auto& node:world.resourceNodes){
+        if(node.id==0 || node.material!=MaterialKind::Water || node.quantity<=0
+           || (best && node.id>=best->id)) continue;
+        const auto* patch=findGeneratedNaturalResourcePatch(world,node);
+        const GridPos exact=patch ? patch->pos : node.pos;
+        if(chunkCoordForGrid(exact)!=bankChunk) continue;
+        GridPos candidate{};
+        if(resolveCivilizationResourceAccessAtKnownPosition(
+               world,node.id,node.material,exact,candidate)
+           && candidate.x==access.x && candidate.y==access.y) best=&node;
+    }
+    return best;
 }
 
 inline bool resolveCivilizationStorageGridPosition(

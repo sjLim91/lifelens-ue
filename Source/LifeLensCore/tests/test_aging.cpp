@@ -109,6 +109,48 @@ int main()
         CHECK(teenager.lifeCondition.reproductivePotential==0.0);
     }
 
+    // Missing birth information is not evidence that a known adult is an infant.
+    // Keep recorded impairment and zero values; keep existing age/status gates.
+    const auto sameCondition=[](const LifeCondition& a,const LifeCondition& b){
+        return a.physicalHealth==b.physicalHealth &&a.energyCapacity==b.energyCapacity
+            &&a.movementCapacity==b.movementCapacity &&a.reproductivePotential==b.reproductivePotential
+            &&a.workCapacity==b.workCapacity &&a.appearanceAgeFactor==b.appearanceAgeFactor
+            &&a.lifeGoalFamilyFocus==b.lifeGoalFamilyFocus &&a.familyRoleSalience==b.familyRoleSalience;
+    };
+    for(const int age:{18,25,55}){
+        for(const int observedCondition:{0,1,2}){
+            Character unknown=makeCharacter(30,age);
+            unknown.hasBirthMinute=false;
+            auto& condition=unknown.lifeCondition;
+            condition=lifeConditionForAge(age,unknown.genetics.healthPotential);
+            if(observedCondition!=0){
+                condition.physicalHealth=.34;
+                condition.workCapacity=observedCondition==2?0.:.42;
+                condition.reproductivePotential=observedCondition==2?0.:.23;
+            }
+            const auto before=condition;
+            const auto stage=unknown.lifeStage;
+            const auto history=unknown.lifeHistory.size();
+            const auto observed=observeAging(unknown,1234);
+            CHECK(observed.stage==stage && sameCondition(observed.target,before));
+            advanceAging(unknown,1234);
+            advanceAging(unknown,1234+LifeMinutesPerDay);
+            CHECK(!unknown.hasBirthMinute && unknown.lifeStage==stage);
+            CHECK(unknown.lifeHistory.size()==history && sameCondition(unknown.lifeCondition,before));
+        }
+    }
+    // Known ages, and unrelated unknown child/elder stages, retain the existing age/stage limits.
+    for(const auto stage:{LifeStage::Baby,LifeStage::Toddler,LifeStage::Child,LifeStage::Teen,LifeStage::Elderly}){
+        Character unknown=makeCharacter(31,25);
+        unknown.hasBirthMinute=false;
+        unknown.lifeStage=stage;
+        const auto expected=lifeConditionForAge(0,unknown.genetics.healthPotential);
+        CHECK(sameCondition(observeAging(unknown,1234).target,expected));
+        advanceAging(unknown,1234);
+        CHECK(unknown.lifeStage==stage);
+        CHECK(unknown.lifeCondition.workCapacity==0. && unknown.lifeCondition.reproductivePotential==0.);
+    }
+
     // Aging condition must materially feed into pregnancy probability, not just UI.
     Character gestational;
     gestational.id=10;

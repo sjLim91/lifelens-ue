@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include "DeterministicEarthSolarTrig.h"
 #include "EarthSurfaceCoordinates.h"
 #include "SimulationCalendar.h"
 
@@ -40,26 +41,30 @@ inline bool earthSolarObservationAt(
     const double lat=earthRadians(location.latitudeDeg);
     const double annual=calendar.annualPhase*2.0*EarthMathPi;
     // Equinox day 0, northern summer solstice 1/4 year, winter at 3/4 year.
-    const double declination=earthRadians(EarthSolarAxialTiltDeg)*std::sin(annual);
+    // Fixed binary64 musl (Emscripten 3.1.69) evaluation: glibc acos/asin/
+    // sin/cos/tan round some inputs one step apart, which changed the
+    // Native/Web WebClientBridge::earthSolarJson observation DTO digits.
+    using namespace earth_solar_detail;
+    const double declination=earthRadians(EarthSolarAxialTiltDeg)*deterministicSin(annual);
     const double solarTimeFraction=earthSolarFraction01(
         static_cast<double>(calendar.minuteOfDay)/SimulationMinutesPerDay
         +earthWrapLongitude(location.longitudeDeg)/360.0);
     const double hourAngle=2.0*EarthMathPi*(solarTimeFraction-0.5);
     const double sinElevation=std::clamp(
-        std::sin(lat)*std::sin(declination)
-        +std::cos(lat)*std::cos(declination)*std::cos(hourAngle),
+        deterministicSin(lat)*deterministicSin(declination)
+        +deterministicCos(lat)*deterministicCos(declination)*deterministicCos(hourAngle),
         -1.0,1.0);
-    const double zenithCos=-std::tan(lat)*std::tan(declination);
+    const double zenithCos=-deterministicTan(lat)*deterministicTan(declination);
     // The polar day/night limit is defined by the same sunset equation;
     // never divide by cos(latitude), which is near zero at the poles.
     const double dayHours=zenithCos<=-1.0?24.0
         :zenithCos>=1.0?0.0
-        :24.0/EarthMathPi*std::acos(zenithCos);
+        :24.0/EarthMathPi*deterministicAcos(zenithCos);
     output.simulationMinute=calendar.totalMinute;
     output.location=location;
     output.localSolarHour=24.0*solarTimeFraction;
     output.solarDeclinationDeg=earthDegrees(declination);
-    output.solarElevationDeg=earthDegrees(std::asin(sinElevation));
+    output.solarElevationDeg=earthDegrees(deterministicAsin(sinElevation));
     output.daylightHours=dayHours;
     output.sunlightAboveHorizon=sinElevation>0.0;
     output.sunshinePotential01=std::max(0.0,sinElevation);

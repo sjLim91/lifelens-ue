@@ -2,6 +2,7 @@
 #include "lifelens/WildlifePopulationCodec.h"
 
 #include <cassert>
+#include <cstring>
 #include <cstdlib>
 #include <iostream>
 #include <cmath>
@@ -343,6 +344,80 @@ static void checkRestoredFishForaging(const WildlifePopulation& initial,
     assert(fish==expectedFish && fed==expectedFed && landStock.empty());
 }
 
+// The owned-chunk bound is measured against origins that can sit near
+// INT_MIN. Subtracting them in int overflowed, so an animal at INT_MAX
+// bypassed the chunk check on save, load and restore.
+static void checkOwnedChunkBoundaryOverflow()
+{
+    constexpr int MinChunk=std::numeric_limits<int>::min()/WildlifeCellsPerChunk+1;
+    constexpr int MaxChunk=std::numeric_limits<int>::max()/WildlifeCellsPerChunk-1;
+    const ChunkCoord coord{MinChunk,MinChunk};
+    const GridPos origin=chunkOriginGrid(coord);
+    WildlifePopulation state;
+    state.worldSeed=777331;
+    state.generationVersion=2;
+    state.dayIndex=3;
+    state.nextSerial=2;
+    state.habitat.available=true;
+    state.habitat.coord=coord;
+    state.habitat.freshwaterAvailable=false;
+    state.habitat.forage01=0.5;
+    state.habitat.shelter01=0.5;
+    state.habitat.moisture01=0.5;
+    state.habitat.carryingCapacity={{1,0,0,0,0}};
+    WildlifeAnimal animal;
+    animal.id=(wildlifeHash(state.worldSeed,coord,0,0,0x4944454e54495459ULL)
+               &0xffffffff00000000ULL)|1ULL;
+    animal.species=WildlifeSpecies::Hare;
+    animal.sex=WildlifeSex::Female;
+    animal.position=origin;
+    animal.ageDays=1;
+    animal.hunger01=0.25;
+    animal.alive=true;
+    state.animals.push_back(animal);
+    assert(validWildlifePopulation(state));
+    std::vector<std::uint8_t> bytes;
+    assert(encodeWildlifePopulation(state,bytes));
+
+    // In-memory animals far above the chunk origin must be rejected, not wrap.
+    for(int axis=0;axis<2;++axis){
+        auto far=state;
+        far.animals.front().position.x=axis==0?std::numeric_limits<int>::max():origin.x;
+        far.animals.front().position.y=axis==1?std::numeric_limits<int>::max():origin.y;
+        assert(!validWildlifePopulation(far));
+        invalidEncode(far);
+    }
+
+    // A well-formed binary image from a valid save, patched to that position
+    // and re-checksummed, must be rejected atomically by the decoder.
+    constexpr std::size_t AnimalStart=4+4+8+4+8+4+4+4+4+8*3+4*5+4;
+    auto crafted=bytes;
+    const int maxX=std::numeric_limits<int>::max();
+    std::memcpy(crafted.data()+AnimalStart+10,&maxX,sizeof(maxX));
+    const std::uint64_t checksum=wildlife_binary_detail::checksum(crafted,crafted.size()-8);
+    for(int i=0;i<8;++i)
+        crafted[crafted.size()-8+i]=static_cast<std::uint8_t>(checksum>>(i*8));
+    WildlifePopulation decoded;
+    decoded.worldSeed=123;
+    std::string error;
+    assert(!decodeWildlifePopulation(crafted,decoded,&error));
+    assert(!error.empty());
+    assert(decoded.worldSeed==123);
+
+    // In-chunk animals at the extreme valid chunk edges remain acceptable.
+    auto edge=state;
+    edge.habitat.coord={MaxChunk,MinChunk};
+    edge.animals.front().id=(wildlifeHash(edge.worldSeed,edge.habitat.coord,0,0,0x4944454e54495459ULL)
+                             &0xffffffff00000000ULL)|1ULL;
+    const GridPos edgeOrigin=chunkOriginGrid(edge.habitat.coord);
+    edge.animals.front().position={edgeOrigin.x+WildlifeCellsPerChunk-1,
+                                   edgeOrigin.y+WildlifeCellsPerChunk-1};
+    assert(validWildlifePopulation(edge));
+    assert(encodeWildlifePopulation(edge,bytes));
+    assert(decodeWildlifePopulation(bytes,decoded));
+    equalState(edge,decoded);
+}
+
 int main()
 {
     {
@@ -499,6 +574,8 @@ int main()
         wrong.animals.front().position.x=4000000;
         invalidEncode(wrong);
     }
+
+    checkOwnedChunkBoundaryOverflow();
 
     // Empty but valid, with explicit unavailable status, is round-trippable.
     auto empty=create();

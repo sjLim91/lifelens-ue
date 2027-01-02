@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <vector>
 #include "EnvironmentalExposure.h"
@@ -36,6 +37,20 @@ inline double directlyRememberedWaterHazard(
     return hazard;
 }
 
+// Manhattan travel in grid tiles evaluated in 64-bit so valid extreme grid
+// coordinates cannot wrap the distance (or negate INT_MIN) into a negative or
+// tiny cost that makes a distant water source look closer than a nearby one.
+inline double waterAccessTravelTiles(GridPos from,GridPos to)
+{
+    const std::int64_t dx=static_cast<std::int64_t>(from.x)
+        -static_cast<std::int64_t>(to.x);
+    const std::int64_t dy=static_cast<std::int64_t>(from.y)
+        -static_cast<std::int64_t>(to.y);
+    const std::int64_t ax=dx<0 ? -dx : dx;
+    const std::int64_t ay=dy<0 ? -dy : dy;
+    return static_cast<double>(ax+ay);
+}
+
 inline bool chooseExperiencedWaterAccess(
     const Character& resident,GridPos origin,int minute,
     const std::vector<ExperiencedWaterAccess>& candidates,
@@ -49,9 +64,7 @@ inline bool chooseExperiencedWaterAccess(
     constexpr double RememberedWaterHazardDetourLimitTiles=3.0;
     for(const ExperiencedWaterAccess& source:candidates){
         if(source.resource==0) continue;
-        const double travel=static_cast<double>(
-            std::abs(source.position.x-origin.x)
-            +std::abs(source.position.y-origin.y));
+        const double travel=waterAccessTravelTiles(source.position,origin);
         const double cost=travel
             +RememberedWaterHazardDetourLimitTiles
                *directlyRememberedWaterHazard(

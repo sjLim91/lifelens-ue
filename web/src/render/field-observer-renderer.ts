@@ -315,7 +315,7 @@ export function paintFieldWorld(
     marker?:FieldMarker;selected?:boolean;label?:string;
     building?:LoadedBuilding;
     improvement?:LoadedBuilding;
-    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk};
+    wildlife?:{animal:WildlifeAnimalObservation;frame:FieldWildlifeFrame;springOwner?:TerrainChunk;streamOwner?:TerrainChunk};
     resident?:Resident;frame?:FieldResidentFrame;variation?:number;firePitCharcoal?:true;furnaceOutput?:FieldFinishedMetal;construction?:{state:FieldFacilityGroundMark;trace:FacilityTrace}};
   const items:DrawItem[]=[];
   const put=(name:FieldSpriteName|null,p:{x:number;y:number},w:number,h:number,
@@ -432,7 +432,10 @@ export function paintFieldWorld(
     if(item && building){
       item.building=building;
       const stage=fieldImprovement(trace.improvementStep??0);
-      if(stage && trace.state==='Operational' && trace.active)
+      // The grade-zero bed's paid Fiber reinforcement is not a timber beam on stone piers.
+      const fiberBed=trace.facilityKind==='SleepingPlace' && trace.buildingGrade===0
+        && trace.improvementStep===2 && trace.nextComponentMaterial==='Fiber' && trace.nextComponentUnits===1;
+      if(stage && trace.state==='Operational' && trace.active && !fiberBed)
         item.improvement=art.building?.(stage);
     }
     else if(item && facilityArt.groundMark) item.construction={state:facilityArt.groundMark,trace};
@@ -517,7 +520,10 @@ export function paintFieldWorld(
       if(!Number.isFinite(size))continue;
       const item=put(name,p,size,size,{kind:'animal',id:animal.id,x:p.x,y:p.y,
         radius:Math.max(8,size*.32),bodyHeight:size*.65});
-      if(item)item.wildlife={animal,frame,springOwner};
+      if(item){
+        const owner=fish&&!springOwner?byChunk.get(Math.floor(x/span)+':'+Math.floor(y/span)):undefined;
+        item.wildlife={animal,frame,springOwner,streamOwner:owner?.waterKind==='Stream'?owner:undefined};
+      }
     }else if(name){
       const height=adultHeight*(name==='deer'?.92:.22);
       const width=fieldArtworkWidth(name,height);
@@ -605,11 +611,10 @@ export function paintFieldWorld(
   };
   for(const item of items) {
     if(item.wildlife){
-      const {animal,frame,springOwner}=item.wildlife;
-      const painted=springOwner
-        ? terrainPainter?.paintSpringFish(ctx,springOwner.x,springOwner.y,
-          ()=>art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w)===true)
-        : art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w);
+      const {animal,frame,springOwner,streamOwner}=item.wildlife;
+      const draw=()=>art.drawWildlife?.(ctx,animal,frame,item.x,item.y,item.w)===true;
+      const painted=springOwner && terrainPainter ? terrainPainter.paintSpringFish(ctx,springOwner.x,springOwner.y,draw)
+        : streamOwner && terrainPainter ? terrainPainter.paintStreamFish(ctx,streamOwner.x,streamOwner.y,draw) : draw();
       if(painted && item.name)result.sprites[item.name]++;
       continue;
     }

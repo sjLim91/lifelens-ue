@@ -66,8 +66,11 @@ function boundedNumber(value: unknown, min: number, max: number): number {
   return value;
 }
 
+const MAX_UINT64 = 18446744073709551615n;
+
 function decimalId(value: unknown): string {
-  if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,19})$/u.test(value)) {
+  if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,19})$/u.test(value)
+    || BigInt(value) > MAX_UINT64) {
     throw new Error('Invalid goal preview actor/target identifier');
   }
   return value;

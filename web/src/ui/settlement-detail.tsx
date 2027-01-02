@@ -24,7 +24,7 @@ function storageStockRows(inventory: ResidentCivilizationItem[] | undefined) {
       rows.set(key, { key, label, quantity });
     }
   }
-  return [...rows.values()].slice(0, WORLD_PRESENTATION.storage.maxInventoryRows);
+  return [...rows.values()];
 }
 
 /** Exactly one dialog, with native keyboard focus and Escape handling. */
@@ -41,13 +41,19 @@ export function SettlementDetail({ snapshot }: { snapshot: ObserverSnapshot }) {
   const close = () => observerActions.selectSettlement(null);
   const storage = useMemo(() => settlement && representativeStorage(settlement.id, snapshot.civilization),
     [settlement, snapshot.civilization]);
-  const stock = useMemo(() => storageStockRows(storage?.inventory), [storage]);
+  const stockRows = useMemo(() => storageStockRows(storage?.inventory), [storage]);
+  // Every list here is a bounded summary. Keep the real totals so the popup can
+  // say what it hides instead of presenting the first rows as the whole stock,
+  // relationship set or change history of the settlement.
+  const stock = stockRows.slice(0, WORLD_PRESENTATION.storage.maxInventoryRows);
   const routes = useMemo(() => settlement ? observedTradeRoutes(snapshot.civilization).filter(route =>
-    route.firstSettlement === settlement.id || route.secondSettlement === settlement.id)
-    .slice(0, WORLD_PRESENTATION.settlement.maxRelationsInPopup) : [], [settlement, snapshot.civilization]);
-  const events = useMemo(() => settlement ? snapshot.observations.filter(event =>
-    event.settlementId === settlement.id || event.relatedSettlementId === settlement.id)
-    .slice(0, WORLD_PRESENTATION.settlement.maxRecentEvents) : [], [settlement, snapshot.observations]);
+    route.firstSettlement === settlement.id || route.secondSettlement === settlement.id) : [],
+  [settlement, snapshot.civilization]);
+  const shownRoutes = routes.slice(0, WORLD_PRESENTATION.settlement.maxRelationsInPopup);
+  const changes = useMemo(() => settlement ? snapshot.observations.filter(event =>
+    event.settlementId === settlement.id || event.relatedSettlementId === settlement.id) : [],
+  [settlement, snapshot.observations]);
+  const shownChanges = changes.slice(0, WORLD_PRESENTATION.settlement.maxRecentEvents);
   return (
     <dialog ref={ref} className="settlement-dialog" aria-labelledby="settlement-title" onCancel={close}>
       {settlement && <>
@@ -68,18 +74,24 @@ export function SettlementDetail({ snapshot }: { snapshot: ObserverSnapshot }) {
           <p>총 {storage.totalUnits}개</p>
           <div className="focused-life-chips">{stock.map(row =>
             <span key={row.key}>{row.label} <b>{row.quantity}개</b></span>)}</div>
+          {stockRows.length > stock.length && <p className="hint">
+            보관 품목 {stockRows.length}종 중 {stock.length}종만 표시합니다.</p>}
         </section>}
         <section className="focused-life-section">
           <h3>다른 정착지와의 교역</h3>
-          {routes.length ? routes.map(route => {
+          {shownRoutes.length ? shownRoutes.map(route => {
             const other = route.firstSettlement === settlement.id ? route.secondSettlement : route.firstSettlement;
             return <p key={route.id}>{settlementLabel(other)} · {route.active ? '활성' : '비활성'}
               {' · '}교환 {route.exchangeCount}회 · 거래 파트너 {route.partnerCount}쌍</p>;
           }) : <p className="hint">관측된 정착지 간 교역 기록이 없습니다.</p>}
+          {routes.length > shownRoutes.length && <p className="hint">
+            교역 상대 {routes.length}곳 중 {shownRoutes.length}곳만 표시합니다.</p>}
         </section>
-        {events.length > 0 && <section className="focused-life-section">
+        {shownChanges.length > 0 && <section className="focused-life-section">
           <h3>최근 관측한 변화</h3>
-          {events.map(event => <p key={event.id}>{event.summary}</p>)}
+          {shownChanges.map(event => <p key={event.id}>{event.summary}</p>)}
+          {changes.length > shownChanges.length && <p className="hint">
+            정착지 관련 변화 {changes.length}건 중 {shownChanges.length}건만 표시합니다.</p>}
         </section>}
       </>}
     </dialog>

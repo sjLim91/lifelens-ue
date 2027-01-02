@@ -86,8 +86,32 @@ bool validatePendingSanitationSite(const World& world,const PendingContextAction
     return site!=nullptr && site->active && sameGridPosition(site->pos,pending.targetPos);
 }
 
-bool validatePendingDesignatedAreaTarget(const World& world,const PendingContextAction& pending)
+bool canSettlePendingDesignatedAreaAt(const World& world,GridPos targetPos)
 {
+    // The planner's settlement-local service radius at the frozen
+    // destination. An occupied nearby area invalidates an in-flight plan;
+    // a distant settlement's site does not.
+    return activePrimitiveSanitationSiteNear(
+        world.primitiveSanitationSites,targetPos,SettlementServiceRadiusGrid)==nullptr
+        && world.environmentalResidues.exposureAt(targetPos)
+            < PrimitiveSanitationCleanSiteExposureLimit;
+}
+
+bool validatePendingDesignatedAreaTarget(
+    const World& world,
+    const Character& actor,
+    const PendingContextAction& pending)
+{
+    // Only the already learned construction action uses the planner's
+    // settlement service radius. An experiment, or a technique that is no
+    // longer reproducible, keeps the original world-wide occupancy check so a
+    // distant site cancels the pending action without fabricating an attempt.
+    if(pending.civilization.intent==CivilizationIntent::Craft
+       &&pending.civilization.technique==TechniqueId::DesignatedSanitationArea
+       &&actor.civilization.knowledge.knowsAtLeast(
+           TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible))
+        return pending.hasSpatialTarget
+            && canSettlePendingDesignatedAreaAt(world,pending.targetPos);
     return pending.hasSpatialTarget
         && activePrimitiveSanitationSite(world.primitiveSanitationSites)==nullptr
         && world.environmentalResidues.exposureAt(pending.targetPos)
@@ -102,9 +126,7 @@ CivilizationExecutionResult establishPendingDesignatedSanitationArea(
     CivilizationExecutionResult result;
     if(!actor.civilization.knowledge.knowsAtLeast(
         TechniqueId::DesignatedSanitationArea,KnowledgeLevel::Reproducible)) return result;
-    if(activePrimitiveSanitationSite(world.primitiveSanitationSites)!=nullptr) return result;
-    if(world.environmentalResidues.exposureAt(targetPos)>=PrimitiveSanitationCleanSiteExposureLimit)
-        return result;
+    if(!canSettlePendingDesignatedAreaAt(world,targetPos)) return result;
 
     PrimitiveSanitationSite site;
     site.id=nextPrimitiveSanitationSiteId(world.primitiveSanitationSites);
@@ -195,23 +217,29 @@ bool Simulation::completeContextAction(
             clearNavigation(other);
         other.pendingContext.clear();
     };
+    // A hunt token owns only the approach endpoint actually recorded on it:
+    // never a newer unrelated route, an independent physical plan or a route
+    // with a different arrival radius.
+    const auto clearOwnedHuntApproach=[&]{
+        if(pending.kind!=ContextActionKind::Civilization
+           ||pending.civilization.intent!=CivilizationIntent::Hunt
+           ||!pending.hasSpatialTarget ||!runtime.navigationHasTarget
+           ||!sameGridPos(runtime.navigationTarget,pending.targetPos)
+           ||!runtime.plan.empty() ||runtime.dependentEscort.active()
+           ||runtime.gatherProspect.active() ||runtime.tradeJourney.active)
+            return;
+        // An obstructed diagonal uses radius zero, unlike an ordinary
+        // adjacent hunt. A different radius can belong to another action.
+        const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
+            &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
+        if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
+            clearNavigation(runtime);
+    };
     if(contextActionExpired(pending,world_.minute)){
         // Native, delegated-tick and explicit completion all retire the same
         // expired hunt. A moving animal does not own a newer unrelated route:
         // only the approach endpoint actually recorded on this token counts.
-        if(pending.kind==ContextActionKind::Civilization
-           &&pending.civilization.intent==CivilizationIntent::Hunt
-           &&pending.hasSpatialTarget &&runtime.navigationHasTarget
-           &&sameGridPos(runtime.navigationTarget,pending.targetPos)
-           &&runtime.plan.empty() &&!runtime.dependentEscort.active()
-           &&!runtime.gatherProspect.active() &&!runtime.tradeJourney.active){
-            // An obstructed diagonal uses radius zero, unlike an ordinary
-            // adjacent hunt. A different radius can belong to another action.
-            const bool blockedCorner=contextActionNearTarget(runtime.pos,pending.targetPos,1)
-                &&!subsistenceHuntContact(world_,runtime.pos,pending.targetPos);
-            if(runtime.navigationArrivalRadius==(blockedCorner?0:1))
-                clearNavigation(runtime);
-        }
+        clearOwnedHuntApproach();
         if(pending.gatherGoal.active()){
             const auto* node=findCivilizationResourceNodeSpatial(
                 world_,pending.civilization.resourceNode);
@@ -227,6 +255,12 @@ bool Simulation::completeContextAction(
                 &&pending.civilization.intent==CivilizationIntent::Retrieve)
             // Only the original radius-one storage approach is owned by
             // the expired retrieval, never another physical plan.
+            cancelOwnedContext(runtime,1);
+        else if(pending.kind==ContextActionKind::Civilization
+                &&pending.civilization.intent==CivilizationIntent::Gather
+                &&pending.gatherGoal.active())
+            // The original linked goal owns only its radius-one resource
+            // approach, not a separate physical commitment.
             cancelOwnedContext(runtime,1);
         else if(pending.kind==ContextActionKind::Parenting
                 &&pending.parentingAction==ParentingAction::Feed){
@@ -251,8 +285,8 @@ bool Simulation::completeContextAction(
         if(huntTarget.ambiguous){
             finishCognitiveStep(actor.id,token,CognitiveStepResult::Cancelled,
                 "ambiguous-hunt-target");
+            clearOwnedHuntApproach();
             pending.clear();
-            clearNavigation(runtime);
             return false;
         }
     }
@@ -484,7 +518,7 @@ bool Simulation::completeContextAction(
 
             if(decision.intent==CivilizationIntent::Experiment
                && decision.experiment==ExperimentKind::DesignateSanitationArea
-               && !validatePendingDesignatedAreaTarget(world_,pending)){
+               && !validatePendingDesignatedAreaTarget(world_,actor,pending)){
                 pending.clear();
                 return false;
             }
@@ -520,7 +554,7 @@ bool Simulation::completeContextAction(
             CivilizationExecutionResult result;
             if(decision.intent==CivilizationIntent::Craft
                && decision.technique==TechniqueId::DesignatedSanitationArea){
-                if(!validatePendingDesignatedAreaTarget(world_,pending)){
+                if(!validatePendingDesignatedAreaTarget(world_,actor,pending)){
                     pending.clear();
                     return false;
                 }

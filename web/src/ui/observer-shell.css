@@ -119,10 +119,10 @@ button:disabled { opacity: .45; }
   .mobile-modal { display: flex; flex-direction: column; width: min(100%, 560px); max-height: min(82dvh, 800px); padding: 0 0 env(safe-area-inset-bottom, 0px); border: 1px solid #496044; border-bottom: 0; border-radius: 25px 25px 0 0; background: #101d17; box-shadow: 0 -6px 24px #0003; animation: lifelens-sheet-enter .16s ease-out; }
   .mobile-modal-menu { max-height: min(76dvh, 720px); }
   .mobile-sheet-handle { display: block; flex: 0 0 auto; align-self: center; width: 34px; height: 4px; margin-top: 10px; border-radius: 8px; background: #6e805e; }
-  .mobile-modal-header { flex: 0 0 auto; min-height: 57px; padding: 4px 12px 9px; border-bottom: 1px solid #33462f; background: transparent; grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .mobile-modal-header { flex: 0 0 auto; min-height: 57px; padding: 4px 12px 9px; border-bottom: 1px solid #33462f; background: transparent; grid-template-columns: 48px minmax(0, 1fr) 48px; }
   .mobile-modal-header h2 { margin: 0; color: #f0f3df; text-align: center; font-size: 18px; letter-spacing: -.035em; }
   .mobile-modal-header h2:focus { outline: none; }
-  .mobile-modal-header button { width: 44px; min-height: 44px; font-size: 25px; color: #ceddc0; }
+  .mobile-modal-header button { width: 48px; min-height: 48px; font-size: 25px; color: #ceddc0; }
   .mobile-modal-body { flex: 1 1 auto; min-height: 0; padding: 18px 17px 24px; scrollbar-width: thin; scrollbar-color: #536c45 transparent; }
   .mobile-menu-intro { margin: 0 0 15px; color: #b5c4ab; font-size: 12px; line-height: 1.7; }
   .mobile-world-summary { grid-template-columns: 1fr 95px; gap: 9px; margin-bottom: 15px; }
@@ -402,3 +402,13 @@ button:disabled { opacity: .45; }
 .resident-life-history li span { font-variant-numeric: tabular-nums; }
 .resident-life-history li small { width: 100%; overflow-wrap: anywhere; }
 .resident-life-history summary { cursor: pointer; padding-block: .75rem; }
+
+/* D18: causal timeline and life-history disclosures keep the 48px mobile touch floor. */
+@media (max-width: 800px), (max-width: 1024px) and (pointer: coarse) {
+  .resident-causal-timeline > summary,
+  .causal-step > summary,
+  .resident-life-history summary { min-height: 48px; }
+  .resident-causal-timeline > summary { padding-block: 16px; }
+  .causal-step > summary,
+  .resident-life-history summary { padding-block: 14px; }
+}

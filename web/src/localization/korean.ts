@@ -529,6 +529,8 @@ export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
   death: '사망',
   loss: '상실',
   family: '가족',
+  // Core Death.h tags the surviving spouse's bereavement with "partner".
+  partner: '배우자',
   mind_perception_v1: '주변 감지',
   resource_observation_v1: '과거 자원 관찰',
   gather_assessment_v1: '채집 목표 재평가',
@@ -540,6 +542,24 @@ export const KOREAN_MEMORY_TAG_LABELS: Record<string, string> = {
   'civilization:gather:clay': '점토 채집',
   person: '사람',
   resource: '자원',
+  animal: '동물',
+  // Core perceptionSubjectName: PerceptionSubject::Fire is recorded as
+  // "place", PerceptionSubject::Residue as "trace".
+  place: '장소',
+  trace: '흔적',
+  predator_encounter: '포식자 조우',
+  // Core ResidentPredatorResponse records an actual attack on the resident;
+  // the following tag is the attacking animal's ID.
+  predator_contact_injury: '포식자 접촉 부상',
+  // Core ResidentLocalResourceMemory: an inferred, not a confirmed, nearby
+  // resource signal.
+  proximity_resource_inference: '근처 자원 신호 감지',
+  // Core AutonomousSocialOutcomeLearning records only the actor's own mood
+  // after a completed Approach/Repair action.
+  social_self_outcome: '사회 행동 후 내 기분',
+  improved: '좋아짐',
+  worsened: '나빠짐',
+  direct: '직접 경험',
   action_experience: '실제 행동 경험',
   'core_context:parenting': '돌봄',
   success: '성공',
@@ -987,6 +1007,11 @@ export function formatBelief(value: string | undefined): string {
   if (exchange) return exchange;
   const ownTrust = text.match(/^experienced-self-trust-goal-progress:(Approach|Repair)$/);
   if (ownTrust) return `${ownTrust[1] === 'Approach' ? '다가가기' : '관계 회복'}가 나의 신뢰 목표에 미친 영향`;
+  // Core records the actor's own felt mood change after an executed Approach or
+  // Repair action toward this person. It is neither the partner's trust nor
+  // proof that the relationship goal was achieved.
+  const ownSocialMood = text.match(/^experienced-social-self-mood:(Approach|Repair)$/);
+  if (ownSocialMood) return `${ownSocialMood[1] === 'Approach' ? '다가가기' : '관계 회복'} 행동 후 내 기분 변화 경험`;
   const actionOutcome = text.match(/^experienced-action-outcome:(Eat|Drink|Sleep|UseToilet|Wash)$/);
   if (actionOutcome) return `${KOREAN_GOAL_LABELS[actionOutcome[1]]}를 직접 시도한 결과`;
 

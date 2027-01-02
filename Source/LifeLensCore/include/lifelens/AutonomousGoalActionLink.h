@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -135,15 +136,35 @@ inline bool rememberAutonomousGoalActionOutcome(
 
     // Once a Core token has already produced this actor's firsthand goal
     // feedback, replaying an acknowledgement later must not train twice.
-    const std::string tokenSource="personal-goal-token:"
-        +std::to_string(completedToken);
-    for(const MemoryRecord& memory:actor.memory.entries)
-        if(memory.where==tokenSource &&memory.minute<=minute
-           &&memory.source==MemorySource::DirectWitness
-           &&memory.witnessed &&memory.sourceCharacter==actor.id
-           &&memory.tags.size()==3
-           &&memory.tags[0]=="goal_action_feedback"
-           &&memory.tags[1]=="self_trust") return false;
+    // The single recollection is replaced by the next real outcome, so a late
+    // duplicate of an OLDER token is recognised from its saved number: Core
+    // issues tokens monotonically and one resident holds at most one pending
+    // action, so a recorded equal-or-later token also covers earlier tokens
+    // that were already resolved before it.
+    const std::string tokenPrefix="personal-goal-token:";
+    const std::string tokenSource=tokenPrefix+std::to_string(completedToken);
+    for(const MemoryRecord& memory:actor.memory.entries){
+        if(memory.where.rfind(tokenPrefix,0)!=0 ||memory.minute>minute
+           ||memory.source!=MemorySource::DirectWitness
+           ||!memory.witnessed ||memory.sourceCharacter!=actor.id
+           ||memory.tags.size()!=3
+           ||memory.tags[0]!="goal_action_feedback"
+           ||memory.tags[1]!="self_trust") continue;
+        std::uint64_t recorded=0;
+        bool numbered=memory.where.size()>tokenPrefix.size();
+        for(std::size_t i=tokenPrefix.size();
+            numbered &&i<memory.where.size();++i){
+            const char ch=memory.where[i];
+            if(ch<'0' ||ch>'9'){ numbered=false; break; }
+            const auto digit=static_cast<std::uint64_t>(ch-'0');
+            if(recorded>(std::numeric_limits<std::uint64_t>::max()-digit)/10){
+                numbered=false;
+                break;
+            }
+            recorded=recorded*10+digit;
+        }
+        if(numbered &&recorded!=0 &&recorded>=completedToken) return false;
+    }
 
     const bool measurable=
         outcome!=AutonomousGoalActionOutcome::AlreadyReachedBeforeExecution;

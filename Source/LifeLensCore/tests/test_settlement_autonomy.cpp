@@ -6,6 +6,7 @@
 
 #include "lifelens/CivilizationDecision.h"
 #include "lifelens/ContextAction.h"
+#include "lifelens/DeterministicHypot.h"
 #include "lifelens/Simulation.h"
 
 using namespace lifelens;
@@ -380,6 +381,25 @@ int main()
     CHECK(!surfaceWaterGroundContainsGrid(
         terrainSiteWater,
         terrainSite.pos));
+
+    // Cross-platform slope determinism: Native glibc std::hypot is correctly
+    // rounded while the published Web Emscripten musl hypot rounds about 13%
+    // of real terrain slopes one binary64 step apart. Pin the published Web
+    // evaluation for the slope and for a v3 habitability score that feeds
+    // facility site ranking.
+    CHECK(settlement_detail::deterministicHypot(
+        0x1.fd7232aeb26p-9,
+        0x1.e153cab0c3c87p-1)==0x1.e154d84b08ddbp-1);
+    World slopeDeterminismWorld(2,2,3);
+    CHECK(settlementTerrainHabitabilityScore(
+        slopeDeterminismWorld,
+        {18,24},
+        FacilityKind::SleepingPlace)==0x1.551856f7e3622p+0);
+    // Slopes whose glibc and musl rounding already agree stay unchanged.
+    CHECK(settlementTerrainHabitabilityScore(
+        slopeDeterminismWorld,
+        {-10,0},
+        FacilityKind::SleepingPlace)==0x1.3c5cbf6b6449ep+0);
 
     // Settlement-economy logistics: a shared stockpile must be able to feed
     // construction and restoration. Stored material is not "gone" from the

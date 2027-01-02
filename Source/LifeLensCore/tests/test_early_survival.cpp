@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -1325,6 +1326,62 @@ int main()
     assert(minimumBladder<0.80);
     assert(minimumSleep<0.99);
     assert(minimumHygiene<0.90);
+
+    // P05: urgent survival provision selection must measure the real distance
+    // of a valid extreme GridPos node. A planted PlantFood node exactly 2^31
+    // cells away on x once wrapped to INT_MIN in int Chebyshev subtraction and
+    // std::abs(INT_MIN) stayed negative, so it passed the nearby-resource
+    // screen with distance 0 and beat the adjacent known food node.
+    {
+        World farWorld(874213954,7,CurrentWorldGenerationVersion);
+        farWorld.minute=480;
+        Character farActor;
+        farActor.id=1;
+        farActor.alive=true;
+        farActor.needs.hunger=1.0;
+        farActor.needs.thirst=0.05;
+        farActor.needs.sleep=0.05;
+        farActor.needs.bladder=0.05;
+        farActor.needs.hygiene=0.05;
+        farWorld.characters.push_back(farActor);
+        const GridPos farActorPos=farWorld.initialStartRegionCenterGrid();
+        ResourceNode nearFood;
+        nearFood.id=990001;
+        nearFood.material=MaterialKind::PlantFood;
+        nearFood.quantity=nearFood.maxQuantity=5;
+        bool nearFoodPlaced=false;
+        for(const int r:{1,2,3,4,5,6}){
+            for(const GridPos off:{GridPos{r,0},GridPos{-r,0},GridPos{0,r},GridPos{0,-r},
+                                   GridPos{r,r},GridPos{-r,r},GridPos{r,-r},GridPos{-r,-r}}){
+                nearFood.pos={farActorPos.x+off.x,farActorPos.y+off.y};
+                farWorld.resourceNodes.push_back(nearFood);
+                GridPos access{};
+                std::vector<GridPos> route;
+                if(resolveCivilizationResourceAccessGridPosition(farWorld,nearFood.id,access)
+                   &&buildCoreGroundRoute(farWorld,farActorPos,access,1,route)){
+                    nearFoodPlaced=true;
+                    break;
+                }
+                farWorld.resourceNodes.pop_back();
+            }
+            if(nearFoodPlaced) break;
+        }
+        assert(nearFoodPlaced);
+        ResourceNode farFood;
+        farFood.id=990002;
+        farFood.material=MaterialKind::PlantFood;
+        farFood.quantity=farFood.maxQuantity=5;
+        const std::int64_t farX=static_cast<std::int64_t>(farActorPos.x)>=0
+            ?static_cast<std::int64_t>(farActorPos.x)-2147483648LL
+            :static_cast<std::int64_t>(farActorPos.x)+2147483648LL;
+        farFood.pos={static_cast<int>(farX),farActorPos.y};
+        farWorld.resourceNodes.insert(farWorld.resourceNodes.begin(),farFood);
+        const CivilizationUtilityDecision food=
+            urgentSurvivalProvisionDecisionAtPosition(farWorld,farActor,farActorPos,false);
+        assert(food.intent==CivilizationIntent::Gather);
+        assert(food.material==MaterialKind::PlantFood);
+        assert(food.resourceNode==nearFood.id);
+    }
 
     // Controlled needs-only reproduction of the natural day-202 failure:
     // critical, directly available Drink must not be displaced by comparing

@@ -3,6 +3,7 @@ import type { CognitiveIntent } from '../cognition/cognitive-contract';
 import { residentAI, residentAIStatusText } from '../cognition/live-resident-ai';
 import type { Resident } from '../runtime/core-types';
 import { formatCognitiveIntent, formatMemoryText } from '../localization/korean';
+import { formatDay } from './observer-format';
 
 // ONE resident AI per person. This panel observes its real thought handoff;
 // it does not create a second agent, start a model, or let the viewer turn a
@@ -43,7 +44,7 @@ export function ResidentAILivePanel({ resident }: { resident: Resident }) {
         : decision.status === 'error' ? '추론 오류' : 'Core 거부'}
     </p>}
     {decision?.latestPersonalExperience && <p className="hint">
-      최근 참고한 실제 경험 ({decision.latestPersonalExperience.minute}분):
+      최근 참고한 실제 경험 ({formatDay(decision.latestPersonalExperience.minute)}):
       {' '}{formatMemoryText(decision.latestPersonalExperience.what)}
     </p>}
     <details className="resident-ai-session-audit">
@@ -75,7 +76,7 @@ export function ResidentAILivePanel({ resident }: { resident: Resident }) {
       </p>
       {auditReport
         ? <p className="hint">
-            관찰 {auditReport.startMinute}~{auditReport.endMinute}분 ·
+            관찰 {formatDay(auditReport.startMinute)} → {formatDay(auditReport.endMinute)} ·
             Core 판단 승인 {auditReport.decisions.recorded}회 ·
             문명 성공 경험 증가 {auditReport.coreCivilizationSuccessEvidenceDelta}회 ·
             실패 경험 증가 {auditReport.coreCivilizationFailureEvidenceDelta}회

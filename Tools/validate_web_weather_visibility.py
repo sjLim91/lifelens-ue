@@ -1,19 +1,40 @@
 #!/usr/bin/env python3
+import re
 from pathlib import Path
 
+# Search TypeScript code, not comments. String and template literals (shader
+# source is authored inside template literals) stay intact; only `//` and
+# `/* */` comments outside them are removed. A commented-out implementation
+# line must not satisfy the visible weather contract, and a comment that
+# mentions a forbidden token must not fail it.
+_LITERAL_OR_COMMENT = re.compile(
+    r"""('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)"""
+    r"""|\/\/[^\n]*|\/\*.*?\*/""",
+    re.S,
+)
+
+
+def strip_typescript_comments(source: str) -> str:
+    return _LITERAL_OR_COMMENT.sub(
+        lambda match: match.group(1) or " ", source
+    )
+
+
 root = Path(__file__).resolve().parents[1]
-weather = (
-    root / "web/src/render/weather-layer.ts"
-).read_text(encoding="utf-8")
-scene = (
-    root / "web/src/render/world-scene.ts"
-).read_text(encoding="utf-8")
-surface = (
-    root / "web/src/render/environment-surface-presentation.ts"
-).read_text(encoding="utf-8")
-atmosphere = (
-    root / "web/src/render/atmosphere-layer.ts"
-).read_text(encoding="utf-8")
+weather = strip_typescript_comments(
+    (root / "web/src/render/weather-layer.ts").read_text(encoding="utf-8")
+)
+scene = strip_typescript_comments(
+    (root / "web/src/render/world-scene.ts").read_text(encoding="utf-8")
+)
+surface = strip_typescript_comments(
+    (root / "web/src/render/environment-surface-presentation.ts").read_text(
+        encoding="utf-8"
+    )
+)
+atmosphere = strip_typescript_comments(
+    (root / "web/src/render/atmosphere-layer.ts").read_text(encoding="utf-8")
+)
 
 # Weather summary and visual presentation must never disagree by silently
 # hiding low-intensity authoritative precipitation.

@@ -408,6 +408,20 @@ struct SanitationUseTarget {
     SanitationSiteId siteId=0;
 };
 
+// Manhattan distance in 64-bit so valid extreme grid coordinates cannot wrap
+// the int subtraction/abs/sum into a negative distance that beats nearer
+// sites or bypasses maxDistance.
+inline std::int64_t primitiveSanitationDistanceTiles(GridPos a,GridPos b)
+{
+    const std::int64_t dx=
+        static_cast<std::int64_t>(a.x)-static_cast<std::int64_t>(b.x);
+    const std::int64_t dy=
+        static_cast<std::int64_t>(a.y)-static_cast<std::int64_t>(b.y);
+    const std::int64_t ax=dx<0 ? -dx : dx;
+    const std::int64_t ay=dy<0 ? -dy : dy;
+    return ax+ay;
+}
+
 inline const PrimitiveSanitationSite* nearestActivePrimitiveSanitationSite(
     const std::vector<PrimitiveSanitationSite>& sites,
     GridPos referencePosition,
@@ -415,15 +429,14 @@ inline const PrimitiveSanitationSite* nearestActivePrimitiveSanitationSite(
     const std::function<bool(GridPos)>& reachable={})
 {
     const PrimitiveSanitationSite* best=nullptr;
-    int bestDistance=std::numeric_limits<int>::max();
+    std::int64_t bestDistance=std::numeric_limits<std::int64_t>::max();
     const int boundedMax=std::max(0,maxDistance);
     for(const auto& site:sites){
         if(!site.active || !validPrimitiveSanitationSiteKind(site.kind)){
             continue;
         }
-        const int distance=
-            std::abs(site.pos.x-referencePosition.x)
-            +std::abs(site.pos.y-referencePosition.y);
+        const std::int64_t distance=
+            primitiveSanitationDistanceTiles(site.pos,referencePosition);
         if(distance>boundedMax) continue;
         if(best==nullptr
            || distance<bestDistance

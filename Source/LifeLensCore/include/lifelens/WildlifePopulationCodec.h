@@ -82,10 +82,12 @@ inline bool validWildlifePopulation(
            ||animal.ageDays>wildlifeMaximumAgeDays(animal.species)
            ||!valid01(animal.hunger01) ||animal.hunger01>=1.0)
             return fail("invalid age/hunger");
+        // Compare in 64 bits: a chunk origin near INT_MIN makes the int
+        // subtraction overflow, letting a far positive position wrap and pass.
         if(animal.position.x<start.x
-           ||animal.position.x-start.x>=WildlifeCellsPerChunk
+           ||static_cast<std::int64_t>(animal.position.x)-start.x>=WildlifeCellsPerChunk
            ||animal.position.y<start.y
-           ||animal.position.y-start.y>=WildlifeCellsPerChunk)
+           ||static_cast<std::int64_t>(animal.position.y)-start.y>=WildlifeCellsPerChunk)
             return fail("animal outside owned chunk");
         if(animal.species==WildlifeSpecies::FreshwaterFish){
             if(!habitat.freshwaterAvailable) return fail("fish without freshwater");

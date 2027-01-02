@@ -206,9 +206,9 @@ inline bool canRepresentCivilizationStockSelection(
     int incoming,
     bool anyMaterial);
 
-inline bool transferPortableWater(
-    Inventory& source,
-    Inventory& target,
+inline bool canTransferPortableWater(
+    const Inventory& source,
+    const Inventory& target,
     int quantity)
 {
     if(quantity<=0) return true;
@@ -226,10 +226,17 @@ inline bool transferPortableWater(
     // Ordinary filled pairs alone can be transferred. Having the required
     // real ordinary containers and raw Water already proves capacity; do not
     // add unrelated personal structural carrier capacity to this count.
-    if(rawWaterUnitCount(source)<quantity || source.count(
-            ItemKind::SimpleContainer,
-            MaterialKind::Unknown,
-            true)<quantity) return false;
+    return rawWaterUnitCount(source)>=quantity && source.count(
+        ItemKind::SimpleContainer,MaterialKind::Unknown,true)>=quantity;
+}
+
+inline bool transferPortableWater(
+    Inventory& source,
+    Inventory& target,
+    int quantity)
+{
+    if(quantity<=0) return true;
+    if(!canTransferPortableWater(source,target,quantity)) return false;
 
     // Preflight both stacks before mutating either inventory. Water and its
     // physical container always move together.
@@ -603,6 +610,66 @@ inline TechniqueRecipe techniqueRecipe(TechniqueId technique)
     }
 }
 
+// The legacy SharpFlake experiment already produces either ordinary Stone or
+// Flint. Both valid variants satisfy a generic technique output objective;
+// explicit material-specific inventory queries retain their existing semantics.
+inline bool techniqueOutputHasStoneFlintVariants(const TechniqueRecipe& recipe)
+{
+    return (recipe.technique==TechniqueId::SharpFlake && recipe.outputKind==ItemKind::SharpFlake)
+        || (recipe.technique==TechniqueId::ChippedStoneTool && recipe.outputKind==ItemKind::StoneCuttingTool);
+}
+
+inline int techniqueOutputStock(const Inventory& inventory,const TechniqueRecipe& recipe)
+{
+    if(!techniqueOutputHasStoneFlintVariants(recipe))
+        return inventory.count(recipe.outputKind,recipe.outputMaterial,recipe.outputMaterial==MaterialKind::Unknown);
+    // The additional valid material must not introduce signed overflow in the
+    // existing int-valued stock query. No inventory or capacity is changed.
+    std::int64_t total=0;
+    for(const auto& stack:inventory.stacks()){
+        if(stack.kind!=recipe.outputKind || stack.quantity<=0
+           || (stack.material!=MaterialKind::Stone && stack.material!=MaterialKind::Flint)) continue;
+        total+=stack.quantity;
+        if(total>=std::numeric_limits<int>::max())return std::numeric_limits<int>::max();
+    }
+    return static_cast<int>(total);
+}
+
+inline MaterialKind techniquePaidOutputMaterial(const TechniqueRecipe& recipe,const Inventory& inventory)
+{
+    if(recipe.technique==TechniqueId::ChippedStoneTool){
+        // The existing any-material ingredient consumes the first matching
+        // flake. Observe that exact stack before paying it, not a preferred
+        // alternative or a new recipe selection. Unrecognized legacy values
+        // retain the existing adapter result rather than inferring material.
+        for(const auto& stack:inventory.stacks()){
+            if(stack.kind!=ItemKind::SharpFlake || stack.quantity<=0)continue;
+            if(stack.material==MaterialKind::Stone || stack.material==MaterialKind::Flint)
+                return stack.material;
+            break;
+        }
+    }
+    return recipe.outputMaterial;
+}
+
+// A craft/experiment credit must remain inside the existing representable
+// int-valued stock selection before any ingredient is paid or a success is
+// recorded. Same boundary as ResourceNode::harvest and storage transfer;
+// this is not a carrying-capacity or output-quantity rule.
+inline bool canRepresentRecipeOutputStock(
+    const Inventory& inventory,
+    const TechniqueRecipe& recipe,
+    MaterialKind outputMaterial)
+{
+    return !recipe.producesItem || recipe.outputQuantity<=0
+        || canRepresentCivilizationStockSelection(
+            inventory,
+            recipe.outputKind,
+            outputMaterial,
+            recipe.outputQuantity,
+            false);
+}
+
 inline bool hasIngredients(const Inventory& inventory,const std::vector<Ingredient>& inputs)
 {
     for(const auto& input:inputs){
@@ -791,6 +858,10 @@ inline ExperimentResult attemptExperiment(
     const double base=experimentBaseChance(context.kind,context.material);
     if(base<=0.0) return result;
 
+    const auto outputMaterial=techniquePaidOutputMaterial(recipe,inventory);
+    if(!canRepresentRecipeOutputStock(inventory,recipe,outputMaterial))
+        return result;
+
     result.attempted=true;
     result.roll=civilizationRoll(context);
     result.successChance=clampCivilization01(
@@ -814,7 +885,7 @@ inline ExperimentResult attemptExperiment(
 
     if(recipe.producesItem && recipe.outputQuantity>0){
         result.producedItem=true;
-        result.output={recipe.outputKind,recipe.outputMaterial,recipe.outputQuantity,0.45+0.35*context.learningSkill,1.0};
+        result.output={recipe.outputKind,outputMaterial,recipe.outputQuantity,0.45+0.35*context.learningSkill,1.0};
         inventory.add(result.output);
         result.event.item=result.output.kind;
         result.event.quantity=result.output.quantity;
@@ -862,13 +933,16 @@ inline CraftResult reproduceTechnique(
     const auto adapter=inspectTechniqueCapability(technique,inventory,knowledge);
     if(!adapter.knowledgeQualified ||!adapter.inputsAvailable)return result;
     const TechniqueRecipe& recipe=adapter.recipe;
+    const auto outputMaterial=techniquePaidOutputMaterial(recipe,inventory);
+    if(!canRepresentRecipeOutputStock(inventory,recipe,outputMaterial))
+        return result;
     if(!consumeIngredients(inventory,recipe.inputs)) return result;
 
     result.success=true;
     result.event.type=CivilizationEventType::Crafted;
     knowledge.recordSuccessfulUse(technique);
     if(recipe.producesItem && recipe.outputQuantity>0){
-        result.output={recipe.outputKind,recipe.outputMaterial,recipe.outputQuantity,0.50+0.35*clampCivilization01(skill),1.0};
+        result.output={recipe.outputKind,outputMaterial,recipe.outputQuantity,0.50+0.35*clampCivilization01(skill),1.0};
         inventory.add(result.output);
         result.event.item=result.output.kind;
         result.event.material=result.output.material;
