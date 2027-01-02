@@ -1,0 +1,96 @@
+{
+ "seed": 27,
+ "group": "SLEEP",
+ "mode": "OFF",
+ "start_minute": 480,
+ "end_minute": 43680,
+ "minutes": 43200,
+ "start_sha256": "953e2195c3172b8520c86b7f63ba4a2917056a6c633646a83c78752b808f2905",
+ "end_snapshot_sha256": "9f0b291585b2ec71ca17d8b310a86c3e6dd07da77c614628f2f3f72b26df9576",
+ "mother_alive": 1,
+ "mother_health_stage": "Well",
+ "alive": 4,
+ "chars": 4,
+ "births": 0,
+ "events": {
+  "meals": 0,
+  "drinks": 0,
+  "sleep_wake": 0,
+  "births": 0,
+  "death_events": 0
+ },
+ "lanes": {
+  "eat_goal_min": 0,
+  "drink_goal_min": 0,
+  "sleep_goal_min": 0,
+  "toilet_min": 0,
+  "wash_min": 0,
+  "work_interacting_min": 0,
+  "work_moving_min": 0,
+  "care_min": 0,
+  "care_mother_events": 0,
+  "feed_mother_events": 0,
+  "care_reject_mother_events": 0,
+  "teaching_min": 0,
+  "social_min": 0,
+  "trade_min": 0,
+  "idle_min": 1
+ },
+ "all_caregivers": {
+  "care_events": 0,
+  "feed_events": 0,
+  "reject_events": 0
+ },
+ "sleep_diag": {
+  "recovery_minutes": [
+   0,
+   0,
+   0
+  ],
+  "session_starts": 0,
+  "session_closed": 0,
+  "gross_recovery_sum": 0,
+  "session_ends": {
+   "Rested": 0,
+   "UrgentNeed": 0,
+   "Budget": 0,
+   "Replan": 0,
+   "Failure": 0,
+   "Death": 0
+  },
+  "failed_plans_by_goal": {
+   "Eat": 0,
+   "Drink": 0,
+   "Sleep": 0,
+   "UseToilet": 0,
+   "Wash": 0,
+   "Idle": 0
+  },
+  "replans": 0,
+  "backoff_rest_starts": 0
+ },
+ "birth_records": [],
+ "end_mother": {
+  "alive": 1,
+  "health_stage": "Well",
+  "hunger": 0.42067172068308945,
+  "thirst": 0.687277385848439,
+  "sleep": 0.7852853308499002,
+  "food_cnt": 3,
+  "water_cnt": 2,
+  "illness_severity": 0,
+  "injury_severity": 0,
+  "pathogen_load": 0
+ },
+ "unobservable": {
+  "body_weight_g": "unknown",
+  "food_mass_g": "unknown",
+  "water_ml": "unknown",
+  "energy_intake_kJ": "unknown",
+  "energy_expenditure_kJ": "unknown",
+  "nutrient_composition": "unknown",
+  "milk_volume_mL": "unknown",
+  "fetal_state": "unknown"
+ },
+ "checkpoints": {}
+}
