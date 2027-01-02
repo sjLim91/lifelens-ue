@@ -2,6 +2,11 @@
 
 전체 작업 목록·상태·인수·의존성의 정식 원본은 [통합 개발 장부](../docs/AUTONOMOUS_ARTIFICIAL_LIFE_PROGRESS.md)다. 이 파일은 다음 실제 행동·작업 재개와 PR/장부 ID 연결을 위한 체크포인트이며 아래 날짜별 기록은 보존한다. 독립 작업과 기존 진행 중인 구현을 중단하지 않는다. 새로운 전체 상태표나 완료율을 복제하지 않고 해당 장부 행을 갱신한다.
 
+## 2027-01-02 17:01 KST — K05 실제 제품 검증 및 S19 독립 결함
+
+- #2047 v2 actual Chromium9/9 (정상·부분·거절/저장·복원), invalid atomic12/12, Native 직접 UBSan9/9, 공식 Core365 및 C14 PASS. [독립 원본](https://github.com/sjLim91/lifelens-ue/pull/2047#issuecomment-8302288093). 좁은 제품 인수검증 합격, K05 정식 preregistered 동일 tree 승계 전 Draft/HOLD, P04 역사 보존.
+- #1971 현행 Wood input 및 Charcoal/금속 output 포화 소실 actual WASM8 controls 양쪽 확인. [총괄 기록](https://github.com/sjLim91/lifelens-ue/issues/1179#issuecomment-8302295333) S19/K05/S09 별도 해결·승인 범위, #2047 수정 확대 없음.
+
 ## 2027-01-02 16:55 KST — 성능 재실측 및 K05 주 ID 재판정
 
 - #1805 최신 제품 exact 양팔 격리 Native80/80/Chromium64/64 동일, 자연 browser 180m102.4→174.5ms, 24h448.1→503.2ms/넓은 편차. 실제 browser 비열화 미입증 [원본](https://github.com/sjLim91/lifelens-ue/pull/1805#issuecomment-8302214265) HOLD.
